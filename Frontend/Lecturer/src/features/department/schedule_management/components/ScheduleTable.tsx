@@ -1,4 +1,5 @@
 import React from 'react';
+import { DateTimePicker } from '@/shared/components/ui/date-time-picker';
 import type { ScheduleEventItem } from '../types';
 
 interface ScheduleTableProps {
@@ -8,6 +9,9 @@ interface ScheduleTableProps {
   onResetRow: (eventId: string) => void;
   onSaveRow: (event: ScheduleEventItem) => void;
   loading: boolean;
+  /** Khoảng ngày của học kỳ (yyyy-MM-dd): ngày ngoài khoảng bị khóa trên lịch */
+  minDay?: string;
+  maxDay?: string;
 }
 
 export const ScheduleTable: React.FC<ScheduleTableProps> = ({
@@ -17,8 +21,10 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
   onResetRow,
   onSaveRow,
   loading,
+  minDay,
+  maxDay,
 }) => {
-  // Chuẩn hóa datetime sang định dạng "YYYY-MM-DDTHH:mm" cho input datetime-local (không qua Date timezone)
+  // Chuẩn hóa datetime sang định dạng "YYYY-MM-DDTHH:mm" cho DateTimePicker (không qua Date timezone)
   const toDateTimeLocal = (val: string | null | undefined): string => {
     if (!val) return '';
     const str = val.replace(' ', 'T');
@@ -61,6 +67,8 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
             const currentRawStart = edited ? edited.rawStart : item.rawStart;
             const currentRawEnd = edited ? edited.rawEnd : item.rawEnd;
             const isRowEdited = Boolean(edited);
+            const startDay = toDateTimeLocal(currentRawStart).slice(0, 10);
+            const endDay = toDateTimeLocal(currentRawEnd).slice(0, 10);
 
             return (
               <tr
@@ -88,26 +96,30 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
 
                 {/* 3. Thời gian bắt đầu */}
                 <td className="px-5 py-3.5">
-                  <div className="relative">
-                    <input
-                      type="datetime-local"
-                      value={toDateTimeLocal(currentRawStart)}
-                      onChange={(e) => onDateChange(item.id, 'start', e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-mono font-medium text-slate-700 focus:border-[#1565C0] focus:ring-2 focus:ring-blue-100 shadow-2xs transition"
-                    />
-                  </div>
+                  <DateTimePicker
+                    value={toDateTimeLocal(currentRawStart)}
+                    onChange={(value) => onDateChange(item.id, 'start', value)}
+                    minDay={minDay}
+                    maxDay={maxDay}
+                    rangeStart={startDay}
+                    rangeEnd={endDay}
+                    defaultTime="00:00"
+                    aria-label={`Thời gian bắt đầu - ${item.name}`}
+                  />
                 </td>
 
-                {/* 4. Thời gian kết thúc */}
+                {/* 4. Thời gian kết thúc: khóa các ngày trước ngày bắt đầu */}
                 <td className="px-5 py-3.5">
-                  <div className="relative">
-                    <input
-                      type="datetime-local"
-                      value={toDateTimeLocal(currentRawEnd)}
-                      onChange={(e) => onDateChange(item.id, 'end', e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-mono font-medium text-slate-700 focus:border-[#1565C0] focus:ring-2 focus:ring-blue-100 shadow-2xs transition"
-                    />
-                  </div>
+                  <DateTimePicker
+                    value={toDateTimeLocal(currentRawEnd)}
+                    onChange={(value) => onDateChange(item.id, 'end', value)}
+                    minDay={startDay && (!minDay || startDay > minDay) ? startDay : minDay}
+                    maxDay={maxDay}
+                    rangeStart={startDay}
+                    rangeEnd={endDay}
+                    defaultTime="23:59"
+                    aria-label={`Thời gian kết thúc - ${item.name}`}
+                  />
                 </td>
 
                 {/* 5. Cột thao tác: Cụm nút thuần chữ Lưu / Hủy xuất hiện khi có thay đổi */}
