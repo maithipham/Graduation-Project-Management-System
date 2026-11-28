@@ -202,10 +202,10 @@ async function openPage(page: Page) {
   return res;
 }
 
-const rows = (page: Page) => page.locator('tbody tr').filter({ has: page.locator('input[type="datetime-local"]') });
+const rows = (page: Page) => page.locator('tbody tr').filter({ has: page.getByPlaceholder('dd/mm/yyyy hh:mm') });
 const rowOf = (page: Page, name: string) => rows(page).filter({ hasText: name });
-const startInput = (page: Page, name: string) => rowOf(page, name).locator('input[type="datetime-local"]').nth(0);
-const endInput = (page: Page, name: string) => rowOf(page, name).locator('input[type="datetime-local"]').nth(1);
+const startInput = (page: Page, name: string) => rowOf(page, name).getByPlaceholder('dd/mm/yyyy hh:mm').nth(0);
+const endInput = (page: Page, name: string) => rowOf(page, name).getByPlaceholder('dd/mm/yyyy hh:mm').nth(1);
 const confirmBox = (page: Page) => page.locator('div.fixed').filter({ hasText: 'Xác nhận thiết lập mốc thời gian' });
 
 function trackPuts(page: Page) {
@@ -251,8 +251,8 @@ test.describe('Kế hoạch & Tiến độ (Trưởng bộ môn)', () => {
       expect(body.data.danhGiaDeadlines).toHaveLength(5);
 
       await expect(rows(page)).toHaveCount(3);
-      await expect(startInput(page, DANG_KY)).toHaveValue('2026-10-08T17:48');
-      await expect(endInput(page, DANG_KY)).toHaveValue('2026-11-02T17:48');
+      await expect(startInput(page, DANG_KY)).toHaveValue('08/10/2026 17:48');
+      await expect(endInput(page, DANG_KY)).toHaveValue('02/11/2026 17:48');
       await expect(startInput(page, TBM_CHOT)).toHaveValue('');
       await expect(endInput(page, TBM_CHOT)).toHaveValue('');
       expect(await deadlineCount(HK1)).toBe(2);
@@ -266,8 +266,8 @@ test.describe('Kế hoạch & Tiến độ (Trưởng bộ môn)', () => {
       page.on('request', (r) => { if (r.method() === 'GET' && new URL(r.url()).pathname.endsWith('/api/v1/deadlines')) extra++; });
       await page.getByRole('button', { name: /Đánh giá đồ án/ }).click();
       await expect(rows(page)).toHaveCount(5);
-      await expect(startInput(page, TO_CHUC)).toHaveValue('2026-11-23T17:49');
-      await expect(endInput(page, TO_CHUC)).toHaveValue('2026-11-25T17:49');
+      await expect(startInput(page, TO_CHUC)).toHaveValue('23/11/2026 17:49');
+      await expect(endInput(page, TO_CHUC)).toHaveValue('25/11/2026 17:49');
       expect(extra).toBe(0);
     });
 
@@ -294,7 +294,7 @@ test.describe('Kế hoạch & Tiến độ (Trưởng bộ môn)', () => {
   test.describe(FN_UPDATE, () => {
     test(ITC177.title, { annotation: ITC177.annotation }, async ({ page }) => {
       await openPage(page);
-      await endInput(page, DANG_KY).fill('2026-11-01T17:48');
+      await endInput(page, DANG_KY).fill('01/11/2026 17:48');
       await rowOf(page, DANG_KY).getByRole('button', { name: 'Lưu' }).click();
       const box = confirmBox(page);
       await expect(box).toContainText('17h48 08/10/2026');
@@ -312,7 +312,7 @@ test.describe('Kế hoạch & Tiến độ (Trưởng bộ môn)', () => {
       expect(body.code).toBe(1000);
       expect(body.message).toBe('Cập nhật kế hoạch mốc thời hạn thành công');
       await expect(page.getByText(`Đã lưu mốc thời gian: "${DANG_KY}"`).first()).toBeVisible();
-      await expect(endInput(page, DANG_KY)).toHaveValue('2026-11-01T17:48');
+      await expect(endInput(page, DANG_KY)).toHaveValue('01/11/2026 17:48');
 
       const [row] = await deadlineRow(HK1, 'DANG_KY_GVHD');
       expect(row.end.slice(0, 19)).toBe('2026-11-01T17:48:00');
@@ -323,21 +323,21 @@ test.describe('Kế hoạch & Tiến độ (Trưởng bộ môn)', () => {
     test(ITC178.title, { annotation: ITC178.annotation }, async ({ page }) => {
       await openPage(page);
       const puts = trackPuts(page);
-      await endInput(page, DANG_KY).fill('2026-11-01T17:48');
+      await endInput(page, DANG_KY).fill('01/11/2026 17:48');
       await rowOf(page, DANG_KY).getByRole('button', { name: 'Lưu' }).click();
       const box = confirmBox(page);
       await expect(box).toBeVisible();
       await box.getByRole('button', { name: 'Hủy' }).click();
       await expect(box).toBeHidden();
       await rowOf(page, DANG_KY).getByRole('button', { name: 'Hủy' }).click();
-      await expect(endInput(page, DANG_KY)).toHaveValue('2026-11-02T17:48');
+      await expect(endInput(page, DANG_KY)).toHaveValue('02/11/2026 17:48');
       expect(puts.hit).toBe(false);
       expect((await deadlineRow(HK1, 'DANG_KY_GVHD'))[0].end).toBe(snap.end);
     });
 
     for (const [spec, field, value, message] of [
-      [ITC179, 'end', '2026-10-01T08:00', 'Thời gian kết thúc phải diễn ra sau thời gian bắt đầu!'],
-      [ITC180, 'end', '2027-02-05T08:00', 'Thời gian của mốc phải nằm trong thời gian học kỳ (01/08/2026 – 31/01/2027)!'],
+      [ITC179, 'end', '01/10/2026 08:00', 'Thời gian kết thúc phải diễn ra sau thời gian bắt đầu!'],
+      [ITC180, 'end', '05/02/2027 08:00', 'Thời gian của mốc phải nằm trong thời gian học kỳ (01/08/2026 – 31/01/2027)!'],
       [ITC181, 'start', '', 'Vui lòng nhập đầy đủ Thời gian bắt đầu và Thời gian kết thúc!'],
     ] as const) {
       test(spec.title, { annotation: spec.annotation }, async ({ page }) => {
