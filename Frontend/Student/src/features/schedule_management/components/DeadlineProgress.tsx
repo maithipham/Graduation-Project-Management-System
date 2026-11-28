@@ -1,11 +1,21 @@
-import { CheckCircle2, Circle, Clock } from 'lucide-react'
-import { Skeleton } from '@/shared/components/ui'
+import {
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/shared/components/ui'
 import { cn, formatDate } from '@/shared/utils'
+import { milestoneScheduleNotes } from '../services/schedule.service'
 import type { MilestoneProgress, MilestoneState } from '../types/deadline.types'
+import type { StudentScheduleItem } from '../types/schedule.types'
 
 interface DeadlineProgressProps {
   milestones: MilestoneProgress[]
-  percent: number
+  /** Lịch phản biện / bảo vệ của sinh viên, dùng cho cột Ghi chú. */
+  schedules: StudentScheduleItem[]
   semesterName?: string
   isLoading: boolean
   isError: boolean
@@ -14,51 +24,29 @@ interface DeadlineProgressProps {
 const STATE_LABEL: Record<MilestoneState, string> = {
   done: 'Đã kết thúc',
   active: 'Đang diễn ra',
-  upcoming: 'Sắp tới',
+  upcoming: 'Chưa diễn ra',
   unscheduled: 'Chưa thiết lập',
 }
 
 const STATE_TONE: Record<MilestoneState, string> = {
-  done: 'text-emerald-600',
-  active: 'text-blue-600',
-  upcoming: 'text-slate-500',
-  unscheduled: 'text-slate-400',
-}
-
-function StateIcon({ state }: { state: MilestoneState }) {
-  if (state === 'done') return <CheckCircle2 className="size-5 text-emerald-500" />
-  if (state === 'active') return <Clock className="size-5 text-blue-500" />
-  return <Circle className="size-5 text-slate-300" />
+  done: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  active: 'border-blue-200 bg-blue-50 text-blue-700',
+  upcoming: 'border-amber-200 bg-amber-50 text-amber-700',
+  unscheduled: 'border-slate-200 bg-slate-50 text-slate-500',
 }
 
 export function DeadlineProgress({
   milestones,
-  percent,
+  schedules,
   semesterName,
   isLoading,
   isError,
 }: DeadlineProgressProps) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-5">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">Tiến độ đồ án</h2>
-          {semesterName && <p className="text-xs text-slate-500">{semesterName}</p>}
-        </div>
-        <span className="text-2xl font-bold text-blue-600">{percent}%</span>
-      </div>
-
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
-      >
-        <div
-          className="h-full rounded-full bg-blue-600 transition-all duration-500"
-          style={{ width: `${percent}%` }}
-        />
+      <div>
+        <h2 className="text-sm font-semibold text-slate-900">Lịch đồ án</h2>
+        {semesterName && <p className="text-xs text-slate-500">{semesterName}</p>}
       </div>
 
       {isLoading && (
@@ -77,49 +65,62 @@ export function DeadlineProgress({
         <p className="text-xs text-slate-500">Học kỳ hiện tại chưa có mốc thời hạn nào.</p>
       )}
 
-      <ol className="space-y-1">
-        {milestones.map((m) => (
-          <li
-            key={m.templateId}
-            className={cn(
-              'flex items-start gap-3 rounded-lg px-3 py-2.5',
-              m.state === 'active' && 'bg-blue-50/60',
-            )}
-          >
-            <span className="mt-0.5 shrink-0">
-              <StateIcon state={m.state} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center justify-between gap-x-3">
-                <span
-                  className={cn(
-                    'text-sm font-medium',
-                    m.state === 'unscheduled' ? 'text-slate-400' : 'text-slate-900',
-                  )}
-                >
-                  {m.name}
-                </span>
-                <span className={cn('text-xs font-semibold', STATE_TONE[m.state])}>
-                  {STATE_LABEL[m.state]}
-                </span>
-              </div>
-              {m.state !== 'unscheduled' && (
-                <p className="text-xs text-slate-500">
-                  {formatDate(m.startDate, 'full')} – {formatDate(m.endDate, 'full')}
-                </p>
-              )}
-              {m.state === 'active' && (
-                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-blue-100">
-                  <div
-                    className="h-full rounded-full bg-blue-500"
-                    style={{ width: `${Math.round(m.elapsed * 100)}%` }}
-                  />
-                </div>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
+      {!isLoading && milestones.length > 0 && (
+        <div className="overflow-hidden rounded-lg border border-slate-200">
+          <Table aria-label="Lịch đồ án" className="min-w-[900px] text-xs">
+            <TableHeader className="border-b">
+              <TableRow>
+                <TableHead className="w-14 px-3 text-center">STT</TableHead>
+                <TableHead className="px-3">Tên</TableHead>
+                <TableHead className="w-40 px-3 whitespace-nowrap">Thời gian bắt đầu</TableHead>
+                <TableHead className="w-40 px-3 whitespace-nowrap">Thời gian kết thúc</TableHead>
+                <TableHead className="w-72 px-3">Ghi chú</TableHead>
+                <TableHead className="w-32 px-3">Trạng thái</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {milestones.map((m, index) => {
+                const notes = milestoneScheduleNotes(m.code, schedules)
+                const isScheduled = m.state !== 'unscheduled'
+                return (
+                  <TableRow
+                    key={m.templateId}
+                    className={cn(m.state === 'active' && 'bg-blue-50/60')}
+                  >
+                    <TableCell className="px-3 py-3 text-center text-slate-500">
+                      {index + 1}
+                    </TableCell>
+                    <TableCell className="px-3 py-3 font-medium text-slate-900">
+                      {m.name}
+                    </TableCell>
+                    <TableCell className="px-3 py-3 whitespace-nowrap">
+                      {isScheduled ? formatDate(m.startDate, 'full') : '—'}
+                    </TableCell>
+                    <TableCell className="px-3 py-3 whitespace-nowrap">
+                      {isScheduled ? formatDate(m.endDate, 'full') : '—'}
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
+                      {notes.length === 0
+                        ? '—'
+                        : notes.map((note) => <p key={note}>{note}</p>)}
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
+                      <span
+                        className={cn(
+                          'inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 font-semibold',
+                          STATE_TONE[m.state],
+                        )}
+                      >
+                        {STATE_LABEL[m.state]}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
     </div>
   )
 }

@@ -47,14 +47,3 @@ export function computeMilestones(
       return sa - sb || rank[a.stage] - rank[b.stage] || a.orderIndex - b.orderIndex
     })
 }
-
-/** % tiến độ tổng: mốc đã xong tính 1, mốc đang diễn ra tính theo phần đã trôi qua. */
-export function computeOverallPercent(milestones: MilestoneProgress[]): number {
-  const scheduled = milestones.filter((m) => m.state !== 'unscheduled')
-  if (scheduled.length === 0) return 0
-  const sum = scheduled.reduce(
-    (acc, m) => acc + (m.state === 'done' ? 1 : m.state === 'active' ? m.elapsed : 0),
-    0,
-  )
-  return Math.round((sum / scheduled.length) * 100)
-}
