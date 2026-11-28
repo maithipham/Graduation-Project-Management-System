@@ -278,6 +278,8 @@ export const ScheduleManagementPage: React.FC = () => {
           onResetRow={handleResetRow}
           onSaveRow={handleOpenConfirm}
           loading={loading}
+          minDay={toIsoDay(activeSemester?.startDate)}
+          maxDay={toIsoDay(activeSemester?.endDate)}
         />
       </div>
 
