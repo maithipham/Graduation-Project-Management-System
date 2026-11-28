@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useCurrentSemester } from '@/features/registration_management'
 import {
   computeMilestones,
-  computeOverallPercent,
   deadlineService,
 } from '../services/deadline.service'
 
@@ -34,7 +33,6 @@ export function useSemesterDeadlines() {
   return {
     semester: semesterQuery.data ?? null,
     milestones,
-    percent: computeOverallPercent(milestones),
     nowMs,
     isLoading: semesterQuery.isLoading || deadlinesQuery.isLoading,
     isError: semesterQuery.isError || deadlinesQuery.isError,

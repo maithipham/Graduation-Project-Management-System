@@ -5,14 +5,14 @@ import { useSemesterDeadlines } from '../hooks/useSemesterDeadlines'
 
 export default function StudentSchedulePage() {
   const schedule = useScheduleManagement()
-  const { semester, milestones, percent, nowMs, isLoading, isError } =
+  const { semester, milestones, nowMs, isLoading, isError } =
     useSemesterDeadlines()
 
   return (
     <div className="max-w-7xl w-full mx-auto space-y-6">
       <DeadlineProgress
         milestones={milestones}
-        percent={percent}
+        schedules={schedule.schedules}
         semesterName={semester?.name}
         isLoading={isLoading}
         isError={isError}
