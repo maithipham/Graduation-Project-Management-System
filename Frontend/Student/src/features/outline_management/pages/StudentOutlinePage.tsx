@@ -4,7 +4,6 @@ import {
   Award,
   Clock,
   Eye,
-  FilePenLine,
   FileUp,
   FileX,
   Send,
@@ -582,16 +581,6 @@ export default function StudentOutlinePage() {
             >
               <FileUp size={14} className="shrink-0" />
               <span id="submitBtnText">TẢI TỆP LÊN</span>
-            </button>
-            <button
-              type="button"
-              id="openEditorBtn"
-              disabled={!canSubmitOutline || submitOutlineMutation.isPending}
-              onClick={() => setEditorModalOpen(true)}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 h-9 rounded-lg bg-[#1565C0] text-white hover:bg-[#0D47A1] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed font-semibold text-xs tracking-wide uppercase transition-colors cursor-pointer shadow-xs whitespace-nowrap"
-            >
-              <FilePenLine size={14} className="shrink-0" />
-              <span>SOẠN TRỰC TUYẾN</span>
             </button>
           </div>
         </div>

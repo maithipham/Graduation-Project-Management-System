@@ -355,25 +355,13 @@ export function useOutlineReview() {
     )
   }
 
+  // Bấm "Duyệt" mở thẳng popup duyệt (không bắt xem trước đề cương)
   const handleClickApprove = (item: ThesisOutlineResponse) => {
-    if (!readOutlineIds.includes(item.publicId)) {
-      setPreviewItem(item)
-      toast.info(
-        `Vui lòng xem qua đề cương của ${item.studentName} để mở khóa phê duyệt!`,
-      )
-      return
-    }
     setApproveItem(item)
   }
 
+  // Bấm "Yêu cầu sửa" mở thẳng popup yêu cầu sửa (không bắt xem trước đề cương)
   const handleClickReject = (item: ThesisOutlineResponse) => {
-    if (!readOutlineIds.includes(item.publicId)) {
-      setPreviewItem(item)
-      toast.info(
-        `Vui lòng xem qua đề cương của ${item.studentName} để mở khóa từ chối / yêu cầu sửa!`,
-      )
-      return
-    }
     setRejectItem(item)
   }
 

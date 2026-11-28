@@ -1,14 +1,36 @@
-import React, { useRef, useState } from 'react'
-import { FileCheck2, FileUp, UploadCloud, X } from 'lucide-react'
-import { validateOutlineFile } from '../services/outline.service'
-import type { SubmitOutlineRequest } from '../types/outline.types'
+import React, { useRef, useState } from "react";
+import {
+  AlertCircle,
+  FileText,
+  FileUp,
+  HardDrive,
+  RefreshCw,
+  Tag,
+  Trash2,
+  UploadCloud,
+  X,
+} from "lucide-react";
+import { cn } from "@/shared/utils/cn";
+import { validateOutlineFile } from "../services/outline.service";
+import type { SubmitOutlineRequest } from "../types/outline.types";
 
 interface SubmitOutlineFileModalProps {
-  open: boolean
-  isSubmitting?: boolean
-  onClose: () => void
-  onSubmitFile: (payload: SubmitOutlineRequest) => void
+  open: boolean;
+  isSubmitting?: boolean;
+  onClose: () => void;
+  onSubmitFile: (payload: SubmitOutlineRequest) => void;
 }
+
+const formatFileSize = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
+const getFileExtension = (name: string) => {
+  const dotIndex = name.lastIndexOf(".");
+  return dotIndex >= 0 ? name.slice(dotIndex + 1).toUpperCase() : "FILE";
+};
 
 export const SubmitOutlineFileModal: React.FC<SubmitOutlineFileModalProps> = ({
   open,
@@ -16,77 +38,89 @@ export const SubmitOutlineFileModal: React.FC<SubmitOutlineFileModalProps> = ({
   onClose,
   onSubmitFile,
 }) => {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [fileError, setFileError] = useState<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [prevOpen, setPrevOpen] = useState(open)
+  const [prevOpen, setPrevOpen] = useState(open);
   if (prevOpen !== open) {
-    setPrevOpen(open)
+    setPrevOpen(open);
     if (open) {
-      setSelectedFile(null)
-      setFileError(null)
+      setSelectedFile(null);
+      setFileError(null);
     }
   }
 
-  if (!open) return null
+  if (!open) return null;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0] ?? null
-    if (!f) return
+    const f = e.target.files?.[0] ?? null;
+    if (!f) return;
 
-    const validationError = validateOutlineFile(f)
+    const validationError = validateOutlineFile(f);
     if (validationError) {
-      setSelectedFile(null)
-      setFileError(validationError)
-      e.target.value = ''
-      return
+      setSelectedFile(null);
+      setFileError(validationError);
+      e.target.value = "";
+      return;
     }
 
-    setFileError(null)
-    setSelectedFile(f)
-  }
+    setFileError(null);
+    setSelectedFile(f);
+  };
+
+  const openFilePicker = () => fileInputRef.current?.click();
+
+  const clearSelectedFile = () => {
+    setSelectedFile(null);
+    setFileError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
   return (
     <div
       className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting) onClose()
+        if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div className="flex items-center gap-2">
-            <FileUp size={20} className="text-[#1565C0]" />
-            <h3 className="text-base font-bold text-slate-900">Tải lên tệp đề cương</h3>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="submit-outline-modal-title"
+        className="bg-white rounded-2xl shadow-2xl ring-1 ring-slate-900/5 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      >
+        {/* Header */}
+        <div className="px-6 pt-6 pb-4 flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-blue-50 ring-1 ring-blue-100 flex items-center justify-center shrink-0">
+              <FileUp size={22} className="text-[#1565C0]" />
+            </div>
+            <div>
+              <h3
+                id="submit-outline-modal-title"
+                className="text-base font-bold text-slate-900"
+              >
+                Tải lên tệp đề cương
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Chọn tệp đề cương để gửi cho giảng viên hướng dẫn
+              </p>
+            </div>
           </div>
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed p-1 rounded-md cursor-pointer"
+            aria-label="Đóng"
+            className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed p-1.5 rounded-lg transition-colors cursor-pointer"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <div className="p-6 space-y-4">
-          <div className="text-xs text-slate-500 space-y-1 bg-blue-50/60 p-3.5 rounded-lg border border-blue-100">
-            <p className="font-semibold text-slate-800">Quy định tải lên:</p>
-            <p>
-              • Định dạng được hỗ trợ:{' '}
-              <strong className="font-bold text-slate-700">.pdf, .doc, .docx</strong>
-            </p>
-            <p>
-              • Dung lượng tối đa: <strong className="font-bold text-slate-700">nhỏ hơn 10 MB</strong>
-            </p>
-            <p>
-              • Vui lòng đặt tên tệp theo cú pháp:{' '}
-              <em className="text-slate-700 font-medium">Tenlop_MaSV_HoVaTen.pdf</em>{' '}
-              <span className="text-[11px] text-slate-500">(VD: DHKTPM17A_22110001_NguyenVanAn.pdf)</span>
-            </p>
-          </div>
-
+        {/* Body */}
+        <div className="px-6 pb-6 space-y-4">
           <input
             ref={fileInputRef}
             type="file"
@@ -96,84 +130,145 @@ export const SubmitOutlineFileModal: React.FC<SubmitOutlineFileModalProps> = ({
             className="hidden"
           />
 
-          <div className="text-center py-2">
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => fileInputRef.current?.click()}
-              className="px-5 py-2.5 rounded-xl border border-dashed border-slate-300 hover:border-[#1565C0] disabled:opacity-50 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 hover:text-[#1565C0] bg-slate-50/50 hover:bg-blue-50/40 transition-colors cursor-pointer inline-flex items-center gap-2"
-            >
-              <UploadCloud size={16} />
-              <span>Chọn tệp từ máy tính</span>
-            </button>
-
-            {fileError && (
-              <p role="alert" className="text-xs font-semibold text-[#DC2626] mt-2">
-                {fileError}
-              </p>
-            )}
-
-            {selectedFile && (
-              <div className="mt-3 flex justify-center">
-                <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs">
-                  <FileCheck2 size={16} className="text-emerald-600 shrink-0" />
-                  <span className="font-semibold text-emerald-800 max-w-[260px] truncate">
-                    {selectedFile.name}
+          {selectedFile ? (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-lg bg-white ring-1 ring-emerald-200 flex flex-col items-center justify-center shrink-0">
+                  <FileText size={18} className="text-emerald-600" />
+                  <span className="text-[9px] font-bold text-emerald-700 leading-none mt-0.5">
+                    {getFileExtension(selectedFile.name)}
                   </span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className="text-sm font-semibold text-slate-800 truncate"
+                    title={selectedFile.name}
+                  >
+                    {selectedFile.name}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {formatFileSize(selectedFile.size)} · Sẵn sàng để nộp
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     disabled={isSubmitting}
-                    onClick={() => {
-                      setSelectedFile(null)
-                      setFileError(null)
-                      if (fileInputRef.current) fileInputRef.current.value = ''
-                    }}
-                    className="text-emerald-600 hover:text-rose-600 disabled:opacity-40 cursor-pointer"
-                    title="Bỏ tệp"
+                    onClick={openFilePicker}
+                    title="Đổi tệp khác"
+                    aria-label="Đổi tệp khác"
+                    className="p-2 rounded-lg text-slate-500 hover:text-[#1565C0] hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
-                    <X size={14} />
+                    <RefreshCw size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={clearSelectedFile}
+                    title="Bỏ tệp"
+                    aria-label="Bỏ tệp"
+                    className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    <Trash2 size={16} />
                   </button>
                 </div>
               </div>
-            )}
-
-            <p className="text-[11px] text-slate-400 mt-3">
-              Bạn chưa có file? Hãy dùng{' '}
-              <strong className="font-bold text-slate-600">Soạn trực tuyến</strong> để nhập nội dung
-              theo mẫu và xuất ra Word.
-            </p>
-          </div>
-
-          <div className="pt-2 flex items-center justify-end gap-2">
+            </div>
+          ) : (
             <button
               type="button"
               disabled={isSubmitting}
-              onClick={onClose}
-              className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              onClick={openFilePicker}
+              className={cn(
+                "group w-full rounded-xl border-2 border-dashed px-6 py-8 flex flex-col items-center justify-center text-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+                fileError
+                  ? "border-red-300 bg-red-50/40 hover:border-red-400"
+                  : "border-slate-300 bg-slate-50/60 hover:border-[#1565C0] hover:bg-blue-50/40",
+              )}
             >
-              Hủy
+              <div
+                className={cn(
+                  "w-12 h-12 rounded-full flex items-center justify-center mb-3 transition-colors",
+                  fileError
+                    ? "bg-red-100 text-[#DC2626]"
+                    : "bg-white ring-1 ring-slate-200 text-slate-500 group-hover:text-[#1565C0] group-hover:ring-blue-200",
+                )}
+              >
+                <UploadCloud size={22} />
+              </div>
+              <p className="text-sm font-semibold text-slate-700">
+                <span className="text-[#1565C0]">Nhấn để chọn tệp</span> từ máy
+                tính
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
+                PDF, DOC hoặc DOCX · nhỏ hơn 10 MB
+              </p>
             </button>
-            <button
-              type="button"
-              disabled={!selectedFile || isSubmitting}
-              onClick={() => {
-                if (selectedFile) {
-                  onSubmitFile({
-                    file: selectedFile,
-                  })
-                }
-              }}
-              className={
-                selectedFile && !isSubmitting
-                  ? 'px-5 py-2 rounded-lg text-xs font-bold uppercase transition-colors bg-[#1565C0] text-white hover:bg-[#0D47A1] shadow-xs cursor-pointer'
-                  : 'px-5 py-2 rounded-lg text-xs font-bold uppercase transition-colors bg-slate-200 text-slate-400 cursor-not-allowed select-none'
-              }
+          )}
+
+          {fileError && (
+            <p
+              role="alert"
+              className="flex items-start gap-1.5 text-xs font-semibold text-[#DC2626]"
             >
-              {isSubmitting ? 'Đang nộp...' : 'Nộp đề cương'}
-            </button>
+              <AlertCircle size={14} className="shrink-0 mt-px" />
+              <span>{fileError}</span>
+            </p>
+          )}
+
+          {/* Quy định tải lên */}
+          <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 text-xs">
+            <div className="flex items-center gap-3 px-4 py-2.5">
+              <FileText size={15} className="text-slate-400 shrink-0" />
+              <span className="text-slate-500 w-28 shrink-0">Định dạng</span>
+              <span className="font-semibold text-slate-700">
+                .pdf, .doc, .docx
+              </span>
+            </div>
+            <div className="flex items-center gap-3 px-4 py-2.5">
+              <HardDrive size={15} className="text-slate-400 shrink-0" />
+              <span className="text-slate-500 w-28 shrink-0">Dung lượng</span>
+              <span className="font-semibold text-slate-700">
+                Nhỏ hơn 10 MB
+              </span>
+            </div>
+            <div className="flex items-center gap-3 px-4 py-2.5">
+              <Tag size={15} className="text-slate-400 shrink-0" />
+              <span className="text-slate-500 w-28 shrink-0">Đặt tên tệp</span>
+              <code className="font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded truncate">
+                Tenlop_MaSV_HoVaTen.pdf
+              </code>
+            </div>
           </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={onClose}
+            className="px-4 h-9 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            Hủy
+          </button>
+          <button
+            type="button"
+            disabled={!selectedFile || isSubmitting}
+            onClick={() => {
+              if (selectedFile) {
+                onSubmitFile({
+                  file: selectedFile,
+                });
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-5 h-9 rounded-lg text-xs font-bold uppercase tracking-wide transition-colors bg-[#1565C0] text-white hover:bg-[#0D47A1] shadow-xs cursor-pointer disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed"
+          >
+            {isSubmitting && <RefreshCw size={14} className="animate-spin" />}
+            {isSubmitting ? "Đang nộp..." : "Nộp đề cương"}
+          </button>
         </div>
       </div>
     </div>
-  )
-}
+  );
+};

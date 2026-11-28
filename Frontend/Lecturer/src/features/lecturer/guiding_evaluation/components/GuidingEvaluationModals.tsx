@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import React, { useEffect } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -13,19 +13,20 @@ import {
   History,
   RotateCcw,
   X,
-} from 'lucide-react'
+} from "lucide-react";
 import {
   Button,
   FileDropZone,
   FormField,
   Skeleton,
   Textarea,
-} from '@/shared/components/ui'
-import { isApiError } from '@/shared/types'
-import { cn, formatDate } from '@/shared/utils'
-import { useSupervisorReportDetail } from '../hooks/useGuidingEvaluation'
+} from "@/shared/components/ui";
+import { isApiError } from "@/shared/types";
+import { cn, formatDate } from "@/shared/utils";
+import { useSupervisorReportDetail } from "../hooks/useGuidingEvaluation";
 import {
   canLecturerSubmitProgressReport,
+  downloadProgressFile,
   extractProgressFileName,
   formatProgressDeadlineForSupervisor,
   getProgressFileExtensionLabel,
@@ -33,82 +34,83 @@ import {
   isPdfProgressFileUrl,
   isSafeProgressFileUrl,
   validateProgressFile,
-} from '../services/guidingEvaluation.service'
+} from "../services/guidingEvaluation.service";
 import {
   PROGRESS_REPORT_ERROR_CODES,
   type GuidingEvaluationItem,
   type GuidingFinalReportStatus,
   type SubmitProgressReportPayload,
-} from '../types/guidingEvaluation.types'
+} from "../types/guidingEvaluation.types";
+import { toDisplayFileName } from "../utils/guidingEvaluation.utils";
 
 const HISTORY_STATUS_BADGE: Record<
   GuidingFinalReportStatus,
   { label: string; className: string }
 > = {
   APPROVED: {
-    label: 'Đã duyệt đạt',
-    className: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    label: "Đã duyệt đạt",
+    className: "bg-emerald-50 text-emerald-700 border border-emerald-200",
   },
   REQUEST_CHANGES: {
-    label: 'Yêu cầu chỉnh sửa',
-    className: 'bg-amber-50 text-amber-700 border border-amber-200',
+    label: "Yêu cầu chỉnh sửa",
+    className: "bg-amber-50 text-amber-700 border border-amber-200",
   },
   REJECTED: {
-    label: 'Không đạt',
-    className: 'bg-rose-50 text-rose-700 border border-rose-200',
+    label: "Không đạt",
+    className: "bg-rose-50 text-rose-700 border border-rose-200",
   },
   PENDING: {
-    label: 'Đã nộp, chờ nhận xét',
-    className: 'bg-blue-50 text-[#1565C0] border border-blue-200',
+    label: "Đã nộp, chờ nhận xét",
+    className: "bg-blue-50 text-[#1565C0] border border-blue-200",
   },
-}
+};
 
 // ==========================================
 // 1. MODAL NỘP / CẬP NHẬT PHIẾU THEO DÕI TIẾN ĐỘ
 // ==========================================
 interface UploadTrackingModalProps {
-  item: GuidingEvaluationItem | null
-  isSubmitting?: boolean
-  onClose: () => void
+  item: GuidingEvaluationItem | null;
+  isSubmitting?: boolean;
+  onClose: () => void;
   onConfirm: (
     item: GuidingEvaluationItem,
     payload: SubmitProgressReportPayload,
-  ) => Promise<void>
+  ) => Promise<void>;
 }
 
 const uploadProgressSchema = z.object({
   file: z
     .custom<File | null>((val) => val === null || val instanceof File)
     .superRefine((file, ctx) => {
-      const error = validateProgressFile(file)
+      const error = validateProgressFile(file);
       if (error) {
-        ctx.addIssue({ code: 'custom', message: error })
+        ctx.addIssue({ code: "custom", message: error });
       }
     }),
   supervisorNote: z
     .string()
     .trim()
-    .max(2000, 'Nhận xét đánh giá tối đa 2000 ký tự'),
-})
+    .max(2000, "Nhận xét đánh giá tối đa 2000 ký tự"),
+});
 
-type UploadProgressFormValues = z.infer<typeof uploadProgressSchema>
+type UploadProgressFormValues = z.infer<typeof uploadProgressSchema>;
 
 const UploadTrackingModalContent: React.FC<{
-  item: GuidingEvaluationItem
-  isSubmitting: boolean
-  onClose: () => void
+  item: GuidingEvaluationItem;
+  isSubmitting: boolean;
+  onClose: () => void;
   onConfirm: (
     item: GuidingEvaluationItem,
     payload: SubmitProgressReportPayload,
-  ) => Promise<void>
+  ) => Promise<void>;
 }> = ({ item, isSubmitting, onClose, onConfirm }) => {
-  const isReUpload = Boolean(item.progressReport)
+  const isReUpload = Boolean(item.progressReport);
   const deadlineInfo = formatProgressDeadlineForSupervisor(
     item.deadlineEndDate,
     item.deadlineStatus,
-    (iso) => formatDate(iso, 'full'),
+    (iso) => formatDate(iso, "full"),
     item.deadlineStartDate,
-  )
+  );
 
   const {
     register,
@@ -122,61 +124,63 @@ const UploadTrackingModalContent: React.FC<{
     resolver: zodResolver(uploadProgressSchema),
     defaultValues: {
       file: null,
-      supervisorNote: item.supervisorNote ?? '',
+      supervisorNote: item.supervisorNote ?? "",
     },
-  })
+  });
 
-  const selectedFile = useWatch({ control, name: 'file' })
+  const selectedFile = useWatch({ control, name: "file" });
 
   const onSubmit = async (values: UploadProgressFormValues) => {
-    if (!values.file) return
-    clearErrors('root.server')
+    if (!values.file) return;
+    clearErrors("root.server");
 
     try {
       await onConfirm(item, {
         topicPublicId: item.topicPublicId,
         file: values.file,
         supervisorNote: values.supervisorNote || undefined,
-      })
+      });
     } catch (error) {
       if (isApiError(error)) {
-        const msg = error.message
+        const msg = error.message;
         if (
           error.code === PROGRESS_REPORT_ERROR_CODES.VALIDATION_ERROR ||
-          error.code === PROGRESS_REPORT_ERROR_CODES.DOCUMENT_FILE_NAME_INVALID ||
+          error.code ===
+            PROGRESS_REPORT_ERROR_CODES.DOCUMENT_FILE_NAME_INVALID ||
           error.code === PROGRESS_REPORT_ERROR_CODES.REPORT_FILE_EMPTY ||
-          error.code === PROGRESS_REPORT_ERROR_CODES.REPORT_FILE_INVALID_FORMAT ||
+          error.code ===
+            PROGRESS_REPORT_ERROR_CODES.REPORT_FILE_INVALID_FORMAT ||
           error.code === PROGRESS_REPORT_ERROR_CODES.REPORT_FILE_TOO_LARGE
         ) {
-          const lower = msg.toLowerCase()
+          const lower = msg.toLowerCase();
           if (
-            lower.includes('file') ||
-            lower.includes('tệp') ||
-            lower.includes('định dạng') ||
-            lower.includes('mb') ||
-            lower.includes('tên')
+            lower.includes("file") ||
+            lower.includes("tệp") ||
+            lower.includes("định dạng") ||
+            lower.includes("mb") ||
+            lower.includes("tên")
           ) {
-            setError('file', { message: msg })
-            return
+            setError("file", { message: msg });
+            return;
           }
         }
-        setError('root.server', { message: msg })
-        return
+        setError("root.server", { message: msg });
+        return;
       }
-      setError('root.server', {
-        message: 'Không thể nộp phiếu theo dõi tiến độ. Vui lòng thử lại.',
-      })
+      setError("root.server", {
+        message: "Không thể nộp phiếu theo dõi tiến độ. Vui lòng thử lại.",
+      });
     }
-  }
+  };
 
   return (
     <div
       className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting) onClose()
+        if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="bg-white rounded-2xl w-full max-w-[540px] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 border border-slate-200">
+      <div className="bg-white rounded-2xl w-full max-w-[860px] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 border border-slate-200">
         <div className="px-6 py-4.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <h3 className="text-[15px] font-bold text-slate-900 flex items-center gap-2">
             {isReUpload ? (
@@ -186,8 +190,8 @@ const UploadTrackingModalContent: React.FC<{
             )}
             <span>
               {isReUpload
-                ? 'Cập nhật phiếu theo dõi tiến độ'
-                : 'Nộp phiếu theo dõi tiến độ'}
+                ? "Cập nhật phiếu theo dõi tiến độ"
+                : "Nộp phiếu theo dõi tiến độ"}
             </span>
           </h3>
           <button
@@ -202,11 +206,11 @@ const UploadTrackingModalContent: React.FC<{
         </div>
 
         <form noValidate onSubmit={handleSubmit(onSubmit)}>
-          <div className="p-6 space-y-4 text-[13px] max-h-[76vh] overflow-y-auto">
+          <div className="px-6 py-5 space-y-4 text-[13px]">
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="text-slate-500">Sinh viên:</span>{' '}
+                  <span className="text-slate-500">Sinh viên:</span>{" "}
                   <b className="text-slate-900">
                     {item.name} ({item.mssv})
                   </b>
@@ -214,13 +218,14 @@ const UploadTrackingModalContent: React.FC<{
                 {deadlineInfo.badgeText && (
                   <span
                     className={cn(
-                      'px-2 py-0.5 rounded-full text-[11px] font-bold border',
-                      item.deadlineStatus === 'EXTENDED'
-                        ? 'bg-amber-50 text-amber-800 border-amber-200'
-                        : 'bg-blue-50 text-[#1565C0] border-blue-200',
+                      "px-2 py-0.5 rounded-full text-[11px] font-bold border",
+                      item.deadlineStatus === "EXTENDED"
+                        ? "bg-amber-50 text-amber-800 border-amber-200"
+                        : "bg-blue-50 text-[#1565C0] border-blue-200",
                     )}
                   >
-                    {deadlineInfo.badgeText}: {formatDate(item.deadlineEndDate, 'full')}
+                    {deadlineInfo.badgeText}:{" "}
+                    {formatDate(item.deadlineEndDate, "full")}
                   </span>
                 )}
               </div>
@@ -248,42 +253,42 @@ const UploadTrackingModalContent: React.FC<{
               )}
             </div>
 
-            <FormField
-              label="Tệp phiếu theo dõi tiến độ"
-              required
-              error={errors.file?.message}
-              hint="Định dạng: .doc, .docx, .pdf (< 10 MB). Đặt tên theo cú pháp: Tenlop_MaSV_HoVaTen (VD: DHKTPM17A_22110001_NguyenVanAn.pdf)"
-            >
-              <FileDropZone
-                file={selectedFile ?? undefined}
-                accept=".doc,.docx,.pdf"
-                hint="Chỉ nhận .doc, .docx hoặc .pdf (< 10MB) theo định dạng Tenlop_MaSV_HoVaTen"
-                onSelect={(file) => {
-                  setValue('file', file, { shouldValidate: true })
-                }}
-                onClear={() => {
-                  setValue('file', null, { shouldValidate: true })
-                }}
-              />
-            </FormField>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+              <FormField
+                label="Tệp phiếu theo dõi tiến độ"
+                required
+                error={errors.file?.message}
+                hint="Định dạng: .doc, .docx, .pdf (< 10 MB). Đặt tên theo cú pháp: Tenlop_MaSV_HoVaTen"
+              >
+                <FileDropZone
+                  file={selectedFile ?? undefined}
+                  accept=".doc,.docx,.pdf"
+                  hint="Chỉ nhận .doc, .docx hoặc .pdf (< 10MB)"
+                  onSelect={(file) => {
+                    setValue("file", file, { shouldValidate: true });
+                  }}
+                  onClear={() => {
+                    setValue("file", null, { shouldValidate: true });
+                  }}
+                />
+              </FormField>
 
-            <FormField
-              label="Nhận xét tổng kết tiến độ của GVHD"
-              error={errors.supervisorNote?.message}
-              hint="Không bắt buộc. Ghi chú sẽ được lưu cùng phiếu theo dõi tiến độ."
-            >
-              <Textarea
-                rows={3}
-                placeholder="VD: Sinh viên hoàn thành đúng tiến độ các tuần, đủ điều kiện xét duyệt..."
-                {...register('supervisorNote')}
-              />
-            </FormField>
+              <FormField
+                label="Nhận xét tổng kết tiến độ của GVHD"
+                error={errors.supervisorNote?.message}
+                hint="Không bắt buộc. Ghi chú sẽ được lưu cùng phiếu theo dõi tiến độ."
+              >
+                <Textarea
+                  rows={6}
+                  className="resize-none"
+                  placeholder="VD: Sinh viên hoàn thành đúng tiến độ các tuần, đủ điều kiện xét duyệt..."
+                  {...register("supervisorNote")}
+                />
+              </FormField>
+            </div>
 
             {errors.root?.server && (
-              <p
-                role="alert"
-                className="text-sm font-semibold text-[#DC2626]"
-              >
+              <p role="alert" className="text-sm font-semibold text-[#DC2626]">
                 {errors.root.server.message}
               </p>
             )}
@@ -304,17 +309,17 @@ const UploadTrackingModalContent: React.FC<{
               className="bg-[#1565C0] hover:bg-[#0D47A1] text-white"
             >
               {isSubmitting
-                ? 'Đang tải lên...'
+                ? "Đang tải lên..."
                 : isReUpload
-                  ? 'Xác nhận cập nhật'
-                  : 'Xác nhận nộp file'}
+                  ? "Xác nhận cập nhật"
+                  : "Xác nhận nộp file"}
             </Button>
           </div>
         </form>
       </div>
     </div>
-  )
-}
+  );
+};
 
 export const UploadTrackingModal: React.FC<UploadTrackingModalProps> = ({
   item,
@@ -322,7 +327,7 @@ export const UploadTrackingModal: React.FC<UploadTrackingModalProps> = ({
   onClose,
   onConfirm,
 }) => {
-  if (!item) return null
+  if (!item) return null;
   return (
     <UploadTrackingModalContent
       key={item.topicPublicId}
@@ -331,18 +336,18 @@ export const UploadTrackingModal: React.FC<UploadTrackingModalProps> = ({
       onClose={onClose}
       onConfirm={onConfirm}
     />
-  )
-}
+  );
+};
 
 // ==========================================
 // 2. MODAL XEM FILE PHIẾU THEO DÕI TIẾN ĐỘ THẬT TỪ BACKEND
 // ==========================================
 interface PreviewTrackingModalProps {
-  item: GuidingEvaluationItem | null
-  onClose: () => void
-  onReUpload: (item: GuidingEvaluationItem) => void
-  onDownload: (item: GuidingEvaluationItem) => void
-  onOpenReportDetail?: (item: GuidingEvaluationItem) => void
+  item: GuidingEvaluationItem | null;
+  onClose: () => void;
+  onReUpload: (item: GuidingEvaluationItem) => void;
+  onDownload: (item: GuidingEvaluationItem) => void;
+  onOpenReportDetail?: (item: GuidingEvaluationItem) => void;
 }
 
 export const PreviewTrackingModal: React.FC<PreviewTrackingModalProps> = ({
@@ -352,41 +357,46 @@ export const PreviewTrackingModal: React.FC<PreviewTrackingModalProps> = ({
   onDownload,
   onOpenReportDetail,
 }) => {
-  const detailQuery = useSupervisorReportDetail(item?.publicId ?? undefined)
+  const detailQuery = useSupervisorReportDetail(item?.publicId ?? undefined);
 
   useEffect(() => {
-    if (!item) return
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    if (!item) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose()
+      if (e.key === "Escape") {
+        onClose();
       }
-    }
-    window.addEventListener('keydown', handleKeyDown)
+    };
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [item, onClose])
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [item, onClose]);
 
-  if (!item) return null
+  if (!item) return null;
 
-  const detail = detailQuery.data
-  const progress = detail?.progressReport ?? item.progressReport
-  const progressUrl = progress?.progressFile ?? item.progressFileUrl
+  const detail = detailQuery.data;
+  const progress = detail?.progressReport ?? item.progressReport;
+  const progressUrl = progress?.progressFile ?? item.progressFileUrl;
   const docTitle =
     (progressUrl
-      ? extractProgressFileName(progressUrl, item.fileName || 'Phiếu theo dõi tiến độ')
-      : item.fileName) || 'Phiếu theo dõi tiến độ'
-  const extLabel = getProgressFileExtensionLabel(progressUrl)
-  const canPreviewPdf = isSafeProgressFileUrl(progressUrl) && isPdfProgressFileUrl(progressUrl)
-  const canUpdate = canLecturerSubmitProgressReport(item)
-  const blockedReason = getProgressUploadBlockedReason(item)
-  const supervisorName = progress?.supervisorName ?? item.supervisorName ?? item.lecturerName
-  const submittedAt = progress?.submittedAt ?? item.submittedAt
-  const supervisorNote = progress?.supervisorNote ?? item.supervisorNote
+      ? extractProgressFileName(
+          progressUrl,
+          item.fileName || "Phiếu theo dõi tiến độ",
+        )
+      : item.fileName) || "Phiếu theo dõi tiến độ";
+  const extLabel = getProgressFileExtensionLabel(progressUrl);
+  const canPreviewPdf =
+    isSafeProgressFileUrl(progressUrl) && isPdfProgressFileUrl(progressUrl);
+  const canUpdate = canLecturerSubmitProgressReport(item);
+  const blockedReason = getProgressUploadBlockedReason(item);
+  const supervisorName =
+    progress?.supervisorName ?? item.supervisorName ?? item.lecturerName;
+  const submittedAt = progress?.submittedAt ?? item.submittedAt;
+  const supervisorNote = progress?.supervisorNote ?? item.supervisorNote;
 
   return (
     <div className="fixed inset-0 z-50 bg-[#202124] flex flex-col overflow-hidden animate-in fade-in duration-200">
@@ -414,8 +424,8 @@ export const PreviewTrackingModal: React.FC<PreviewTrackingModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                onClose()
-                onReUpload(item)
+                onClose();
+                onReUpload(item);
               }}
               className="h-8.5 px-3 rounded-lg bg-[#1565C0] hover:bg-[#0D47A1] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
               title="Cập nhật phiếu theo dõi tiến độ mới cho sinh viên này"
@@ -516,19 +526,23 @@ export const PreviewTrackingModal: React.FC<PreviewTrackingModalProps> = ({
                   {supervisorName && (
                     <div className="flex justify-between gap-2">
                       <span className="text-slate-400">Người nộp</span>
-                      <span className="text-slate-100 text-right">{supervisorName}</span>
+                      <span className="text-slate-100 text-right">
+                        {supervisorName}
+                      </span>
                     </div>
                   )}
                   {submittedAt && (
                     <div className="flex justify-between gap-2">
                       <span className="text-slate-400">Thời gian nộp</span>
                       <span className="text-slate-100 text-right">
-                        {formatDate(submittedAt, 'full')}
+                        {formatDate(submittedAt, "full")}
                       </span>
                     </div>
                   )}
                   <div className="pt-1 border-t border-[#3c4043]">
-                    <div className="text-slate-400 mb-0.5">Nhận xét của GVHD</div>
+                    <div className="text-slate-400 mb-0.5">
+                      Nhận xét của GVHD
+                    </div>
                     {supervisorNote ? (
                       <p className="text-slate-100 leading-relaxed whitespace-pre-wrap">
                         {supervisorNote}
@@ -559,14 +573,17 @@ export const PreviewTrackingModal: React.FC<PreviewTrackingModalProps> = ({
                     <span className="font-semibold text-amber-300 text-right">
                       {detail?.statusDescription ??
                         item.finalReportStatusDescription ??
-                        'Đã nộp báo cáo'}
+                        "Đã nộp báo cáo"}
                     </span>
                   </div>
                   {(detail?.submittedAt ?? item.finalReportSubmittedAt) && (
                     <div className="flex justify-between gap-2">
                       <span className="text-slate-400">Nộp báo cáo</span>
                       <span className="text-slate-100 text-right">
-                        {formatDate(detail?.submittedAt ?? item.finalReportSubmittedAt, 'full')}
+                        {formatDate(
+                          detail?.submittedAt ?? item.finalReportSubmittedAt,
+                          "full",
+                        )}
                       </span>
                     </div>
                   )}
@@ -574,8 +591,8 @@ export const PreviewTrackingModal: React.FC<PreviewTrackingModalProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        onClose()
-                        onOpenReportDetail(item)
+                        onClose();
+                        onOpenReportDetail(item);
                       }}
                       className="inline-flex items-center gap-1.5 text-blue-400 hover:underline font-semibold pt-1 cursor-pointer"
                     >
@@ -613,9 +630,12 @@ export const PreviewTrackingModal: React.FC<PreviewTrackingModalProps> = ({
                 <FileText className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-bold text-white break-all">{docTitle}</p>
+                <p className="text-sm font-bold text-white break-all">
+                  {docTitle}
+                </p>
                 <p className="text-xs text-slate-400">
-                  Trình duyệt không hỗ trợ xem trực tiếp định dạng {extLabel}. Vui lòng tải xuống hoặc mở trong tab mới.
+                  Trình duyệt không hỗ trợ xem trực tiếp định dạng {extLabel}.
+                  Vui lòng tải xuống hoặc mở trong tab mới.
                 </p>
               </div>
               <div className="flex items-center justify-center gap-2.5 flex-wrap">
@@ -644,54 +664,59 @@ export const PreviewTrackingModal: React.FC<PreviewTrackingModalProps> = ({
         </main>
       </div>
     </div>
-  )
-}
+  );
+};
 
 // ==========================================
 // 3. MODAL CHI TIẾT BÁO CÁO FINAL & LỊCH SỬ NỘP (GET /report/{publicId})
 // ==========================================
 interface StudentReportDetailModalProps {
-  item: GuidingEvaluationItem | null
-  onClose: () => void
-  onDownloadFinalReport: (item: GuidingEvaluationItem) => void
-  onOpenProgressUpload: (item: GuidingEvaluationItem) => void
+  item: GuidingEvaluationItem | null;
+  onClose: () => void;
+  onDownloadFinalReport: (item: GuidingEvaluationItem) => void;
+  onOpenProgressUpload: (item: GuidingEvaluationItem) => void;
 }
 
 export const StudentReportDetailModal: React.FC<
   StudentReportDetailModalProps
 > = ({ item, onClose, onDownloadFinalReport, onOpenProgressUpload }) => {
-  const detailQuery = useSupervisorReportDetail(item?.publicId ?? undefined)
+  const detailQuery = useSupervisorReportDetail(item?.publicId ?? undefined);
 
   useEffect(() => {
-    if (!item) return
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    if (!item) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKeyDown)
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [item, onClose])
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [item, onClose]);
 
-  if (!item) return null
+  if (!item) return null;
 
-  const detail = detailQuery.data
-  const histories = detail?.histories ?? []
-  const finalReportUrl = detail?.finalReportFile ?? item.finalReportFile
-  const finalReportName = finalReportUrl
-    ? extractProgressFileName(finalReportUrl, item.finalReportFileName || 'Báo cáo Final')
-    : item.finalReportFileName
-  const progress = detail?.progressReport ?? item.progressReport
-  const canUpload = canLecturerSubmitProgressReport(item)
+  const detail = detailQuery.data;
+  const histories = detail?.histories ?? [];
+  const finalReportUrl = detail?.finalReportFile ?? item.finalReportFile;
+  const finalReportName = toDisplayFileName(
+    finalReportUrl
+      ? extractProgressFileName(
+          finalReportUrl,
+          item.finalReportFileName || "Báo cáo Final",
+        )
+      : item.finalReportFileName || "",
+  );
+  const progress = detail?.progressReport ?? item.progressReport;
+  const canUpload = canLecturerSubmitProgressReport(item);
 
   return (
     <div
       className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (e.target === e.currentTarget) onClose();
       }}
     >
       <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[88vh] shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
@@ -700,7 +725,8 @@ export const StudentReportDetailModal: React.FC<
             <History className="w-5 h-5 text-[#1565C0] shrink-0" />
             <div className="min-w-0">
               <h3 className="text-[15px] font-bold text-slate-900 truncate">
-                Chi tiết Báo cáo Final & Phiếu tiến độ — {item.name} ({item.mssv})
+                Chi tiết Báo cáo Final & Phiếu tiến độ — {item.name} (
+                {item.mssv})
               </h3>
               <p className="text-xs text-slate-500 truncate">{item.topic}</p>
             </div>
@@ -746,37 +772,28 @@ export const StudentReportDetailModal: React.FC<
                     <span className="font-semibold text-slate-900">
                       {detail?.statusDescription ??
                         item.finalReportStatusDescription ??
-                        'Đã nộp'}
+                        "Đã nộp"}
                     </span>
                     {(detail?.submittedAt ?? item.finalReportSubmittedAt) && (
                       <span className="text-xs text-slate-500 flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
                         {formatDate(
                           detail?.submittedAt ?? item.finalReportSubmittedAt,
-                          'full',
+                          "full",
                         )}
                       </span>
                     )}
                   </div>
                   {finalReportUrl && isSafeProgressFileUrl(finalReportUrl) && (
-                    <div className="flex items-center gap-3 flex-wrap pt-1">
-                      <a
-                        href={finalReportUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1565C0] hover:underline"
-                      >
-                        <FileText className="w-3.5 h-3.5" />
-                        <span>{finalReportName}</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+                    <div className="pt-1">
                       <button
                         type="button"
                         onClick={() => onDownloadFinalReport(item)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#1565C0] cursor-pointer"
+                        title="Bấm để tải xuống"
+                        className="inline-flex max-w-full items-start gap-1.5 text-left text-xs font-semibold text-[#1565C0] hover:underline cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>Tải xuống</span>
+                        <Download className="w-3.5 h-3.5 shrink-0 mt-px" />
+                        <span className="break-all">{finalReportName}</span>
                       </button>
                     </div>
                   )}
@@ -797,12 +814,12 @@ export const StudentReportDetailModal: React.FC<
                       <button
                         type="button"
                         onClick={() => {
-                          onClose()
-                          onOpenProgressUpload(item)
+                          onClose();
+                          onOpenProgressUpload(item);
                         }}
                         className="text-xs font-bold text-[#1565C0] hover:underline cursor-pointer"
                       >
-                        {progress ? 'Cập nhật phiếu' : 'Nộp phiếu ngay'}
+                        {progress ? "Cập nhật phiếu" : "Nộp phiếu ngay"}
                       </button>
                     )}
                   </div>
@@ -814,7 +831,7 @@ export const StudentReportDetailModal: React.FC<
                       </div>
                       {progress.submittedAt && (
                         <div className="text-xs text-slate-500">
-                          Nộp lúc: {formatDate(progress.submittedAt, 'full')}
+                          Nộp lúc: {formatDate(progress.submittedAt, "full")}
                         </div>
                       )}
                       {progress.supervisorNote && (
@@ -824,20 +841,27 @@ export const StudentReportDetailModal: React.FC<
                         </p>
                       )}
                       {isSafeProgressFileUrl(progress.progressFile) && (
-                        <a
-                          href={progress.progressFile}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1565C0] hover:underline"
-                        >
-                          <span>
-                            {extractProgressFileName(
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void downloadProgressFile(
                               progress.progressFile,
-                              'Phiếu theo dõi tiến độ',
+                              `phieu-tien-do-${item.mssv}.pdf`,
+                            )
+                          }
+                          title="Bấm để tải xuống"
+                          className="inline-flex max-w-full items-start gap-1.5 text-left text-xs font-semibold text-[#1565C0] hover:underline cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5 shrink-0 mt-px" />
+                          <span className="break-all">
+                            {toDisplayFileName(
+                              extractProgressFileName(
+                                progress.progressFile,
+                                "Phiếu theo dõi tiến độ",
+                              ),
                             )}
                           </span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
+                        </button>
                       )}
                     </>
                   ) : (
@@ -873,12 +897,14 @@ export const StudentReportDetailModal: React.FC<
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {histories.map((hist, index) => {
-                          const badge = HISTORY_STATUS_BADGE[hist.status]
-                          const submitNumber = histories.length - index
-                          const histFileName = extractProgressFileName(
-                            hist.finalHistoryFile,
-                            `Báo cáo lần ${submitNumber}`,
-                          )
+                          const badge = HISTORY_STATUS_BADGE[hist.status];
+                          const submitNumber = histories.length - index;
+                          const histFileName = toDisplayFileName(
+                            extractProgressFileName(
+                              hist.finalHistoryFile,
+                              `Báo cáo lần ${submitNumber}`,
+                            ),
+                          );
                           return (
                             <tr
                               key={hist.publicId}
@@ -888,19 +914,28 @@ export const StudentReportDetailModal: React.FC<
                                 Lần {submitNumber}
                               </td>
                               <td className="px-4 py-3 text-slate-600">
-                                {formatDate(hist.submittedAt, 'full')}
+                                {formatDate(hist.submittedAt, "full")}
                               </td>
                               <td className="px-4 py-3">
-                                {isSafeProgressFileUrl(hist.finalHistoryFile) ? (
-                                  <a
-                                    href={hist.finalHistoryFile}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 font-semibold text-[#1565C0] hover:underline break-all"
+                                {isSafeProgressFileUrl(
+                                  hist.finalHistoryFile,
+                                ) ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void downloadProgressFile(
+                                        hist.finalHistoryFile,
+                                        `bao-cao-final-lan-${submitNumber}-${item.mssv}.pdf`,
+                                      )
+                                    }
+                                    title="Bấm để tải xuống"
+                                    className="inline-flex max-w-full items-start gap-1.5 text-left font-semibold text-[#1565C0] hover:underline cursor-pointer"
                                   >
-                                    <FileText className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{histFileName}</span>
-                                  </a>
+                                    <FileText className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                                    <span className="break-all">
+                                      {histFileName}
+                                    </span>
+                                  </button>
                                 ) : (
                                   <span>{histFileName}</span>
                                 )}
@@ -919,7 +954,7 @@ export const StudentReportDetailModal: React.FC<
                               <td className="px-4 py-3 text-center">
                                 <span
                                   className={cn(
-                                    'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold',
+                                    "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold",
                                     badge.className,
                                   )}
                                 >
@@ -934,7 +969,7 @@ export const StudentReportDetailModal: React.FC<
                                 )}
                               </td>
                             </tr>
-                          )
+                          );
                         })}
                       </tbody>
                     </table>
@@ -952,5 +987,5 @@ export const StudentReportDetailModal: React.FC<
         </div>
       </div>
     </div>
-  )
-}
+  );
+};

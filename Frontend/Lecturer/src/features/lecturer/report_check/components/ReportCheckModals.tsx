@@ -563,35 +563,68 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
       }}
     >
       <div className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <div>
-            <h3
-              className="text-[15px] font-bold text-slate-900 flex items-center gap-2"
-              id="histReportStudentName"
-            >
-              <History className="w-4 h-4 text-[#1565C0]" />
-              <span>
-                Lịch sử nộp báo cáo — {item.name} ({item.mssv})
-              </span>
-            </h3>
-            <p
-              className="text-[12px] text-slate-500 mt-0.5 line-clamp-1"
-              id="histReportTopicName"
-            >
-              Đề tài: {item.topic}
-            </p>
+        <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1565C0] flex items-center justify-center shrink-0">
+              <History className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-[16px] font-bold text-slate-900 flex items-center gap-2 flex-wrap">
+                <span>Lịch sử nộp báo cáo</span>
+                {!detailQuery.isPending && histories.length > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#1565C0] text-[11px] font-bold">
+                    {histories.length} lần nộp
+                  </span>
+                )}
+              </h3>
+              <p className="text-[12px] text-slate-500 mt-0.5">
+                Các lần sinh viên nộp báo cáo Final và kết quả thẩm định
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 cursor-pointer p-1 rounded-lg transition"
+            className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer p-1.5 rounded-lg transition"
             aria-label="Đóng"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 max-h-[75vh] overflow-y-auto">
+        {/* Thông tin sinh viên & đề tài */}
+        <div className="px-6 pt-5">
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 md:gap-0 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div id="histReportStudentName" className="min-w-0 md:pr-4">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Sinh viên
+              </div>
+              <div className="mt-1 text-[14px] font-bold text-slate-900 break-words">
+                {item.name}
+              </div>
+              <div className="text-[12px] font-medium text-slate-500">
+                MSSV: {item.mssv}
+              </div>
+            </div>
+            <div
+              id="histReportTopicName"
+              className="min-w-0 border-t border-slate-200 pt-3 md:border-t-0 md:pt-0 md:border-l md:pl-4"
+            >
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Đề tài
+              </div>
+              <div className="mt-1 text-[13.5px] font-semibold text-slate-800 leading-relaxed break-words">
+                {item.topic || (
+                  <span className="italic font-normal text-slate-400">
+                    Chưa có tên đề tài
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-6 pb-6 pt-4 max-h-[60vh] overflow-y-auto">
           {detailQuery.isPending ? (
             <div className="space-y-3">
               {Array.from({ length: 3 }, (_, idx) => (
@@ -620,14 +653,14 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
           ) : (
             <div className="border border-slate-200 rounded-xl overflow-hidden">
               <table className="w-full text-left text-[12.5px]">
-                <thead className="bg-slate-50 text-slate-600 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
+                <thead className="sticky top-0 z-10 bg-slate-100/90 text-slate-600 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
                   <tr>
-                    <th className="px-4 py-3 w-20 text-center">Lần nộp</th>
-                    <th className="px-4 py-3 w-44">Thời gian nộp</th>
-                    <th className="px-4 py-3 min-w-[200px]">File báo cáo</th>
-                    <th className="px-4 py-3 min-w-[160px]">Kiểm tra trùng lặp</th>
-                    <th className="px-4 py-3 w-40 text-center">Trạng thái</th>
-                    <th className="px-4 py-3 min-w-[220px]">Nhận xét GVHD</th>
+                    <th className="px-4 py-3 w-[96px] whitespace-nowrap text-center">Lần nộp</th>
+                    <th className="px-4 py-3 w-[160px] whitespace-nowrap">Thời gian nộp</th>
+                    <th className="px-4 py-3 whitespace-nowrap">File báo cáo</th>
+                    <th className="px-4 py-3 w-[170px] whitespace-nowrap">Kiểm tra trùng lặp</th>
+                    <th className="px-4 py-3 w-[190px] whitespace-nowrap text-center">Trạng thái</th>
+                    <th className="px-4 py-3 w-[200px] whitespace-nowrap">Nhận xét GVHD</th>
                   </tr>
                 </thead>
                 <tbody
@@ -653,12 +686,22 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
                     return (
                       <tr
                         key={hist.publicId}
-                        className="hover:bg-slate-50/70 transition-colors"
+                        className={cn(
+                          'align-middle hover:bg-slate-50/70 transition-colors',
+                          idx === 0 && 'bg-blue-50/30',
+                        )}
                       >
-                        <td className="px-4 py-3 text-center font-bold text-slate-700">
-                          Lần {submitNumber}
+                        <td className="px-4 py-3 text-center">
+                          <span className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[11.5px] font-bold text-slate-700">
+                            Lần {submitNumber}
+                          </span>
+                          {idx === 0 && (
+                            <div className="mt-1 whitespace-nowrap text-[10.5px] font-semibold text-[#1565C0]">
+                              Mới nhất
+                            </div>
+                          )}
                         </td>
-                        <td className="px-4 py-3 text-slate-600 font-medium">
+                        <td className="px-4 py-3 whitespace-nowrap text-slate-600 font-medium">
                           <div className="flex items-center gap-1.5">
                             <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <span>{formatDate(hist.submittedAt, 'full')}</span>
@@ -670,9 +713,9 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
                               href={hist.finalHistoryFile}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 font-semibold text-[#1565C0] hover:underline break-all"
+                              className="inline-flex items-start gap-1.5 font-semibold text-[#1565C0] hover:underline break-words"
                             >
-                              <FileText className="w-3.5 h-3.5 shrink-0" />
+                              <FileText className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                               <span>{reportFileName}</span>
                             </a>
                           ) : (
@@ -711,7 +754,7 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
                         <td className="px-4 py-3 text-center">
                           <span
                             className={cn(
-                              'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold',
+                              'inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold',
                               badge.className,
                             )}
                           >

@@ -10,7 +10,7 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react'
-import { Button, Select, Skeleton } from '@/shared/components/ui'
+import { Button, Input, Select, Skeleton } from '@/shared/components/ui'
 import { cn, formatDate } from '@/shared/utils'
 import {
   PreviewTrackingModal,
@@ -235,20 +235,17 @@ export default function GuidingEvaluationPage() {
           '"Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
       }}
     >
-      {/* 1. Header: Bộ lọc Năm học, Học kỳ, Tìm kiếm & Hạn nộp phiếu (để cùng 1 dòng, ở trên thanh tab) */}
+      {/* 1. Header: Bộ lọc Năm học, Học kỳ & Hạn nộp phiếu */}
       <div className="shrink-0 border-b border-slate-200/80 px-5 py-2.5 bg-slate-50/70 flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
-              Năm học:
-            </span>
             <Select
               aria-label="Chọn năm học"
-              containerClassName="w-[130px] sm:w-[140px]"
+              containerClassName="w-[140px]"
               value={selectedSemester?.academicYear ?? ''}
               onChange={(e) => handleAcademicYearChange(e.target.value)}
               disabled={academicYears.length === 0}
-              className="h-9 border-slate-200 text-xs font-semibold text-slate-800 bg-white rounded-xl shadow-2xs"
+              className="h-10 border-slate-200 text-sm font-semibold text-slate-800"
             >
               {academicYears.length === 0 ? (
                 <option value="">Chưa có năm học</option>
@@ -263,16 +260,13 @@ export default function GuidingEvaluationPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
-              Học kỳ:
-            </span>
             <Select
               aria-label="Chọn học kỳ"
-              containerClassName="w-[130px] sm:w-[140px]"
+              containerClassName="w-[140px]"
               value={selectedSemesterPublicId}
               onChange={(e) => setPickedSemesterPublicId(e.target.value)}
               disabled={termsOfYear.length === 0 && semesters.length === 0}
-              className="h-9 border-slate-200 text-xs font-semibold text-slate-800 bg-white rounded-xl shadow-2xs"
+              className="h-10 border-slate-200 text-sm font-semibold text-slate-800"
             >
               {(selectedSemester?.academicYear ? termsOfYear : semesters).map(
                 (item) => (
@@ -283,88 +277,99 @@ export default function GuidingEvaluationPage() {
               )}
             </Select>
           </div>
-
-          <div className="hidden sm:block h-6 w-px bg-slate-200 shrink-0" />
-
-          {/* Ô tìm kiếm */}
-          <div className="flex items-center gap-2 h-9 flex-1 min-w-[200px] max-w-[360px] xl:max-w-[460px] px-3 bg-white border border-slate-200 rounded-xl focus-within:border-[#1565C0] focus-within:ring-2 focus-within:ring-blue-100 transition shadow-2xs">
-            <Search className="w-4 h-4 text-slate-400 shrink-0" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Tìm sinh viên, mã SV hoặc đề tài..."
-              className="w-full bg-transparent outline-none text-[13px] text-slate-800 placeholder-slate-400"
-            />
-          </div>
         </div>
 
         {/* Box Hạn nộp phiếu theo dõi tiến độ */}
         <div
           className={cn(
-            'inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border text-[12px] font-semibold shrink-0 shadow-2xs whitespace-nowrap',
+            'flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-semibold',
             deadlineBadgeClass,
           )}
         >
-          <Clock className={cn('w-3.5 h-3.5 shrink-0', deadlineIconClass)} />
+          <Clock size={16} className={cn('shrink-0', deadlineIconClass)} />
           {isDeadlineLoading ? (
             <Skeleton className="h-4 w-32 bg-amber-200/70" />
           ) : (
-            <span>
-              Hạn nộp phiếu: <b className="font-bold">{deadlineInfo.text}</b>
+            <>
+              <span>
+                Hạn nộp phiếu:{' '}
+                <span className="font-bold">{deadlineInfo.text}</span>
+              </span>
               {deadlineInfo.badgeText &&
-                deadlineSnapshot?.deadlineStatus === 'OPEN' && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10.5px] font-bold">
-                    {deadlineInfo.badgeText}
-                  </span>
+                (deadlineSnapshot?.deadlineStatus === 'OPEN' ||
+                  deadlineSnapshot?.deadlineStatus === 'EXTENDED' ||
+                  deadlineSnapshot?.deadlineStatus === 'NOT_STARTED') && (
+                  <>
+                    <span
+                      className={cn(
+                        'h-4 w-px',
+                        deadlineSnapshot?.deadlineStatus === 'NOT_STARTED'
+                          ? 'bg-slate-300'
+                          : 'bg-amber-300',
+                      )}
+                    />
+                    <span>{deadlineInfo.badgeText}</span>
+                  </>
                 )}
-              {deadlineInfo.badgeText &&
-                deadlineSnapshot?.deadlineStatus === 'EXTENDED' && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-blue-100 text-[#1565C0] text-[10.5px] font-bold">
-                    {deadlineInfo.badgeText}
-                  </span>
-                )}
-              {deadlineInfo.badgeText &&
-                deadlineSnapshot?.deadlineStatus === 'NOT_STARTED' && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10.5px] font-bold">
-                    {deadlineInfo.badgeText}
-                  </span>
-                )}
-            </span>
+            </>
           )}
         </div>
       </div>
 
-      {/* 2. Thanh tab trạng thái (UI giống thanh tab bên màn hình đề cương) */}
-      <div className="shrink-0 border-b border-slate-200/80 px-5 flex items-center justify-between gap-4 bg-white">
-        <div
-          className="flex items-center gap-1 sm:gap-2 -mb-px shrink-0 overflow-x-auto"
-          id="statusTabs"
-        >
-          {tabs.map((tab) => {
-            const isActive = filterStatus === tab.status
-            return (
-              <button
-                key={tab.status}
-                type="button"
-                data-status={tab.status}
-                data-active={isActive ? 'true' : 'false'}
-                onClick={() => handleTabChange(tab.status)}
-                className={`tab-btn px-4 py-3 border-b-2 text-[13.5px] transition flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                  isActive
-                    ? 'active font-bold border-[#1565C0] text-[#1565C0]'
-                    : 'font-semibold border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`tab-badge px-2 py-0.5 rounded-full text-[11px] font-bold ${tab.badgeClass}`}
+      {/* 2. Thanh tab trạng thái + ô tìm kiếm (giống màn hình kiểm tra báo cáo) */}
+      <div className="shrink-0 border-b border-slate-200/80 px-5 py-3 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5 bg-white">
+        <div className="max-w-full shrink-0 overflow-x-auto">
+          <div
+            className="inline-flex min-w-max items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/90 p-1"
+            id="statusTabs"
+          >
+            {tabs.map((tab) => {
+              const isActive = filterStatus === tab.status
+              return (
+                <button
+                  key={tab.status}
+                  type="button"
+                  data-status={tab.status}
+                  data-active={isActive ? 'true' : 'false'}
+                  onClick={() => handleTabChange(tab.status)}
+                  className={`flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-4 py-2 text-[13px] transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-blue-600 font-bold text-white shadow-sm'
+                      : 'font-medium text-slate-700 hover:bg-white hover:text-blue-700'
+                  }`}
                 >
-                  {tab.count}
-                </span>
-              </button>
-            )
-          })}
+                  <span>{tab.label}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] ${
+                      isActive
+                        ? 'bg-white font-bold text-blue-700'
+                        : tab.count > 0
+                          ? `font-semibold ${tab.badgeClass}`
+                          : 'bg-slate-200/80 font-semibold text-slate-700'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Ô tìm kiếm (cùng hàng với thanh tab) */}
+        <div className="relative min-w-[200px] flex-1">
+          <Search
+            size={18}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+          />
+          <Input
+            type="text"
+            aria-label="Tìm kiếm sinh viên"
+            value={searchQuery}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            placeholder="Tìm theo mã sinh viên, tên hoặc đề tài..."
+            className="h-10 bg-slate-50 pl-10 pr-4 text-[13px] text-slate-700 placeholder:text-[13px] focus-visible:bg-white"
+          />
         </div>
       </div>
 
