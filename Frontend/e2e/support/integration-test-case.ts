@@ -1,6 +1,6 @@
-import type { TestDetailsAnnotation } from '@playwright/test';
+import type { TestAnnotation } from '@playwright/test';
 
-export type CoverageTechnique =
+export type SecurityTechnique =
   | 'EP'
   | 'BVA'
   | 'DECISION_TABLE'
@@ -10,7 +10,7 @@ export type CoverageTechnique =
   | 'BRANCH_CONDITION'
   | 'INPUT_DOMAIN';
 
-export interface ItcSpec {
+export interface ItcCaseInput {
   id: string;
   feature: string;
   module: string;
@@ -22,51 +22,94 @@ export interface ItcSpec {
   precondition?: string;
 }
 
-export interface ItcSecSpec {
+export interface ItcCaseDefinition {
+  id: string;
+  feature: string;
+  module: string;
+  sheet: string;
+  fn: string;
+  title: string;
+  annotation: TestAnnotation[];
+}
+
+export interface ItcSecCaseInput {
   id: string;
   feature: string;
   module: string;
   sheet: string;
   scenario: string;
   roleSession: string;
-  technique: CoverageTechnique;
+  technique: SecurityTechnique;
   given: string;
   when: string;
   then: string;
 }
 
-export interface DefinedItc extends ItcSpec {
+export interface ItcSecCaseDefinition {
+  id: string;
+  feature: string;
+  module: string;
+  sheet: string;
+  scenario: string;
   title: string;
-  annotation: TestDetailsAnnotation;
+  annotation: TestAnnotation[];
 }
 
-export interface DefinedItcSec extends ItcSecSpec {
-  title: string;
-  annotation: TestDetailsAnnotation;
-}
+export function defineItc(input: ItcCaseInput): ItcCaseDefinition {
+  const payload = {
+    id: input.id,
+    feature: input.feature,
+    module: input.module,
+    sheet: input.sheet,
+    fn: input.fn,
+    description: input.description,
+    procedure: input.procedure,
+    expected: input.expected,
+    precondition: input.precondition ?? 'N/A',
+  };
 
-export function defineItc(spec: ItcSpec): DefinedItc {
   return {
-    ...spec,
-    precondition: spec.precondition ?? 'N/A',
-    title: `${spec.id} - ${spec.description}`,
-    annotation: {
-      type: 'ITC',
-      description: JSON.stringify({
-        ...spec,
-        precondition: spec.precondition ?? 'N/A',
-      }),
-    },
+    id: input.id,
+    feature: input.feature,
+    module: input.module,
+    sheet: input.sheet,
+    fn: input.fn,
+    title: `${input.id} - ${input.description}`,
+    annotation: [
+      {
+        type: 'ITC',
+        description: JSON.stringify(payload),
+      },
+    ],
   };
 }
 
-export function defineItcSec(spec: ItcSecSpec): DefinedItcSec {
+export function defineItcSec(input: ItcSecCaseInput): ItcSecCaseDefinition {
+  const payload = {
+    id: input.id,
+    feature: input.feature,
+    module: input.module,
+    sheet: input.sheet,
+    scenario: input.scenario,
+    roleSession: input.roleSession,
+    technique: input.technique,
+    given: input.given,
+    when: input.when,
+    then: input.then,
+  };
+
   return {
-    ...spec,
-    title: `${spec.id} - ${spec.scenario}`,
-    annotation: {
-      type: 'ITC-SEC',
-      description: JSON.stringify(spec),
-    },
+    id: input.id,
+    feature: input.feature,
+    module: input.module,
+    sheet: input.sheet,
+    scenario: input.scenario,
+    title: `${input.id} - ${input.scenario}`,
+    annotation: [
+      {
+        type: 'ITC-SEC',
+        description: JSON.stringify(payload),
+      },
+    ],
   };
 }
