@@ -103,6 +103,7 @@ export type OutlineRole = 'guide' | 'reviewer'
 
 export type OutlineTabStatus =
   | 'PENDING'
+  | 'UNSUBMITTED'
   | 'APPROVED'
   | 'REQUEST_CHANGES'
   | 'REJECTED'
@@ -110,6 +111,7 @@ export type OutlineTabStatus =
 
 export interface OutlineReviewCounts {
   pending: number
+  unsubmitted: number
   approved: number
   requestChanges: number
   rejected: number

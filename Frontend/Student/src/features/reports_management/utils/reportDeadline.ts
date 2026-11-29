@@ -1,5 +1,11 @@
-import { formatDate } from '@/shared/utils'
+import { formatDate, parseDate } from '@/shared/utils'
 import type { ReportDeadlineStatus, ThesisFinalReportResponse } from '../types/reports.types'
+
+export interface ReportDeadlineBoxDisplay {
+  rangeText: string
+  countdownLabel: string
+  badgeClassName: string
+}
 
 export interface ReportDeadlineDisplay {
   text: string
@@ -39,6 +45,140 @@ export function formatReportDeadlineName(
 ): string {
   const trimmed = deadlineName?.trim()
   return trimmed || fallbackName
+}
+
+function formatDurationByHoursMinutes(totalMinutes: number): string {
+  if (totalMinutes <= 0) {
+    return 'dưới 1 phút'
+  }
+
+  const days = Math.floor(totalMinutes / (60 * 24))
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60)
+  const minutes = totalMinutes % 60
+
+  if (days > 0) {
+    return `${days} ngày ${hours} giờ ${minutes} phút`
+  }
+
+  if (hours > 0) {
+    return `${hours} giờ ${minutes} phút`
+  }
+
+  return `${minutes} phút`
+}
+
+/**
+ * Định dạng thông tin hạn nộp báo cáo theo UI dạng 1 ô (giống Hạn đăng ký):
+ * gồm khoảng ngày giờ (`HH:mm dd/MM/yyyy`) và badge đếm ngược theo ngày/giờ/phút.
+ */
+export function getReportDeadlineBoxDisplay(
+  report?: ReportDeadlineInput | null,
+): ReportDeadlineBoxDisplay {
+  const startText = formatDate(report?.deadlineStartDate, 'full')
+  const endText = formatDate(report?.deadlineEndDate, 'full')
+  const rangeText =
+    startText && endText
+      ? `${startText} – ${endText}`
+      : endText
+        ? `Đến ${endText}`
+        : 'Chưa thiết lập'
+
+  const status = report?.deadlineStatus
+  if (!report || !status || status === 'NOT_CONFIGURED') {
+    return {
+      rangeText: 'Chưa thiết lập',
+      countdownLabel: 'Chưa thiết lập',
+      badgeClassName: 'bg-slate-100 text-slate-600',
+    }
+  }
+
+  if (status === 'INACTIVE') {
+    return {
+      rangeText,
+      countdownLabel: 'Chưa kích hoạt',
+      badgeClassName: 'bg-slate-100 text-slate-600',
+    }
+  }
+
+  const now = Date.now()
+  const parsedStart = parseDate(report.deadlineStartDate)
+  const parsedEnd = parseDate(report.deadlineEndDate)
+
+  if (status === 'CLOSED') {
+    return {
+      rangeText,
+      countdownLabel: 'Đã hết hạn',
+      badgeClassName: 'bg-rose-50 text-rose-700',
+    }
+  }
+
+  if (status === 'NOT_STARTED') {
+    if (parsedStart && parsedStart.getTime() > now) {
+      const diffMinutes = Math.max(
+        1,
+        Math.ceil((parsedStart.getTime() - now) / (1000 * 60)),
+      )
+      return {
+        rangeText,
+        countdownLabel: `Mở sau ${formatDurationByHoursMinutes(diffMinutes)}`,
+        badgeClassName: 'bg-amber-50 text-amber-700',
+      }
+    }
+    return {
+      rangeText,
+      countdownLabel: 'Chưa mở',
+      badgeClassName: 'bg-amber-50 text-amber-700',
+    }
+  }
+
+  if (status === 'EXTENDED') {
+    if (parsedEnd && parsedEnd.getTime() > now) {
+      const diffMinutes = Math.floor(
+        Math.max(0, parsedEnd.getTime() - now) / (1000 * 60),
+      )
+      return {
+        rangeText,
+        countdownLabel: `Gia hạn chấm · Còn ${formatDurationByHoursMinutes(diffMinutes)}`,
+        badgeClassName: 'bg-amber-50 text-amber-700',
+      }
+    }
+    return {
+      rangeText,
+      countdownLabel: 'Đã hết hạn',
+      badgeClassName: 'bg-rose-50 text-rose-700',
+    }
+  }
+
+  if (status === 'OPEN') {
+    if (parsedEnd) {
+      if (now > parsedEnd.getTime()) {
+        return {
+          rangeText,
+          countdownLabel: 'Đã hết hạn',
+          badgeClassName: 'bg-rose-50 text-rose-700',
+        }
+      }
+      const diffMinutes = Math.floor(
+        Math.max(0, parsedEnd.getTime() - now) / (1000 * 60),
+      )
+      return {
+        rangeText,
+        countdownLabel: `Còn ${formatDurationByHoursMinutes(diffMinutes)}`,
+        badgeClassName: 'bg-blue-50 text-[#1565C0]',
+      }
+    }
+    return {
+      rangeText,
+      countdownLabel: 'Đang mở',
+      badgeClassName: 'bg-blue-50 text-[#1565C0]',
+    }
+  }
+
+  return {
+    rangeText,
+    countdownLabel: 'Chưa thiết lập',
+    badgeClassName: 'bg-slate-100 text-slate-600',
+  }
 }
 
 /**

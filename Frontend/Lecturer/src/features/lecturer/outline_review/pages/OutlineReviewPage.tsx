@@ -141,37 +141,43 @@ export default function OutlineReviewPage() {
     count: number;
     badgeClass: string;
   }> = [
-    {
-      status: "PENDING",
-      label: "Chờ duyệt",
-      count: counts.pending,
-      badgeClass: "bg-amber-100 text-amber-800",
-    },
-    {
-      status: "APPROVED",
-      label: "Đã duyệt",
-      count: counts.approved,
-      badgeClass: "bg-emerald-100 text-emerald-800",
-    },
-    {
-      status: "REQUEST_CHANGES",
-      label: "Yêu cầu sửa",
-      count: counts.requestChanges,
-      badgeClass: "bg-sky-100 text-sky-800",
-    },
-    {
-      status: "REJECTED",
-      label: "Không đạt",
-      count: counts.rejected,
-      badgeClass: "bg-rose-100 text-rose-800",
-    },
-    {
-      status: "",
-      label: "Tất cả",
-      count: counts.all,
-      badgeClass: "bg-slate-100 text-slate-600",
-    },
-  ];
+      {
+        status: "PENDING",
+        label: "Chờ duyệt",
+        count: counts.pending,
+        badgeClass: "bg-amber-100 text-amber-800",
+      },
+      {
+        status: "UNSUBMITTED",
+        label: "Chưa nộp",
+        count: counts.unsubmitted,
+        badgeClass: "bg-slate-100 text-slate-700",
+      },
+      {
+        status: "APPROVED",
+        label: "Đã duyệt",
+        count: counts.approved,
+        badgeClass: "bg-emerald-100 text-emerald-800",
+      },
+      {
+        status: "REQUEST_CHANGES",
+        label: "Yêu cầu sửa",
+        count: counts.requestChanges,
+        badgeClass: "bg-sky-100 text-sky-800",
+      },
+      {
+        status: "REJECTED",
+        label: "Không đạt",
+        count: counts.rejected,
+        badgeClass: "bg-rose-100 text-rose-800",
+      },
+      {
+        status: "",
+        label: "Tất cả",
+        count: counts.all,
+        badgeClass: "bg-slate-100 text-slate-600",
+      },
+    ];
 
   return (
     <div
@@ -240,22 +246,20 @@ export default function OutlineReviewPage() {
                 setActiveRole("guide");
                 setCurrentPage(1);
               }}
-              className={`role-tab px-4 py-2 rounded-xl text-[13.5px] transition flex items-center gap-2 cursor-pointer ${
-                activeRole === "guide"
-                  ? "active font-bold bg-white text-[#1565C0] shadow-2xs border border-blue-200"
-                  : "font-semibold bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 border border-transparent"
-              }`}
+              className={`role-tab px-4 py-2 rounded-xl text-[13.5px] transition flex items-center gap-2 cursor-pointer ${activeRole === "guide"
+                ? "active font-bold bg-white text-[#1565C0] shadow-2xs border border-blue-200"
+                : "font-semibold bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 border border-transparent"
+                }`}
             >
               <UserCheck
                 className={`w-4 h-4 ${activeRole === "guide" ? "text-[#1565C0]" : "text-slate-400"}`}
               />
               <span>Sinh viên hướng dẫn</span>
               <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                  activeRole === "guide"
-                    ? "bg-blue-100 text-blue-800"
-                    : "bg-slate-200 text-slate-700"
-                }`}
+                className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${activeRole === "guide"
+                  ? "bg-blue-100 text-blue-800"
+                  : "bg-slate-200 text-slate-700"
+                  }`}
                 id="roleCountGuide"
               >
                 {badges.guideTotal}
@@ -269,22 +273,20 @@ export default function OutlineReviewPage() {
                 setActiveRole("reviewer");
                 setCurrentPage(1);
               }}
-              className={`role-tab px-4 py-2 rounded-xl text-[13.5px] transition flex items-center gap-2 cursor-pointer ${
-                activeRole === "reviewer"
-                  ? "active font-bold bg-white text-[#1565C0] shadow-2xs border border-blue-200"
-                  : "font-semibold bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 border border-transparent"
-              }`}
+              className={`role-tab px-4 py-2 rounded-xl text-[13.5px] transition flex items-center gap-2 cursor-pointer ${activeRole === "reviewer"
+                ? "active font-bold bg-white text-[#1565C0] shadow-2xs border border-blue-200"
+                : "font-semibold bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 border border-transparent"
+                }`}
             >
               <MessageSquare
                 className={`w-4 h-4 ${activeRole === "reviewer" ? "text-[#1565C0]" : "text-slate-400"}`}
               />
               <span>Sinh viên phân công nhận xét</span>
               <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                  activeRole === "reviewer"
-                    ? "bg-blue-100 text-blue-800"
-                    : "bg-slate-200 text-slate-700"
-                }`}
+                className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${activeRole === "reviewer"
+                  ? "bg-blue-100 text-blue-800"
+                  : "bg-slate-200 text-slate-700"
+                  }`}
                 id="roleCountReviewer"
               >
                 {badges.reviewerTotal}
@@ -295,11 +297,10 @@ export default function OutlineReviewPage() {
 
         {/* Hạn review lấy động từ BE (SV_CHINH_SUA_NOP_LAI_DE_CUONG) */}
         <div
-          className={`flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-semibold ${
-            deadlineInfo.status === "CLOSED"
-              ? "border-red-200 bg-red-50 text-red-700"
-              : "border-amber-200 bg-amber-50 text-amber-800"
-          }`}
+          className={`flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-semibold ${deadlineInfo.status === "CLOSED"
+            ? "border-red-200 bg-red-50 text-red-700"
+            : "border-amber-200 bg-amber-50 text-amber-800"
+            }`}
           title={getOutlineDeadlineTooltip(deadlineInfo)}
         >
           <Clock size={16} />
@@ -318,11 +319,10 @@ export default function OutlineReviewPage() {
                 </span>
               </span>
               <span
-                className={`h-4 w-px ${
-                  deadlineInfo.status === "CLOSED"
-                    ? "bg-red-200"
-                    : "bg-amber-300"
-                }`}
+                className={`h-4 w-px ${deadlineInfo.status === "CLOSED"
+                  ? "bg-red-200"
+                  : "bg-amber-300"
+                  }`}
               />
               <span>{getOutlineDeadlineStatusText(deadlineInfo)}</span>
             </>
@@ -349,21 +349,19 @@ export default function OutlineReviewPage() {
                   setTabStatus(tab.status);
                   setCurrentPage(1);
                 }}
-                className={`flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] transition-all ${
-                  isActive
-                    ? "bg-blue-600 font-bold text-white shadow-sm"
-                    : "font-medium text-slate-700 hover:bg-white hover:text-blue-700"
-                }`}
+                className={`flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] transition-all ${isActive
+                  ? "bg-blue-600 font-bold text-white shadow-sm"
+                  : "font-medium text-slate-700 hover:bg-white hover:text-blue-700"
+                  }`}
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] ${
-                    isActive
-                      ? "bg-white font-bold text-blue-700"
-                      : tab.status === "PENDING" && tab.count > 0
-                        ? "bg-amber-100 font-semibold text-amber-800"
-                        : "bg-slate-200/80 font-semibold text-slate-700"
-                  }`}
+                  className={`rounded-full px-2 py-0.5 text-[11px] ${isActive
+                    ? "bg-white font-bold text-blue-700"
+                    : tab.status === "PENDING" && tab.count > 0
+                      ? "bg-amber-100 font-semibold text-amber-800"
+                      : "bg-slate-200/80 font-semibold text-slate-700"
+                    }`}
                 >
                   {tab.count}
                 </span>
@@ -443,8 +441,8 @@ export default function OutlineReviewPage() {
                 const isMainSupervisor = item.canWriteAdvisorFeedback === true;
                 const canReviewerAction =
                   activeRole === "reviewer" &&
+                  item.canReview === true &&
                   isPending &&
-                  item.canReview &&
                   deadlineInfo.canReview;
                 const canSupervisorAction =
                   activeRole === "guide" &&
@@ -526,6 +524,10 @@ export default function OutlineReviewPage() {
                               </span>
                             </div>
                           </div>
+                        ) : !item.status ? (
+                          <div className="text-[12.5px] text-slate-400 italic">
+                            Chưa nộp đề cương
+                          </div>
                         ) : (
                           <div className="text-[12.5px] text-amber-600">
                             Không có file
@@ -598,8 +600,12 @@ export default function OutlineReviewPage() {
                                     : "Không thể thao tác"}
                                 </span>
                               )
+                            ) : !item.status ? (
+                              <span className="text-[12px] text-slate-400">
+                                —
+                              </span>
                             ) : (
-                              // Đã duyệt / Yêu cầu sửa / Không đạt / Chưa nộp: bấm mắt để xem lịch sử
+                              // Đã duyệt / Yêu cầu sửa / Không đạt: bấm mắt để xem lịch sử
                               <button
                                 type="button"
                                 onClick={() => setHistoryItem(item)}

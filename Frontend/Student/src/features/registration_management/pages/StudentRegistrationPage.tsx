@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNotifications } from '@/features/notification'
 import { Skeleton } from '@/shared/components/ui'
 import { isApiError } from '@/shared/types'
+import { formatDate, parseDate } from '@/shared/utils'
 import RegistrationFormModal from '../components/RegistrationFormModal'
 import { RegistrationHistoryTable } from '../components/RegistrationHistoryTable'
 import { RegistrationOverviewCard } from '../components/RegistrationOverviewCard'
@@ -35,20 +36,24 @@ function getErrorMessage(error: unknown): string {
   return 'Có lỗi xảy ra. Vui lòng thử lại.'
 }
 
-function formatDeadlineDate(date: string | null): string {
-  if (!date) return ''
-
-  const parsedDate = new Date(date)
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return ''
+function formatDurationByHoursMinutes(totalMinutes: number): string {
+  if (totalMinutes <= 0) {
+    return 'dưới 1 phút'
   }
 
-  const day = String(parsedDate.getDate()).padStart(2, '0')
-  const month = String(parsedDate.getMonth() + 1).padStart(2, '0')
-  const year = parsedDate.getFullYear()
+  const days = Math.floor(totalMinutes / (60 * 24))
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60)
+  const minutes = totalMinutes % 60
 
-  return `${day}/${month}/${year}`
+  if (days > 0) {
+    return `${days} ngày ${hours} giờ ${minutes} phút`
+  }
+
+  if (hours > 0) {
+    return `${hours} giờ ${minutes} phút`
+  }
+
+  return `${minutes} phút`
 }
 
 function computeCountdownLabel(
@@ -70,51 +75,38 @@ function computeCountdownLabel(
   }
 
   const now = Date.now()
-  const start = new Date(startDate).getTime()
-  const end = new Date(endDate).getTime()
+  const parsedStart = parseDate(startDate)
+  const parsedEnd = parseDate(endDate)
 
-  if (Number.isNaN(start) || Number.isNaN(end)) {
+  if (!parsedStart || !parsedEnd) {
     return 'Chưa thiết lập'
   }
+
+  const start = parsedStart.getTime()
+  const end = parsedEnd.getTime()
 
   if (deadlineStatus === 'CLOSED' || now > end) {
     return 'Đã hết hạn'
   }
 
   if (deadlineStatus === 'NOT_STARTED' || now < start) {
-    const diffMs = Math.max(0, start - now)
-    const totalHours = Math.ceil(diffMs / (1000 * 60 * 60))
-    const days = Math.floor(totalHours / 24)
-    const hours = totalHours % 24
-
-    if (days > 0) {
-      return `Mở sau ${days} ngày ${hours} giờ`
-    }
-
-    return `Mở sau ${Math.max(1, hours)} giờ`
+    const diffMinutes = Math.max(1, Math.ceil((start - now) / (1000 * 60)))
+    return `Mở sau ${formatDurationByHoursMinutes(diffMinutes)}`
   }
 
-  const diffMs = Math.max(0, end - now)
-  const totalHours = Math.floor(diffMs / (1000 * 60 * 60))
-  const days = Math.floor(totalHours / 24)
-  const hours = totalHours % 24
-
-  if (days > 0) {
-    return `Còn ${days} ngày ${hours} giờ`
-  }
-
-  return `Còn ${Math.max(1, hours)} giờ`
+  const diffMinutes = Math.floor(Math.max(0, end - now) / (1000 * 60))
+  return `Còn ${formatDurationByHoursMinutes(diffMinutes)}`
 }
 
 function getDeadlineText(
   startDate: string | null,
   endDate: string | null,
 ): string {
-  const start = formatDeadlineDate(startDate)
-  const end = formatDeadlineDate(endDate)
+  const start = formatDate(startDate, 'full')
+  const end = formatDate(endDate, 'full')
 
   if (start && end) {
-    return `${start} - ${end}`
+    return `${start} – ${end}`
   }
 
   if (end) {
@@ -303,15 +295,15 @@ export default function StudentRegistrationPage() {
 
   const waitingApprovalRegistration =
     (isCurrentSemester &&
-    currentRegistration?.status === 'TEACHER_APPROVED'
+      currentRegistration?.status === 'TEACHER_APPROVED'
       ? currentRegistration
       : undefined) ??
     requests.find((request) => request.status === 'TEACHER_APPROVED')
 
   const assignedRegistration =
     (isCurrentSemester &&
-    (currentRegistration?.status === 'HOD_APPROVED' ||
-      currentRegistration?.status === 'ASSIGNED_BY_HOD')
+      (currentRegistration?.status === 'HOD_APPROVED' ||
+        currentRegistration?.status === 'ASSIGNED_BY_HOD')
       ? currentRegistration
       : undefined) ??
     requests.find(
@@ -353,6 +345,7 @@ export default function StudentRegistrationPage() {
 
   // 12. Thông tin GVHD và đề tài chính thức
   const mentor = registrationOverview?.mentorName ?? ''
+  const coMentor = registrationOverview?.coMentorName ?? ''
   const topic = registrationOverview?.topicName ?? ''
 
   // 13. Thông tin deadline
@@ -363,11 +356,11 @@ export default function StudentRegistrationPage() {
 
   const countdownLabel = registrationOverview
     ? computeCountdownLabel(
-        registrationOverview.deadlineStartDate,
-        registrationOverview.deadlineEndDate,
-        registrationOverview.deadlineActive,
-        registrationOverview.deadlineStatus,
-      )
+      registrationOverview.deadlineStartDate,
+      registrationOverview.deadlineEndDate,
+      registrationOverview.deadlineActive,
+      registrationOverview.deadlineStatus,
+    )
     : 'Đang tải...'
 
   // 14. Xử lý khi đổi năm học / học kỳ
@@ -627,6 +620,7 @@ export default function StudentRegistrationPage() {
         <RegistrationOverviewCard
           currentRegistration={cardRegistration ?? null}
           mentor={mentor}
+          coMentor={coMentor}
           topic={topic}
           deadlineText={deadlineText}
           countdownLabel={countdownLabel}

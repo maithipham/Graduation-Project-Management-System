@@ -34,7 +34,7 @@ export function getOutlineStatusLabel(status?: OutlineStatus | null): string {
     case 'REJECTED':
       return 'Không đạt'
     default:
-      return 'Chưa nộp'
+      return 'Chưa nộp đề cương'
   }
 }
 

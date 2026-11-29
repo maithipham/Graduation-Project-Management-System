@@ -58,12 +58,13 @@ export interface UpdateAdvisorRegistrationRequest {
 export interface RegistrationOverviewResponse {
   semesterPublicId: string
   mentorName: string | null
+  coMentorName: string | null
   topicName: string | null
   deadlineName: string | null
   deadlineStartDate: string | null
   deadlineEndDate: string | null
   deadlineActive: boolean | null
   deadlineStatus: AdvisorRegistrationDeadlineStatus | null
-  isAssignmentLocked?: boolean | null
+  isAssignmentLocked: boolean
 }
 

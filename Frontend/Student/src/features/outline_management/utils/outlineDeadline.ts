@@ -1,5 +1,6 @@
-import { formatDate } from '@/shared/utils'
-import type { ThesisOutlineResponse } from '../types/outline.types'
+import { isApiError } from '@/shared/types'
+import { formatDate, parseDate } from '@/shared/utils'
+import { OUTLINE_ERROR_CODES, type ThesisOutlineResponse } from '../types/outline.types'
 import type { StudentTopicOverviewResponse } from '../types/topicTitle.types'
 
 export interface OutlineDeadlineDisplay {
@@ -52,6 +53,145 @@ function getDeadlineDisplayLabel(
 function toSentenceLowerPrefix(label: string): string {
   if (!label) return 'thời hạn nộp'
   return label.charAt(0).toLowerCase() + label.slice(1)
+}
+
+export interface OutlineDeadlineBoxDisplay {
+  rangeText: string
+  countdownLabel: string
+  badgeClassName: string
+}
+
+function formatDurationByHoursMinutes(totalMinutes: number): string {
+  if (totalMinutes <= 0) {
+    return 'dưới 1 phút'
+  }
+
+  const days = Math.floor(totalMinutes / (60 * 24))
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60)
+  const minutes = totalMinutes % 60
+
+  if (days > 0) {
+    return `${days} ngày ${hours} giờ ${minutes} phút`
+  }
+
+  if (hours > 0) {
+    return `${hours} giờ ${minutes} phút`
+  }
+
+  return `${minutes} phút`
+}
+
+/**
+ * Định dạng thông tin hạn nộp đề cương theo UI dạng 1 ô (giống Hạn đăng ký):
+ * gồm khoảng ngày giờ (`HH:mm dd/MM/yyyy`) và badge đếm ngược theo ngày/giờ/phút.
+ */
+export function getOutlineDeadlineBoxDisplay(
+  overview?: OutlineDeadlineInput | null,
+): OutlineDeadlineBoxDisplay {
+  const startText = formatDate(overview?.deadlineStartDate, 'full')
+  const endText = formatDate(overview?.deadlineEndDate, 'full')
+  const rangeText =
+    startText && endText
+      ? `${startText} – ${endText}`
+      : endText
+        ? `Đến ${endText}`
+        : 'Chưa thiết lập'
+
+  if (!overview || overview.deadlineStatus === 'NOT_CONFIGURED') {
+    return {
+      rangeText: 'Chưa thiết lập',
+      countdownLabel: 'Chưa thiết lập',
+      badgeClassName: 'bg-slate-100 text-slate-600',
+    }
+  }
+
+  if (overview.deadlineStatus === 'INACTIVE') {
+    return {
+      rangeText,
+      countdownLabel: 'Chưa kích hoạt',
+      badgeClassName: 'bg-slate-100 text-slate-600',
+    }
+  }
+
+  const now = Date.now()
+  const parsedStart = parseDate(overview.deadlineStartDate)
+  const parsedEnd = parseDate(overview.deadlineEndDate)
+
+  if (overview.deadlineStatus === 'CLOSED') {
+    return {
+      rangeText,
+      countdownLabel: 'Đã hết hạn',
+      badgeClassName: 'bg-rose-50 text-rose-700',
+    }
+  }
+
+  if (overview.deadlineStatus === 'NOT_STARTED') {
+    if (parsedStart && parsedStart.getTime() > now) {
+      const diffMinutes = Math.max(
+        1,
+        Math.ceil((parsedStart.getTime() - now) / (1000 * 60)),
+      )
+      return {
+        rangeText,
+        countdownLabel: `Mở sau ${formatDurationByHoursMinutes(diffMinutes)}`,
+        badgeClassName: 'bg-amber-50 text-amber-700',
+      }
+    }
+    return {
+      rangeText,
+      countdownLabel: 'Chưa mở',
+      badgeClassName: 'bg-amber-50 text-amber-700',
+    }
+  }
+
+  if (overview.deadlineStatus === 'EXTENDED') {
+    if (parsedEnd && parsedEnd.getTime() > now) {
+      const diffMinutes = Math.floor(
+        Math.max(0, parsedEnd.getTime() - now) / (1000 * 60),
+      )
+      return {
+        rangeText,
+        countdownLabel: `Gia hạn chấm · Còn ${formatDurationByHoursMinutes(diffMinutes)}`,
+        badgeClassName: 'bg-amber-50 text-amber-700',
+      }
+    }
+    return {
+      rangeText,
+      countdownLabel: 'Đang gia hạn chấm',
+      badgeClassName: 'bg-amber-50 text-amber-700',
+    }
+  }
+
+  if (overview.deadlineStatus === 'OPEN') {
+    if (parsedEnd) {
+      if (now > parsedEnd.getTime()) {
+        return {
+          rangeText,
+          countdownLabel: 'Đã hết hạn',
+          badgeClassName: 'bg-rose-50 text-rose-700',
+        }
+      }
+      const diffMinutes = Math.floor(
+        Math.max(0, parsedEnd.getTime() - now) / (1000 * 60),
+      )
+      return {
+        rangeText,
+        countdownLabel: `Còn ${formatDurationByHoursMinutes(diffMinutes)}`,
+        badgeClassName: 'bg-blue-50 text-[#1565C0]',
+      }
+    }
+    return {
+      rangeText,
+      countdownLabel: 'Đang mở',
+      badgeClassName: 'bg-blue-50 text-[#1565C0]',
+    }
+  }
+
+  return {
+    rangeText,
+    countdownLabel: 'Chưa thiết lập',
+    badgeClassName: 'bg-slate-100 text-slate-600',
+  }
 }
 
 /**
@@ -206,21 +346,33 @@ export function getOutlineSubmitState(
     }
   }
 
-  const stageRank = OUTLINE_STAGE_ORDER[outline.currentStage ?? ''] ?? -1
-  if (stageRank < OUTLINE_STAGE_ORDER.STAGE_2_TOPIC_CONFIRMED) {
+  if (!outline.lecturerPublicId) {
     return {
       canSubmit: false,
-      reason: null,
+      reason: 'Bạn chưa được phân công giảng viên hướng dẫn.',
       deadlineDisplay,
     }
   }
 
-  // Khi chưa nộp lần đầu (publicId === null), BE trả reviewerPublicId = null dù TBM đã phân công.
-  // Chỉ khóa nếu đã có bản ghi ThesisOutline nhưng chưa có GV nhận xét; khi nộp lần đầu BE sẽ kiểm tra lỗi 3079.
-  if (outline.publicId !== null && !outline.reviewerPublicId) {
+  const stageRank = OUTLINE_STAGE_ORDER[outline.currentStage ?? ''] ?? -1
+  const isTopicConfirmedStage = outline.currentStage === 'STAGE_2_TOPIC_CONFIRMED'
+  const hasOfficialTopicTitle = Boolean(outline.topicName?.trim())
+
+  if (!isTopicConfirmedStage) {
     return {
       canSubmit: false,
-      reason: 'Đang chờ Trưởng bộ môn phân công giảng viên nhận xét đề cương.',
+      reason:
+        stageRank < OUTLINE_STAGE_ORDER.STAGE_2_TOPIC_CONFIRMED
+          ? null
+          : 'Đề tài không ở giai đoạn hợp lệ để nộp đề cương.',
+      deadlineDisplay,
+    }
+  }
+
+  if (!hasOfficialTopicTitle) {
+    return {
+      canSubmit: false,
+      reason: 'Bạn cần chốt tên đề tài chính thức với GVHD trước khi nộp đề cương.',
       deadlineDisplay,
     }
   }
@@ -237,6 +389,36 @@ export function getOutlineSubmitState(
     canSubmit: true,
     reason: null,
     deadlineDisplay,
+  }
+}
+
+/** Ánh xạ mã lỗi từ POST /outline/submit sang thông báo hiển thị phù hợp. */
+export function getOutlineSubmitErrorMessage(error: unknown): string {
+  if (!isApiError(error)) {
+    return 'Nộp đề cương thất bại. Vui lòng thử lại.'
+  }
+
+  switch (error.code) {
+    case OUTLINE_ERROR_CODES.OUTLINE_TOPIC_TITLE_REQUIRED:
+      return (
+        error.message ||
+        'Đề tài chưa có tên chính thức, vui lòng chốt tên đề tài trước khi nộp đề cương.'
+      )
+    case OUTLINE_ERROR_CODES.OUTLINE_STAGE_INVALID:
+      return (
+        error.message ||
+        'Đề tài chưa đủ điều kiện hoặc chưa ở giai đoạn nộp đề cương.'
+      )
+    case OUTLINE_ERROR_CODES.OUTLINE_ALREADY_FINALIZED:
+      return error.message || 'Đề cương đã được chốt kết quả, không thể nộp lại.'
+    case OUTLINE_ERROR_CODES.OUTLINE_DEADLINE_NOT_FOUND:
+      return error.message || 'Học kỳ hiện tại chưa cấu hình thời hạn nộp đề cương.'
+    case OUTLINE_ERROR_CODES.OUTLINE_SUBMISSION_DEADLINE_CLOSED:
+      return error.message || 'Đã hết thời hạn nộp đề cương.'
+    case OUTLINE_ERROR_CODES.TOPIC_NOT_IN_PROGRESS:
+      return error.message || 'Đề tài không ở trạng thái đang thực hiện.'
+    default:
+      return error.message || 'Nộp đề cương thất bại. Vui lòng thử lại.'
   }
 }
 

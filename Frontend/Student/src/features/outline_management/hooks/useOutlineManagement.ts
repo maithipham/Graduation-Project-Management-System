@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/shared/components/feedback/toast.store'
 import { outlineService } from '../services/outline.service'
 import type { SubmitOutlineRequest } from '../types/outline.types'
+import { getOutlineSubmitErrorMessage } from '../utils/outlineDeadline'
 import { TOPIC_TITLE_KEYS } from './useTopicTitle'
 
 export const STUDENT_OUTLINE_KEYS = {
@@ -27,6 +28,9 @@ export const useSubmitOutline = () => {
       toast.success('Nộp đề cương thành công!')
       void queryClient.invalidateQueries({ queryKey: STUDENT_OUTLINE_KEYS.all })
       void queryClient.invalidateQueries({ queryKey: TOPIC_TITLE_KEYS.all })
+    },
+    onError: (error) => {
+      toast.error(getOutlineSubmitErrorMessage(error))
     },
   })
 }

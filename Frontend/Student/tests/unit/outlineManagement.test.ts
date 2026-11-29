@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/shared/types'
 import { apiClient } from '@/shared/api'
 import {
   OUTLINE_ERROR_CODES,
   OUTLINE_MAX_FILE_SIZE_BYTES,
   buildDefaultDocxFileName,
   extractOutlineFileName,
+  getOutlineSubmitErrorMessage,
   getOutlineSubmitState,
   isSafeFileUrl,
   isValidDocumentFileName,
@@ -127,6 +129,7 @@ describe('Outline Service', () => {
     expect(formData.get('title')).toBe('Đề cương tốt nghiệp')
     expect(config).toEqual({
       headers: { 'Content-Type': 'multipart/form-data' },
+      skipErrorToast: true,
     })
   })
 
@@ -178,7 +181,7 @@ describe('Outline URL & File Name Helpers', () => {
 })
 
 describe('getOutlineSubmitState', () => {
-  it('allows outline submission only when all prerequisite conditions hold', () => {
+  it('allows outline submission when supervisor, confirmed topic title, and open deadline hold regardless of reviewerPublicId', () => {
     expect(getOutlineSubmitState(createMockOutline({ status: null })).canSubmit).toBe(true)
     expect(
       getOutlineSubmitState(
@@ -191,24 +194,61 @@ describe('getOutlineSubmitState', () => {
       ).canSubmit,
     ).toBe(true)
     expect(
+      getOutlineSubmitState(
+        createMockOutline({
+          status: 'PENDING',
+          reviewerPublicId: null,
+          reviewerName: null,
+        }),
+      ).canSubmit,
+    ).toBe(true)
+    expect(
       getOutlineSubmitState(createMockOutline({ status: 'PENDING' })).canSubmit,
     ).toBe(true)
     expect(
       getOutlineSubmitState(createMockOutline({ status: 'REQUEST_CHANGES' })).canSubmit,
     ).toBe(true)
-    expect(
-      getOutlineSubmitState(
-        createMockOutline({ currentStage: 'STAGE_3_OUTLINE_APPROVED', status: 'REQUEST_CHANGES' }),
-      ).canSubmit,
-    ).toBe(true)
   })
 
-  it('locks submission for missing topic, disqualified, finalized, unconfirmed stage, unassigned reviewer, or non-OPEN deadline', () => {
+  it('locks submission for missing topic, missing supervisor, missing official title, disqualified, finalized, invalid stage, or non-OPEN deadline', () => {
     expect(
       getOutlineSubmitState(
         createMockOutline({ topicPublicId: null, topicStatus: null, currentStage: null }),
       ).canSubmit,
     ).toBe(false)
+
+    expect(
+      getOutlineSubmitState(
+        createMockOutline({ lecturerPublicId: null, lecturerName: null }),
+      ),
+    ).toMatchObject({
+      canSubmit: false,
+      reason: 'Bạn chưa được phân công giảng viên hướng dẫn.',
+    })
+
+    expect(
+      getOutlineSubmitState(
+        createMockOutline({
+          currentStage: 'STAGE_2_TOPIC_CONFIRMED',
+          topicName: null,
+        }),
+      ),
+    ).toMatchObject({
+      canSubmit: false,
+      reason: 'Bạn cần chốt tên đề tài chính thức với GVHD trước khi nộp đề cương.',
+    })
+
+    expect(
+      getOutlineSubmitState(
+        createMockOutline({
+          currentStage: 'STAGE_2_TOPIC_CONFIRMED',
+          topicName: '   ',
+        }),
+      ),
+    ).toMatchObject({
+      canSubmit: false,
+      reason: 'Bạn cần chốt tên đề tài chính thức với GVHD trước khi nộp đề cương.',
+    })
 
     expect(
       getOutlineSubmitState(createMockOutline({ topicStatus: 'DISQUALIFIED' })),
@@ -259,11 +299,10 @@ describe('getOutlineSubmitState', () => {
     })
 
     expect(
-      getOutlineSubmitState(createMockOutline({ reviewerPublicId: null, reviewerName: null })),
-    ).toMatchObject({
-      canSubmit: false,
-      reason: 'Đang chờ Trưởng bộ môn phân công giảng viên nhận xét đề cương.',
-    })
+      getOutlineSubmitState(
+        createMockOutline({ currentStage: 'STAGE_3_OUTLINE_APPROVED', status: 'REQUEST_CHANGES' }),
+      ).canSubmit,
+    ).toBe(false)
 
     expect(
       getOutlineSubmitState(createMockOutline({ deadlineStatus: 'EXTENDED' })).canSubmit,
@@ -350,11 +389,31 @@ describe('validateOutlineFile & OUTLINE_ERROR_CODES', () => {
       OUTLINE_ALREADY_FINALIZED: 3081,
       OUTLINE_DEADLINE_NOT_FOUND: 3084,
       OUTLINE_SUBMISSION_DEADLINE_CLOSED: 3085,
+      OUTLINE_TOPIC_TITLE_REQUIRED: 3101,
       TOPIC_NOT_IN_PROGRESS: 3057,
       CURRENT_SEMESTER_NOT_FOUND: 3030,
       FORBIDDEN: 2001,
       UNAUTHORIZED: 2000,
     })
+  })
+
+  it('maps outline submit errors including 3101 OUTLINE_TOPIC_TITLE_REQUIRED', () => {
+    expect(
+      getOutlineSubmitErrorMessage(
+        new ApiError('', OUTLINE_ERROR_CODES.OUTLINE_TOPIC_TITLE_REQUIRED, null, 409),
+      ),
+    ).toBe('Đề tài chưa có tên chính thức, vui lòng chốt tên đề tài trước khi nộp đề cương.')
+
+    expect(
+      getOutlineSubmitErrorMessage(
+        new ApiError(
+          'Đề tài chưa có tên chính thức, vui lòng chốt tên đề tài trước khi nộp đề cương',
+          OUTLINE_ERROR_CODES.OUTLINE_TOPIC_TITLE_REQUIRED,
+          null,
+          409,
+        ),
+      ),
+    ).toBe('Đề tài chưa có tên chính thức, vui lòng chốt tên đề tài trước khi nộp đề cương')
   })
 })
 

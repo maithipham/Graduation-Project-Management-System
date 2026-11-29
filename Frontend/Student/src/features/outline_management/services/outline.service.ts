@@ -149,11 +149,11 @@ export function loadSavedOutlineDraft(
             ? parsed.schedule
             : Array.isArray(parsed.plan) && parsed.plan.length > 0
               ? parsed.plan.map((p, idx) => ({
-                  step: idx + 1,
-                  time: p.time,
-                  task: p.task,
-                  expectedResult: p.result,
-                }))
+                step: idx + 1,
+                time: p.time,
+                task: p.task,
+                expectedResult: p.result,
+              }))
               : base.schedule
 
         return {
@@ -251,6 +251,7 @@ export const outlineService = {
 
     await apiClient.post<ApiResponse<void>>(API_ENDPOINTS.outline.submit, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      skipErrorToast: true,
     })
   },
 

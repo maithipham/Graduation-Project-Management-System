@@ -223,22 +223,24 @@ describe('outlineReviewService', () => {
   })
 
   describe('getCounts', () => {
-    it('tính chính xác số lượng đề cương theo từng trạng thái', () => {
+    it('tính chính xác số lượng đề cương theo từng trạng thái bao gồm chưa nộp (status = null)', () => {
       const items: ThesisOutlineResponse[] = [
         { status: 'PENDING' } as any,
         { status: 'APPROVED' } as any,
         { status: 'REQUEST_CHANGES' } as any,
         { status: 'REJECTED' } as any,
         { status: 'PENDING' } as any,
+        { status: null } as any,
       ]
 
       const counts = outlineReviewService.getCounts(items)
       expect(counts).toEqual({
         pending: 2,
+        unsubmitted: 1,
         approved: 1,
         requestChanges: 1,
         rejected: 1,
-        all: 5,
+        all: 6,
       })
     })
   })
@@ -257,7 +259,7 @@ describe('outlineReviewService', () => {
         new Response(blob, { status: 200 }),
       )
       const saveBlobModule = await import('@/shared/utils')
-      const saveBlobSpy = vi.spyOn(saveBlobModule, 'saveBlob').mockImplementation(() => {})
+      const saveBlobSpy = vi.spyOn(saveBlobModule, 'saveBlob').mockImplementation(() => { })
 
       await downloadOutlineFile('https://res.cloudinary.com/demo/raw/upload/de-cuong.pdf', 'de-cuong.pdf')
 
