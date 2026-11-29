@@ -18,6 +18,8 @@ interface AssignStudentsWorkspaceProps {
   selectedCouncilId: string
   onSelectCouncil: (councilId: string) => void
   onCreateCouncil: () => void
+  canEdit: boolean // mốc "Thành lập hội đồng" đang mở
+  blockMessage?: string
 }
 
 const PAGE_SIZE = 20
@@ -29,6 +31,8 @@ export function AssignStudentsWorkspace({
   selectedCouncilId,
   onSelectCouncil,
   onCreateCouncil,
+  canEdit,
+  blockMessage,
 }: AssignStudentsWorkspaceProps) {
   const [subTab, setSubTab] = useState<'unassigned' | 'assigned'>('unassigned')
   const [page, setPage] = useState(0)
@@ -348,9 +352,11 @@ export function AssignStudentsWorkspace({
             <Button
               type="button"
               onClick={handleReassign}
-              disabled={selected.size === 0 || isBusy}
+              disabled={!canEdit || selected.size === 0 || isBusy}
               title={
-                selected.size > 0
+                !canEdit
+                  ? blockMessage
+                  : selected.size > 0
                   ? `Đổi các sinh viên đã chọn sang ${activeCouncil?.name || activeCouncil?.code}`
                   : 'Tích chọn sinh viên ở danh sách bên trái để đổi hội đồng'
               }
@@ -367,7 +373,8 @@ export function AssignStudentsWorkspace({
             <Button
               type="button"
               onClick={handleAssign}
-              disabled={selected.size === 0 || isBusy}
+              disabled={!canEdit || selected.size === 0 || isBusy}
+              title={canEdit ? undefined : blockMessage}
               className="h-9 px-4 rounded-lg bg-[#1565C0] text-white text-[12.5px] font-semibold hover:bg-[#0D47A1] shadow-sm inline-flex items-center gap-1.5 shrink-0"
             >
               <Check className="w-4 h-4" />

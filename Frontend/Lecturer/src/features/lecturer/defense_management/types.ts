@@ -57,7 +57,8 @@ export interface ExaminerSlot {
   fullName: string
   academicTitle: string | null
   councilRole: CouncilMemberRole
-  decision: ExaminerDecision
+  decision: ExaminerDecision | null // null khi restricted
+  restricted?: boolean // true = chưa được xem quyết định / điểm / file của GVPB này
   decidedAt: string | null
   sheetStatus: EvaluationSheetStatus | null // null = chưa chấm
   sheetScore: number | null // điểm phiếu đã nộp, làm tròn 1 chữ số
@@ -144,7 +145,7 @@ export interface MyExaminerAssignment {
   scheduleEndAt: string | null
   scheduleOpen: boolean
   gradingStartAt: string | null // khung chấm/quyết định
-  gradingCloseAt: string | null // 00:00 của (ngày bảo vệ − 2 ngày), không bao gồm
+  gradingCloseAt: string | null // endDate của mốc phản biện, có bao gồm
   gradingOpen: boolean
   editable: boolean // false khi SV đã xếp ca / hoàn tất / bị đình chỉ
 }
@@ -495,6 +496,7 @@ export interface DefenseMinutes {
   finalizedAt: string | null
   updatedAt: string | null
   editable: boolean
+  reopenable: boolean // Thư ký được mở lại biên bản đã chốt (trước khi Hoàn tất bảo vệ)
 }
 
 export interface DefenseMinutesRequest {

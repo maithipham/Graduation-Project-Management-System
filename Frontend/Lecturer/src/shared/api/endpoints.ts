@@ -208,6 +208,8 @@ export const API_ENDPOINTS = {
     // POST: gán sinh viên vào hội đồng
     assignment: (councilPublicId: string) => `/defense-council/${councilPublicId}/assignment`,
     // DELETE: gỡ sinh viên khỏi hội đồng
+    transferAssignment: (councilPublicId: string) =>
+      `/defense-council/${councilPublicId}/assignment/transfer`,
     removeAssignment: (councilPublicId: string, assignmentPublicId: string) =>
       `/defense-council/${councilPublicId}/assignment/${assignmentPublicId}`,
   },
@@ -258,6 +260,8 @@ export const API_ENDPOINTS = {
       `/defense-assignment/${defenseAssignmentPublicId}/defense-minutes`,
     finalizeMinutes: (defenseAssignmentPublicId: string) =>
       `/defense-assignment/${defenseAssignmentPublicId}/defense-minutes/finalize`,
+    reopenMinutes: (defenseAssignmentPublicId: string) =>
+      `/defense-assignment/${defenseAssignmentPublicId}/defense-minutes/reopen`,
     completion: (defenseAssignmentPublicId: string) =>
       `/defense-assignment/${defenseAssignmentPublicId}/completion`,
     revisionDetail: (revisionPublicId: string) => `/defense-revision/${revisionPublicId}`,

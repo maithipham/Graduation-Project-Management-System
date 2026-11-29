@@ -8,6 +8,7 @@ import {
 import { createStompClient } from '@/shared/api'
 import { toast } from '@/shared/components/feedback/toast.store'
 import { defenseEvaluationService } from '../services/defenseEvaluation.service'
+import { mergeRealtimeBoard } from '../utils/scoreBoardMerge'
 import type {
   CouncilEvaluationRequest,
   CouncilScoreSummaryItem,
@@ -130,11 +131,24 @@ export function useFinalizeDefenseMinutes(defenseAssignmentPublicId: string) {
   })
 }
 
+export function useReopenDefenseMinutes(defenseAssignmentPublicId: string) {
+  const invalidate = useInvalidateDefenseEvaluation()
+  return useMutation({
+    mutationFn: () => defenseEvaluationService.reopenMinutes(defenseAssignmentPublicId),
+    onSuccess: () => void invalidate(),
+  })
+}
+
 export function useCompleteDefense() {
   const invalidate = useInvalidateDefenseEvaluation()
   return useMutation({
-    mutationFn: (defenseAssignmentPublicId: string) =>
-      defenseEvaluationService.completeDefense(defenseAssignmentPublicId),
+    mutationFn: ({
+      defenseAssignmentPublicId,
+      confirmAbsent,
+    }: {
+      defenseAssignmentPublicId: string
+      confirmAbsent: boolean
+    }) => defenseEvaluationService.completeDefense(defenseAssignmentPublicId, confirmAbsent),
     onSuccess: () => void invalidate(),
   })
 }
@@ -184,37 +198,34 @@ export function useDefenseScoreRealtime(
     const ids = idsKey ? idsKey.split(',') : []
     if (ids.length === 0) return
 
-    // Bản tin realtime là bản chung (không có cờ "mine") → giữ cờ "phiếu của tôi" từ dữ liệu REST đang có
-    const keepMine = (incoming: DefenseScoreBoard, current: DefenseScoreBoard | undefined): DefenseScoreBoard => {
-      if (!current) return incoming
-      const mineNames = new Set(current.council.filter((e) => e.mine).map((e) => `${e.role}|${e.teacherName}`))
-      if (mineNames.size === 0) return incoming
-      return {
-        ...incoming,
-        council: incoming.council.map((e) =>
-          mineNames.has(`${e.role}|${e.teacherName}`) ? { ...e, mine: true } : e,
-        ),
-      }
-    }
-
+    // Mỗi cache được ghép với chính dữ liệu nó đang giữ: bảng tổng hợp vẫn giữ được phiếu của mình
+    // kể cả khi chưa mở bảng điểm chi tiết của sinh viên đó
     const applyBoard = (incoming: DefenseScoreBoard) => {
       const key = defenseEvaluationKeys.scoreBoard(incoming.defenseAssignmentPublicId)
       const current = queryClient.getQueryData<DefenseScoreBoard>(key)
-      const board = keepMine(incoming, current)
-      if (!current || board.version >= current.version) {
+      if (!current || incoming.version >= current.version) {
+        const { board, ownScoreKept } = mergeRealtimeBoard(incoming, current)
         queryClient.setQueryData(key, board)
+        // Điểm của mình đang lấy từ dữ liệu cũ (có thể vừa sửa ở máy khác) → tải lại cho chắc
+        if (ownScoreKept) void queryClient.invalidateQueries({ queryKey: key })
       }
       if (councilPublicId) {
-        queryClient.setQueryData<CouncilScoreSummaryItem[]>(
-          defenseEvaluationKeys.councilScores(councilPublicId),
-          (items) =>
-            items?.map((item) =>
-              item.defenseAssignmentPublicId === board.defenseAssignmentPublicId &&
-              board.version >= item.board.version
-                ? { ...item, board }
-                : item,
-            ),
+        let summaryKeptOwnScore = false
+        const summaryKey = defenseEvaluationKeys.councilScores(councilPublicId)
+        queryClient.setQueryData<CouncilScoreSummaryItem[]>(summaryKey, (items) =>
+          items?.map((item) => {
+            if (
+              item.defenseAssignmentPublicId !== incoming.defenseAssignmentPublicId ||
+              incoming.version < item.board.version
+            ) {
+              return item
+            }
+            const { board, ownScoreKept } = mergeRealtimeBoard(incoming, item.board)
+            summaryKeptOwnScore ||= ownScoreKept
+            return { ...item, board }
+          }),
         )
+        if (summaryKeptOwnScore) void queryClient.invalidateQueries({ queryKey: summaryKey })
       }
     }
 

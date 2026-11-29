@@ -10,12 +10,6 @@ import {
 import { isApiError } from '@/shared/types'
 import {
   Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Skeleton,
 } from '@/shared/components/ui'
 import { formatDate } from '@/shared/utils'
@@ -84,7 +78,6 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
 
 
   // Confirm dialog
-  const [confirmDraftOpen, setConfirmDraftOpen] = useState(false)
 
   // Live calculation of preview score
   const calculatedTotal = useMemo(() => {
@@ -192,13 +185,7 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
     })
   }
 
-  const handleSaveDraftClick = () => {
-    if (evaluation.sheet.status === 'SUBMITTED') {
-      setConfirmDraftOpen(true)
-    } else {
-      doSubmit(false)
-    }
-  }
+
 
   const coExaminerName = assignment.coExaminer
     ? `${assignment.coExaminer.academicTitle ? `${assignment.coExaminer.academicTitle} ` : ''}${assignment.coExaminer.fullName}`
@@ -249,7 +236,7 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
             <span>
               {!evaluation.editable
                 ? 'Sinh viên đã được xếp ca bảo vệ hoặc hoàn tất.'
-                : `Chỉ chấm từ ${evaluation.gradingStartAt ? formatDate(evaluation.gradingStartAt, 'short') : ''} đến trước ${evaluation.gradingCloseAt ? formatDate(evaluation.gradingCloseAt, 'short') : ''}.`}
+                : `Chỉ chấm từ ${evaluation.gradingStartAt ? formatDate(evaluation.gradingStartAt, 'short') : ''} đến ${evaluation.gradingCloseAt ? formatDate(evaluation.gradingCloseAt, 'short') : ''}.`}
             </span>
           </div>
         </div>
@@ -553,13 +540,13 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
         />
       {!isLocked && (
         <div className="flex items-center justify-end gap-3">
-          {/* Trong buổi bảo vệ không lưu nháp: phiếu nháp sẽ không được tính điểm */}
-          {!defenseOnly && (
+          {/* Không lưu nháp trong buổi bảo vệ, và phiếu đã nộp chỉ nộp lại */}
+          {!defenseOnly && evaluation.sheet.status !== 'SUBMITTED' && (
             <Button
               type="button"
               variant="outline"
               disabled={saveMutation.isPending}
-              onClick={handleSaveDraftClick}
+              onClick={() => doSubmit(false)}
             >
               <Save className="w-3.5 h-3.5 mr-1.5" />
               Lưu nháp
@@ -578,32 +565,6 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
       )}
       </div>
 
-      {/* Confirm Dialog when converting SUBMITTED to DRAFT */}
-      <Dialog open={confirmDraftOpen} onOpenChange={setConfirmDraftOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Chuyển về bản nháp?</DialogTitle>
-            <DialogDescription>
-              Phiếu phản biện này đã nộp chính thức. Bấm lưu nháp sẽ chuyển phiếu về
-              trạng thái <strong>Nháp</strong> và không còn được tính điểm cho sinh viên.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="pt-2">
-            <Button variant="outline" onClick={() => setConfirmDraftOpen(false)}>
-              Hủy
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                setConfirmDraftOpen(false)
-                doSubmit(false)
-              }}
-            >
-              Chuyển về nháp
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

@@ -120,6 +120,10 @@ export interface AssignStudentsToCouncilRequest {
   thesisTopicPublicIds: string[]
 }
 
+export interface TransferStudentsRequest {
+  assignmentPublicIds: string[]
+}
+
 export interface CandidateTeacherParams {
   semesterId: number | string
   majorId: number | string

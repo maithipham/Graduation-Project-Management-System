@@ -49,6 +49,10 @@ const REVISION_LABEL: Record<RevisionStatus, { label: string; cls: string }> = {
 
 const ROLE_ORDER = ['CHAIRPERSON', 'SECRETARY', 'COUNCIL_MEMBER']
 
+// Thành viên Hội đồng đã lưu nháp nhưng chưa nộp phiếu
+const draftMemberNames = (item: CouncilScoreSummaryItem) =>
+  item.board.council.filter((e) => e.status === 'DRAFT').map((e) => e.teacherName)
+
 // Sinh viên đủ điều kiện bấm "Hoàn tất bảo vệ" (BE vẫn kiểm tra lại đầy đủ)
 function canComplete(item: CouncilScoreSummaryItem): boolean {
   const b = item.board
@@ -148,7 +152,11 @@ export const CouncilSummaryPanel: React.FC<CouncilSummaryPanelProps> = ({
     let ok = 0
     for (const t of targets) {
       try {
-        await completeMutation.mutateAsync(t.defenseAssignmentPublicId)
+        await completeMutation.mutateAsync({
+          defenseAssignmentPublicId: t.defenseAssignmentPublicId,
+          // Chỉ gửi xác nhận cho sinh viên mà hộp thoại đã nêu tên người đang để nháp
+          confirmAbsent: draftMemberNames(t).length > 0,
+        })
         ok += 1
       } catch {
         // đã có toast lỗi
@@ -365,9 +373,19 @@ export const CouncilSummaryPanel: React.FC<CouncilSummaryPanelProps> = ({
                   {t.board.result === 'PASSED'
                     ? `Đạt, ${t.board.finalScore?.toFixed(1)} điểm${t.revisionRequired ? ', phải nộp lại báo cáo' : ''}`
                     : 'Không đạt'}
+                  {draftMemberNames(t).length > 0 && (
+                    <span className="block text-amber-700 font-semibold">
+                      Đang để phiếu nháp, sẽ tính là vắng: {draftMemberNames(t).join(', ')}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
+            {confirmTarget?.some((t) => draftMemberNames(t).length > 0) && (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-amber-800">
+                Bấm xác nhận nghĩa là đồng ý coi các thành viên đang để nháp là vắng; phiếu nháp của họ không được tính.
+              </p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" size="sm" disabled={isBulkRunning} onClick={() => setConfirmTarget(null)}>

@@ -317,6 +317,8 @@ export default function DefenseCouncilPage() {
             selectedCouncilId={selectedCouncilId}
             onSelectCouncil={setSelectedCouncilId}
             onCreateCouncil={() => setCreateDialogOpen(true)}
+            canEdit={canEdit}
+            blockMessage={blockMessage}
           />
         </section>
       )}

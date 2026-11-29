@@ -23,6 +23,8 @@ export const DEFENSE_COUNCIL_ENDPOINTS = {
   STUDENTS: API_ENDPOINTS.defenseCouncil.student,
   // POST /defense-council/{councilPublicId}/assignment
   ASSIGN_STUDENTS: API_ENDPOINTS.defenseCouncil.assignment,
+  // PUT /defense-council/{councilPublicId}/assignment/transfer
+  TRANSFER_STUDENTS: API_ENDPOINTS.defenseCouncil.transferAssignment,
   // DELETE /defense-council/{councilPublicId}/assignment/{assignmentPublicId}
   REMOVE_ASSIGNMENT: API_ENDPOINTS.defenseCouncil.removeAssignment,
 } as const

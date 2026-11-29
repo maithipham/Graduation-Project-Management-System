@@ -29,7 +29,7 @@ import type {
   MyExaminerAssignment,
 } from '../types'
 
-function renderDecisionBadge(decision: ExaminerDecision) {
+function renderDecisionBadge(decision: ExaminerDecision | null) {
   if (decision === 'APPROVED') {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -150,7 +150,7 @@ export const DefenseReviewPage: React.FC = () => {
     (a) => a.gradingStartAt && a.gradingCloseAt,
   )
   const gradingWindowText = sampleWithWindow
-    ? `Chấm/quyết định từ ${formatDate(sampleWithWindow.gradingStartAt, 'short')} đến trước ${formatDate(sampleWithWindow.gradingCloseAt, 'short')}`
+    ? `Chấm/quyết định từ ${formatDate(sampleWithWindow.gradingStartAt, 'short')} đến ${formatDate(sampleWithWindow.gradingCloseAt, 'short')}`
     : 'Theo dõi mốc thời gian phản biện của học kỳ'
 
   // Auto select first student if none selected or current not in list
@@ -590,20 +590,26 @@ export const DefenseReviewPage: React.FC = () => {
                                       {' '}(PB {item.coExaminer.examinerOrder})
                                     </span>
                                   </div>
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    {renderDecisionBadge(item.coExaminer.decision)}
-                                    {item.coExaminer.sheetStatus === 'SUBMITTED' ? (
-                                      <span className="text-[10px] font-bold text-emerald-700">
-                                        {item.coExaminer.sheetScore !== null
-                                          ? `${item.coExaminer.sheetScore.toFixed(1)}đ`
-                                          : 'Đã nộp'}
-                                      </span>
-                                    ) : (
-                                      <span className="text-[10px] text-slate-400 italic">
-                                        Chưa nộp
-                                      </span>
-                                    )}
-                                  </div>
+                                  {item.coExaminer.restricted ? (
+                                    <span className="text-[10px] text-slate-400 italic">
+                                      Kết quả hiện sau khi bạn nộp phiếu
+                                    </span>
+                                  ) : (
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      {renderDecisionBadge(item.coExaminer.decision)}
+                                      {item.coExaminer.sheetStatus === 'SUBMITTED' ? (
+                                        <span className="text-[10px] font-bold text-emerald-700">
+                                          {item.coExaminer.sheetScore !== null
+                                            ? `${item.coExaminer.sheetScore.toFixed(1)}đ`
+                                            : 'Đã nộp'}
+                                        </span>
+                                      ) : (
+                                        <span className="text-[10px] text-slate-400 italic">
+                                          Chưa nộp
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                   {/* Lịch riêng của coExaminer (CHỈ ĐỌC) */}
                                   <div
                                     className="text-[10.5px] text-slate-500 flex items-center gap-1 truncate max-w-[170px]"
