@@ -9,7 +9,7 @@ import {
   Settings,
   LogOut,
 } from 'lucide-react'
-import { RoleSwitcher, roleLabels, useLogout, useMyInfo } from '@/features/auth'
+import { roleLabels, useLogout, useMyInfo } from '@/features/auth'
 import { NotificationBell } from '@/features/notification'
 import { getInitials, getNavBreadcrumbs } from '@/shared/utils'
 import { departmentNavItems } from './departmentNav.config'
@@ -113,8 +113,6 @@ export const DepartmentHeader: React.FC<DepartmentHeaderProps> = ({
           2. BÊN PHẢI: THÔNG BÁO & USER PROFILE
           ======================================================== */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        {/* Nút chuyển portal Trưởng bộ môn ⇄ Giảng viên (chỉ hiện với trưởng bộ môn) */}
-        <RoleSwitcher />
         {/* Chuông thông báo: số chưa đọc, danh sách, nhận thông báo mới qua SSE */}
         <NotificationBell />
 
