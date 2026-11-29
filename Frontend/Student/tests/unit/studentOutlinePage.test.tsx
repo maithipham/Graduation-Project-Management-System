@@ -161,4 +161,65 @@ describe('StudentOutlinePage', () => {
       screen.getByText('Chỉ có thể chốt tên hoặc nộp đề cương trong học kỳ hiện tại.'),
     ).toBeInTheDocument()
   })
+
+  it('hiển thị tên tệp đề cương là tên sinh viên không dấu, bỏ icon mắt và mở URL gốc ở tab mới', () => {
+    mockGetMyOutline.mockReturnValue({
+      publicId: 'out-1',
+      topicPublicId: 'top-1',
+      topicName: 'Đề tài mẫu',
+      currentStage: 'STAGE_2_TOPIC_CONFIRMED',
+      topicStatus: 'IN_PROGRESS',
+      disqualificationReason: null,
+      studentPublicId: 'stu-1',
+      studentCode: '2051060001',
+      studentName: 'Phạm Thái An',
+      lecturerPublicId: 'lec-1',
+      lecturerName: 'TS. Trần Văn Bình',
+      coLecturerPublicId: null,
+      coLecturerName: null,
+      reviewerPublicId: null,
+      reviewerName: null,
+      title: 'Đề tài mẫu',
+      outlineFile: 'https://res.cloudinary.com/demo/raw/upload/de_cuong_bat_ky.pdf',
+      status: 'PENDING',
+      statusDescription: 'Đang chờ duyệt',
+      reviewFeedback: null,
+      advisorFeedback: null,
+      submittedAt: '2026-11-12T10:00:00',
+      reviewedAt: null,
+      canReview: false,
+      canWriteAdvisorFeedback: false,
+      deadlineName: 'Hạn nộp đề cương',
+      deadlineStartDate: '2026-11-01T00:00:00',
+      deadlineEndDate: '2026-11-29T16:13:00',
+      deadlineActive: true,
+      deadlineStatus: 'OPEN',
+      histories: [
+        {
+          publicId: 'hist-1',
+          outlineHistoryFile: 'https://res.cloudinary.com/demo/raw/upload/de_cuong_bat_ky.pdf',
+          submissionNote: null,
+          status: 'PENDING',
+          statusDescription: 'Đang chờ duyệt',
+          submittedAt: '2026-11-12T10:00:00',
+          reviewerPublicId: null,
+          reviewerName: null,
+          reviewFeedback: null,
+          advisorFeedback: null,
+          reviewedAt: null,
+        },
+      ],
+    })
+
+    const { container } = renderPage()
+
+    const fileLink = screen.getByRole('link', { name: 'Pham Thai An' })
+    expect(fileLink).toHaveAttribute(
+      'href',
+      'https://res.cloudinary.com/demo/raw/upload/de_cuong_bat_ky.pdf',
+    )
+    expect(fileLink).toHaveAttribute('target', '_blank')
+    expect(fileLink).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(container.querySelectorAll('a')).toHaveLength(1)
+  })
 })

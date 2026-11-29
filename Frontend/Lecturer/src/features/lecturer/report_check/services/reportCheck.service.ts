@@ -34,20 +34,6 @@ interface RawDeadlinesGroupedResponse {
   stage2?: RawDeadlineMilestone[] | null
 }
 
-/** Validate định dạng tên file chung: Tenlop_MaSV_HoVaTen.<ext> */
-export function isValidDocumentFileName(fileName: string): boolean {
-  const trimmed = fileName.trim()
-  const slashIndex = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'))
-  const fileNameOnly = slashIndex >= 0 ? trimmed.slice(slashIndex + 1).trim() : trimmed
-  const dotIndex = fileNameOnly.lastIndexOf('.')
-  if (dotIndex <= 0 || dotIndex >= fileNameOnly.length - 1) {
-    return false
-  }
-  const baseName = fileNameOnly.slice(0, dotIndex).trim()
-  const parts = baseName.split('_')
-  return parts.length === 3 && parts.every((part) => part.trim().length > 0)
-}
-
 export function validatePlagiarismFile(file: File | null | undefined): string | null {
   if (!file || file.size === 0 || !file.name.trim()) {
     return 'File báo cáo kiểm tra trùng lặp không được để trống.'
@@ -63,9 +49,6 @@ export function validatePlagiarismFile(file: File | null | undefined): string | 
   }
   if (file.size >= PLAGIARISM_MAX_FILE_SIZE_BYTES) {
     return 'File tải lên phải nhỏ hơn 10MB.'
-  }
-  if (!isValidDocumentFileName(file.name)) {
-    return 'Tên file không đúng định dạng! Vui lòng đổi tên file theo định dạng Tenlop_MaSV_HoVaTen (VD: DHKTPM17A_22110001_NguyenVanAn.pdf)'
   }
   return null
 }
@@ -110,7 +93,7 @@ export function mapPlagiarismReviewError(
     case 'PLAGIARISM_REPORT_STUDENT_ID_MISMATCH':
       return 'Cảnh báo nộp nhầm file! Báo cáo PDF có Mã sinh viên không khớp với sinh viên của đề tài đang duyệt. Vui lòng chọn đúng file của sinh viên này!'
     case 'PLAGIARISM_REPORT_STUDENT_ID_NOT_FOUND':
-      return 'Không tìm thấy Mã sinh viên hợp lệ trong mục "Tên tài liệu" của file báo cáo PDF. Vui lòng kiểm tra file có quy chuẩn đặt tên Lop_MSV_HoTen!'
+      return 'Không tìm thấy Mã sinh viên hợp lệ trong mục "Tên tài liệu" của file báo cáo PDF. Vui lòng kiểm tra lại nội dung mục "Tên tài liệu" bên trong file PDF!'
     case 'PLAGIARISM_RATE_EXCEEDED':
       return 'Tỷ lệ đạo văn trong file báo cáo vượt quá 35.0%. Không đủ điều kiện phê duyệt Đạt!'
     case 'PLAGIARISM_REPORT_INTERNAL_INCONSISTENCY':
@@ -136,7 +119,7 @@ export function mapPlagiarismReviewError(
       return 'Cảnh báo nộp nhầm file! Báo cáo PDF có Mã sinh viên không khớp với sinh viên của đề tài đang duyệt. Vui lòng chọn đúng file của sinh viên này!'
     }
     if (lower.includes('không tìm thấy mã sinh viên')) {
-      return 'Không tìm thấy Mã sinh viên hợp lệ trong mục "Tên tài liệu" của file báo cáo PDF. Vui lòng kiểm tra file có quy chuẩn đặt tên Lop_MSV_HoTen!'
+      return 'Không tìm thấy Mã sinh viên hợp lệ trong mục "Tên tài liệu" của file báo cáo PDF. Vui lòng kiểm tra lại nội dung mục "Tên tài liệu" bên trong file PDF!'
     }
     if (lower.includes('bất thường trong file pdf') || lower.includes('biểu đồ kết quả')) {
       return 'Phát hiện bất thường trong file PDF: Điểm trùng lặp ở phần thông tin không khớp với biểu đồ tròn kết quả!'

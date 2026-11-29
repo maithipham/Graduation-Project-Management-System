@@ -9,7 +9,6 @@ import {
   getOutlineSubmitErrorMessage,
   getOutlineSubmitState,
   isSafeFileUrl,
-  isValidDocumentFileName,
   outlineService,
   validateOutlineFile,
 } from '@/features/outline_management'
@@ -314,31 +313,15 @@ describe('getOutlineSubmitState', () => {
 })
 
 describe('validateOutlineFile & OUTLINE_ERROR_CODES', () => {
-  it('validates document filename format (Tenlop_MaSV_HoVaTen)', () => {
-    expect(isValidDocumentFileName('DHKTPM17A_22110001_NguyenVanAn.pdf')).toBe(true)
-    expect(isValidDocumentFileName('DHKTPM17B_22110002_TranThiBinh.docx')).toBe(true)
-    expect(isValidDocumentFileName('Lop_2051060001_NguyenVanAn.docx')).toBe(true)
-
-    // Invalid format cases
-    expect(isValidDocumentFileName('De_cuong_MSSV_HoTen.pdf')).toBe(false)
-    expect(isValidDocumentFileName('outline.pdf')).toBe(false)
-    expect(isValidDocumentFileName('De_cuong.docx')).toBe(false)
-    expect(isValidDocumentFileName('_22110001_NguyenVanAn.pdf')).toBe(false)
-    expect(isValidDocumentFileName('DHKTPM17A__NguyenVanAn.pdf')).toBe(false)
-    expect(isValidDocumentFileName('DHKTPM17A_22110001_.pdf')).toBe(false)
-  })
-
-  it('buildDefaultDocxFileName creates filename satisfying Tenlop_MaSV_HoVaTen format', () => {
+  it('buildDefaultDocxFileName creates default docx filename from class, mssv, and name', () => {
     const fnWithClass = buildDefaultDocxFileName('2051060001', 'Nguyễn Văn An', 'DHKTPM17A')
     expect(fnWithClass).toBe('DHKTPM17A_2051060001_NguyenVanAn.docx')
-    expect(isValidDocumentFileName(fnWithClass)).toBe(true)
 
     const fnWithoutClass = buildDefaultDocxFileName('2051060001', 'Trần Thị Bình')
     expect(fnWithoutClass).toBe('Lop_2051060001_TranThiBinh.docx')
-    expect(isValidDocumentFileName(fnWithoutClass)).toBe(true)
   })
 
-  it('validates empty, invalid extension, >= 10 MB, invalid naming, and valid outline files', () => {
+  it('validates empty, invalid extension, >= 10 MB, and accepts arbitrary filenames', () => {
     expect(validateOutlineFile(null)).toBe('Vui lòng chọn file đề cương cần tải lên.')
 
     const emptyFile = new File([], 'empty.pdf', { type: 'application/pdf' })
@@ -359,15 +342,18 @@ describe('validateOutlineFile & OUTLINE_ERROR_CODES', () => {
       'Dung lượng file đề cương phải nhỏ hơn 10 MB.',
     )
 
-    // Invalid naming format
-    const invalidNameFile = new File(['abc'], 'De_cuong.DOCX', {
+    // Arbitrary filenames are now allowed
+    const freeNamePdf = new File(['abc'], 'de cuong tot nghiep.pdf', {
+      type: 'application/pdf',
+    })
+    expect(validateOutlineFile(freeNamePdf)).toBeNull()
+
+    const shortNameDocx = new File(['abc'], 'De_cuong.DOCX', {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     })
-    expect(validateOutlineFile(invalidNameFile)).toBe(
-      'Tên file không đúng định dạng! Vui lòng đổi tên file theo định dạng Tenlop_MaSV_HoVaTen (VD: DHKTPM17A_22110001_NguyenVanAn.pdf)',
-    )
+    expect(validateOutlineFile(shortNameDocx)).toBeNull()
 
-    // Valid file format and name
+    // Standard file format and name
     const validDocx = new File(['valid'], 'DHKTPM17A_2051060001_NguyenVanAn.DOCX', {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     })

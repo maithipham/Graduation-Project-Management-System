@@ -5,7 +5,6 @@ import {
   FileUp,
   HardDrive,
   RefreshCw,
-  Tag,
   Trash2,
   UploadCloud,
   X,
@@ -231,13 +230,6 @@ export const SubmitOutlineFileModal: React.FC<SubmitOutlineFileModalProps> = ({
               <span className="font-semibold text-slate-700">
                 Nhỏ hơn 10 MB
               </span>
-            </div>
-            <div className="flex items-center gap-3 px-4 py-2.5">
-              <Tag size={15} className="text-slate-400 shrink-0" />
-              <span className="text-slate-500 w-28 shrink-0">Đặt tên tệp</span>
-              <code className="font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded truncate">
-                Tenlop_MaSV_HoVaTen.pdf
-              </code>
             </div>
           </div>
         </div>

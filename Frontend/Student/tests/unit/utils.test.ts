@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatBytes, checkScoreOutlier } from '@/shared/utils'
+import {
+  formatDate,
+  formatBytes,
+  checkScoreOutlier,
+  formatStudentSubmittedFileName,
+} from '@/shared/utils'
 
 describe('Shared Utilities', () => {
   it('formatBytes formats file sizes correctly', () => {
@@ -22,5 +27,13 @@ describe('Shared Utilities', () => {
     const outlierScores = [6.0, 9.0, 8.5]
     expect(checkScoreOutlier(outlierScores).hasOutlier).toBe(true)
     expect(checkScoreOutlier(outlierScores).diff).toBe(3.0)
+  })
+
+  it('formatStudentSubmittedFileName strips Vietnamese diacritics without extension', () => {
+    expect(formatStudentSubmittedFileName('Phạm Thái An')).toBe('Pham Thai An')
+    expect(formatStudentSubmittedFileName('Đặng Thị Bích Ngọc')).toBe('Dang Thi Bich Ngoc')
+    expect(formatStudentSubmittedFileName('  Nguyễn   Văn  Đạt  ')).toBe('Nguyen Van Dat')
+    expect(formatStudentSubmittedFileName('', 'fallback.pdf')).toBe('fallback.pdf')
+    expect(formatStudentSubmittedFileName(null, 'fallback.pdf')).toBe('fallback.pdf')
   })
 })

@@ -7,7 +7,6 @@ import {
   formatProgressDeadlineForSupervisor,
   getProgressUploadBlockedReason,
   guidingEvaluationService,
-  isValidDocumentFileName,
   mapFinalReportToGuidingItem,
   validateProgressFile,
 } from '@/features/lecturer/guiding_evaluation'
@@ -160,21 +159,7 @@ describe('guidingEvaluationService & helpers', () => {
     expect(deadline.deadlineEndDate).toBe('2099-12-31T23:59:59')
   })
 
-  it('validates file name according to Tenlop_MaSV_HoVaTen rule', () => {
-    expect(isValidDocumentFileName('DHKTPM17A_22110001_NguyenVanAn.pdf')).toBe(true)
-    expect(isValidDocumentFileName('DHKTPM17A_22110001_NguyenVanAn.docx')).toBe(true)
-    expect(isValidDocumentFileName('C:/docs/DHKTPM17A_22110001_NguyenVanAn.doc')).toBe(true)
-    expect(isValidDocumentFileName('\\\\shared\\DHKTPM17A_22110001_NguyenVanAn.pdf')).toBe(true)
-    expect(isValidDocumentFileName('phieu_tien_do.pdf')).toBe(true)
-
-    expect(isValidDocumentFileName('phieu_an.pdf')).toBe(false)
-    expect(isValidDocumentFileName('phieu_tien_do_an_tot_nghiep.pdf')).toBe(false)
-    expect(isValidDocumentFileName('DHKTPM17A__NguyenVanAn.pdf')).toBe(false)
-    expect(isValidDocumentFileName('noextension')).toBe(false)
-    expect(isValidDocumentFileName('.pdf')).toBe(false)
-  })
-
-  it('validates progress report file format, < 10MB limit, and Tenlop_MaSV_HoVaTen name', () => {
+  it('validates progress report file format, < 10MB limit, and accepts arbitrary filenames', () => {
     expect(validateProgressFile(null)).toBe('File tải lên không được để trống.')
     expect(
       validateProgressFile(new File(['abc'], 'notes.txt', { type: 'text/plain' })),
@@ -184,11 +169,12 @@ describe('guidingEvaluationService & helpers', () => {
     Object.defineProperty(bigFile, 'size', { value: PROGRESS_MAX_FILE_SIZE_BYTES })
     expect(validateProgressFile(bigFile)).toBe('File tải lên phải nhỏ hơn 10MB.')
 
-    const invalidNameFile = new File(['ok'], 'phieu_an.pdf', { type: 'application/pdf' })
-    expect(validateProgressFile(invalidNameFile)).toBe(
-      'Tên file không đúng định dạng! Vui lòng đổi tên file theo định dạng Tenlop_MaSV_HoVaTen (VD: DHKTPM17A_22110001_NguyenVanAn.pdf)',
-    )
-
+    expect(
+      validateProgressFile(new File(['ok'], 'PhieuTheoDoi.pdf', { type: 'application/pdf' })),
+    ).toBeNull()
+    expect(
+      validateProgressFile(new File(['ok'], 'phieu_an.pdf', { type: 'application/pdf' })),
+    ).toBeNull()
     expect(
       validateProgressFile(new File(['ok'], 'DHKTPM17A_2051060001_NguyenVanAn.docx')),
     ).toBeNull()

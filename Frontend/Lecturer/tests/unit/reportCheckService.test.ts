@@ -7,7 +7,6 @@ import {
   formatReportDeadlineForReview,
   getAllowedReviewDecisions,
   getReviewBlockedReason,
-  isValidDocumentFileName,
   mapFinalReportToCheckItem,
   mapPlagiarismReviewError,
   reportCheckService,
@@ -167,21 +166,7 @@ describe('reportCheckService & helpers', () => {
     expect(deadline.deadlineEndDate).toBe('2099-12-31T23:59:59')
   })
 
-  it('validates file name according to Tenlop_MaSV_HoVaTen rule', () => {
-    expect(isValidDocumentFileName('DHKTPM17A_22110001_NguyenVanAn.pdf')).toBe(true)
-    expect(isValidDocumentFileName('64KTPM3_2251172405_LuongThiThuyLien.pdf')).toBe(true)
-    expect(isValidDocumentFileName('C:/docs/DHKTPM17A_22110001_NguyenVanAn.pdf')).toBe(true)
-    expect(isValidDocumentFileName('\\\\shared\\DHKTPM17A_22110001_NguyenVanAn.pdf')).toBe(true)
-
-    expect(isValidDocumentFileName('turnitin.pdf')).toBe(false)
-    expect(isValidDocumentFileName('64KTPM3_NguyenVanAn.pdf')).toBe(false)
-    expect(isValidDocumentFileName('Bao_cao_DATN_MSSV_HoTen.pdf')).toBe(false)
-    expect(isValidDocumentFileName('DHKTPM17A__NguyenVanAn.pdf')).toBe(false)
-    expect(isValidDocumentFileName('noextension')).toBe(false)
-    expect(isValidDocumentFileName('.pdf')).toBe(false)
-  })
-
-  it('validates plagiarism file format (.pdf only), < 10MB limit, and Tenlop_MaSV_HoVaTen name', () => {
+  it('validates plagiarism file format (.pdf only), < 10MB limit, and accepts arbitrary filenames', () => {
     expect(validatePlagiarismFile(null)).toBe(
       'File báo cáo kiểm tra trùng lặp không được để trống.',
     )
@@ -200,12 +185,15 @@ describe('reportCheckService & helpers', () => {
     Object.defineProperty(bigFile, 'size', { value: PLAGIARISM_MAX_FILE_SIZE_BYTES })
     expect(validatePlagiarismFile(bigFile)).toBe('File tải lên phải nhỏ hơn 10MB.')
 
-    const invalidNamePdf = new File(['ok'], 'turnitin.pdf', {
+    const freeNamePdf = new File(['ok'], 'BaoCaoDaoVan.pdf', {
       type: 'application/pdf',
     })
-    expect(validatePlagiarismFile(invalidNamePdf)).toBe(
-      'Tên file không đúng định dạng! Vui lòng đổi tên file theo định dạng Tenlop_MaSV_HoVaTen (VD: DHKTPM17A_22110001_NguyenVanAn.pdf)',
-    )
+    expect(validatePlagiarismFile(freeNamePdf)).toBeNull()
+
+    const turnitinPdf = new File(['ok'], 'turnitin.pdf', {
+      type: 'application/pdf',
+    })
+    expect(validatePlagiarismFile(turnitinPdf)).toBeNull()
 
     const validPdf = new File(['ok'], '64KTPM3_2051060001_NguyenVanAn.pdf', {
       type: 'application/pdf',
@@ -248,11 +236,9 @@ describe('reportCheckService & helpers', () => {
       validateReviewForm({
         decision: 'APPROVED',
         plagiarismRate: 12.5,
-        plagiarismFile: invalidNamePdf,
+        plagiarismFile: freeNamePdf,
       }),
-    ).toBe(
-      'Tên file không đúng định dạng! Vui lòng đổi tên file theo định dạng Tenlop_MaSV_HoVaTen (VD: DHKTPM17A_22110001_NguyenVanAn.pdf)',
-    )
+    ).toBeNull()
 
     expect(
       validateReviewForm({

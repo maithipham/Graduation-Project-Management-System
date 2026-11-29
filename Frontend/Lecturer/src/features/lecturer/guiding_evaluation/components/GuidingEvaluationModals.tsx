@@ -258,7 +258,7 @@ const UploadTrackingModalContent: React.FC<{
                 label="Tệp phiếu theo dõi tiến độ"
                 required
                 error={errors.file?.message}
-                hint="Định dạng: .doc, .docx, .pdf (< 10 MB). Đặt tên theo cú pháp: Tenlop_MaSV_HoVaTen"
+                hint="Định dạng: .doc, .docx, .pdf (< 10 MB)"
               >
                 <FileDropZone
                   file={selectedFile ?? undefined}
