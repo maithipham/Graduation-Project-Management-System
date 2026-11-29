@@ -64,7 +64,13 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
         <tbody className="divide-y divide-slate-100 bg-white">
           {events.map((item, index) => {
             const edited = editedEvents.get(item.id);
-            const currentRawStart = edited ? edited.rawStart : item.rawStart;
+            // Giờ bắt đầu chưa nhập thì hiện giờ tự điền từ mốc trước (vẫn sửa được)
+            const currentRawStart = edited?.rawStart || item.rawStart || item.suggestedStart || '';
+            const isSuggested = !edited?.rawStart && !item.rawStart && Boolean(item.suggestedStart);
+            const previousEndDay = toDateTimeLocal(item.previousEnd).slice(0, 10);
+            // Khóa các ngày trước ngày mốc trước kết thúc (giờ trong ngày kiểm tra khi lưu)
+            const startMinDay =
+              previousEndDay && (!minDay || previousEndDay > minDay) ? previousEndDay : minDay;
             const currentRawEnd = edited ? edited.rawEnd : item.rawEnd;
             const isRowEdited = Boolean(edited);
             const startDay = toDateTimeLocal(currentRawStart).slice(0, 10);
@@ -99,13 +105,21 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
                   <DateTimePicker
                     value={toDateTimeLocal(currentRawStart)}
                     onChange={(value) => onDateChange(item.id, 'start', value)}
-                    minDay={minDay}
+                    minDay={startMinDay}
                     maxDay={maxDay}
                     rangeStart={startDay}
                     rangeEnd={endDay}
                     defaultTime="00:00"
                     aria-label={`Thời gian bắt đầu - ${item.name}`}
                   />
+                  {isSuggested && (
+                    <p className="text-[11px] text-[#1565C0] mt-1">Tự điền từ mốc trước, vẫn sửa được</p>
+                  )}
+                  {item.needsReview && (
+                    <p className="text-[11px] font-semibold text-amber-700 mt-1">
+                      Cần kiểm tra lại: không khớp giờ kết thúc của các mốc trước
+                    </p>
+                  )}
                 </td>
 
                 {/* 4. Thời gian kết thúc: khóa các ngày trước ngày bắt đầu */}

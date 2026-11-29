@@ -17,12 +17,15 @@ import {
 } from 'lucide-react'
 import { Skeleton } from '@/shared/components/ui'
 import { formatDate } from '@/shared/utils'
-import { useLecturerCurrentSemester } from '@/features/lecturer/supervisor_registration'
-import { RubricGradingPanel } from '../components/RubricGradingPanel'
-import { MeetingLocation } from '../components/MeetingLocation'
-import { ScheduleCalendarView } from '../components/ScheduleCalendarView'
-import { ScheduleReviewDialog } from '../components/ScheduleReviewDialog'
-import { useMyExaminerAssignments } from '../hooks/useExaminerReview'
+import { RubricGradingPanel } from './RubricGradingPanel'
+import { MeetingLocation } from './MeetingLocation'
+import { ScheduleCalendarView } from './ScheduleCalendarView'
+import { ScheduleReviewDialog } from './ScheduleReviewDialog'
+import { CommonReviewScheduleDialog } from './CommonReviewScheduleDialog'
+import { ReviewScheduleGroups } from './ReviewScheduleGroups'
+import { UnsavedChangesDialog } from './UnsavedChangesDialog'
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard'
+import { useMyCouncilExaminerAssignments } from '../hooks/useExaminerReview'
 import type {
   EvaluationSheetStatus,
   ExaminerDecision,
@@ -79,15 +82,34 @@ function renderSheetStatusBadge(
   )
 }
 
-export const DefenseReviewPage: React.FC = () => {
-  const currentSemesterQuery = useLecturerCurrentSemester()
-  const semesterId = currentSemesterQuery.data?.publicId
+interface CouncilReviewPanelProps {
+  councilPublicId: string
+  councilCode: string
+  councilName: string
+  /** Thời gian bảo vệ của Hội đồng đã định dạng */
+  timeDisplay: string
+  location: string | null
+  /** Suất phản biện cần chọn sẵn (mở từ link cũ) */
+  initialAssignmentId?: string | null
+}
 
+/** Tab Phản biện của Hội đồng: chấm điểm và lịch phản biện cho sinh viên mình được phân công */
+export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
+  councilPublicId,
+  councilCode,
+  councilName,
+  timeDisplay,
+  location,
+  initialAssignmentId = null,
+}) => {
   const {
     data: assignments,
     isPending,
     isError,
-  } = useMyExaminerAssignments(semesterId)
+  } = useMyCouncilExaminerAssignments(councilPublicId)
+
+  // Chỉ coi là lỗi khi chưa có dữ liệu: tải lại nền bị lỗi không được gỡ phiếu đang nhập
+  const loadFailed = isError && !assignments
 
   // Top Tabs: 'grading' (Chấm điểm & Phê duyệt) | 'schedule' (Ca hẹn phản biện)
   const [activeMainTab, setActiveMainTab] = useState<'grading' | 'schedule'>('grading')
@@ -100,11 +122,14 @@ export const DefenseReviewPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('')
 
   // Currently selected assignment for grading in split view
-  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null)
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(initialAssignmentId)
 
   // Dialog xếp lịch
   const [selectedForSchedule, setSelectedForSchedule] = useState<MyExaminerAssignment | null>(null)
   const [isScheduleOpen, setIsScheduleOpen] = useState(false)
+
+  // Dialog xếp lịch chung
+  const [isCommonScheduleOpen, setIsCommonScheduleOpen] = useState(false)
 
   // Statistics
   const totalCount = assignments?.length ?? 0
@@ -138,9 +163,7 @@ export const DefenseReviewPage: React.FC = () => {
       return (
         item.studentName.toLowerCase().includes(q) ||
         item.studentCode.toLowerCase().includes(q) ||
-        (item.topicName && item.topicName.toLowerCase().includes(q)) ||
-        item.councilCode.toLowerCase().includes(q) ||
-        item.councilName.toLowerCase().includes(q)
+        (item.topicName && item.topicName.toLowerCase().includes(q))
       )
     })
   }, [assignments, filterStatus, searchQuery])
@@ -153,18 +176,32 @@ export const DefenseReviewPage: React.FC = () => {
     ? `Chấm/quyết định từ ${formatDate(sampleWithWindow.gradingStartAt, 'short')} đến ${formatDate(sampleWithWindow.gradingCloseAt, 'short')}`
     : 'Theo dõi mốc thời gian phản biện của học kỳ'
 
-  // Auto select first student if none selected or current not in list
-  const activeAssignment = useMemo(() => {
-    if (!assignments || assignments.length === 0) return null
-    if (selectedAssignmentId) {
-      const found = assignments.find(
-        (a) => a.examinerAssignmentPublicId === selectedAssignmentId,
-      )
-      if (found) return found
+  // Ghi nhớ ngay sinh viên đang hiện: tìm kiếm, lọc hay lưu phiếu không tự đổi sang người khác
+  const selected = assignments?.find((a) => a.examinerAssignmentPublicId === selectedAssignmentId)
+  const fallback = filteredAssignments[0] ?? assignments?.[0]
+  if (!selected && fallback) {
+    setSelectedAssignmentId(fallback.examinerAssignmentPublicId)
+  }
+  const activeAssignment = selected ?? fallback ?? null
+
+  // Phiếu có nội dung chưa lưu: hỏi trước khi rời
+  const [isSheetDirty, setIsSheetDirty] = useState(false)
+  const [discardCount, setDiscardCount] = useState(0)
+  const guard = useUnsavedChangesGuard(isSheetDirty, () => {
+    setIsSheetDirty(false)
+    // Dựng lại phiếu để bỏ hẳn nội dung chưa lưu
+    setDiscardCount((n) => n + 1)
+  })
+
+  const selectStudent = (id: string, afterSelect?: () => void) => {
+    const run = () => {
+      setSelectedAssignmentId(id)
+      afterSelect?.()
     }
-    // Default to first student in filtered or all list
-    return filteredAssignments[0] || assignments[0]
-  }, [assignments, selectedAssignmentId, filteredAssignments])
+    if (id === activeAssignment?.examinerAssignmentPublicId && !afterSelect) return
+    if (id === activeAssignment?.examinerAssignmentPublicId) run()
+    else guard.confirmLeave(run)
+  }
 
   const handleOpenSchedule = (item: MyExaminerAssignment) => {
     setSelectedForSchedule(item)
@@ -172,7 +209,31 @@ export const DefenseReviewPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4 max-w-[1560px] w-full mx-auto">
+    <div className="space-y-4 w-full">
+      {/* Thông tin Hội đồng */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl px-4 py-3 shadow-2xs flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs">
+        <span className="font-extrabold text-slate-900">
+          {councilCode} — {councilName}
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-slate-600">
+          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+          Thời gian bảo vệ:{' '}
+          <b className="text-slate-800">
+            {timeDisplay === 'Chưa sắp lịch' ? 'Chưa cập nhật' : timeDisplay}
+          </b>
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-slate-600">
+          <MapPin className="w-3.5 h-3.5 text-slate-400" />
+          Địa điểm: <b className="text-slate-800">{location || 'Chưa cập nhật'}</b>
+        </span>
+      </div>
+
+      {!isPending && !loadFailed && totalCount === 0 ? (
+        <div className="bg-white border border-slate-200/90 rounded-2xl py-16 text-center text-xs text-slate-500">
+          Bạn không được phân công phản biện sinh viên nào trong Hội đồng này.
+        </div>
+      ) : (
+        <>
       {/* 1. TOP MAIN NAVIGATION TABS matching Image 1 & Image 3 */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* Left 2 Big Tabs */}
@@ -199,7 +260,7 @@ export const DefenseReviewPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setActiveMainTab('schedule')}
+            onClick={() => guard.confirmLeave(() => setActiveMainTab('schedule'))}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer select-none ${activeMainTab === 'schedule'
                 ? 'bg-white text-slate-900 shadow-xs border border-slate-200/60'
                 : 'text-slate-600 hover:text-slate-900'
@@ -244,14 +305,14 @@ export const DefenseReviewPage: React.FC = () => {
       )}
 
       {/* 3. ERROR STATE */}
-      {isError && (
+      {loadFailed && (
         <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs p-6 rounded-2xl text-center">
           Không thể tải danh sách phản biện của học kỳ này. Vui lòng kiểm tra lại.
         </div>
       )}
 
       {/* 4. TAB 1: CHẤM ĐIỂM & PHÊ DUYỆT */}
-      {!isPending && !isError && activeMainTab === 'grading' && (
+      {!isPending && !loadFailed && activeMainTab === 'grading' && (
         <div className="space-y-4">
           {/* Sub-toolbar: Switch between Split View and Table View */}
           <div className="flex items-center justify-between">
@@ -275,7 +336,7 @@ export const DefenseReviewPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setGradingLayoutMode('table')}
+                onClick={() => guard.confirmLeave(() => setGradingLayoutMode('table'))}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer select-none ${gradingLayoutMode === 'table'
                     ? 'bg-white text-[#1565C0] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -358,9 +419,7 @@ export const DefenseReviewPage: React.FC = () => {
                       return (
                         <div
                           key={st.examinerAssignmentPublicId}
-                          onClick={() =>
-                            setSelectedAssignmentId(st.examinerAssignmentPublicId)
-                          }
+                          onClick={() => selectStudent(st.examinerAssignmentPublicId)}
                           className={`p-3.5 rounded-2xl border transition-all cursor-pointer shadow-2xs relative group select-none ${isSelected
                               ? 'border-[#1565C0] bg-blue-50/25 ring-2 ring-[#1565C0]/20 shadow-xs'
                               : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/50'
@@ -434,7 +493,11 @@ export const DefenseReviewPage: React.FC = () => {
               {/* B. RIGHT COLUMN: Rubric & Form Panel matching Image 1 & 2 */}
               <div className="flex-1 min-w-0 bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs">
                 {activeAssignment ? (
-                  <RubricGradingPanel assignment={activeAssignment} />
+                  <RubricGradingPanel
+                    key={`${activeAssignment.examinerAssignmentPublicId}-${discardCount}`}
+                    assignment={activeAssignment}
+                    onDirtyChange={setIsSheetDirty}
+                  />
                 ) : (
                   <div className="py-24 text-center text-xs text-slate-400 italic">
                     Vui lòng chọn một sinh viên từ danh sách bên trái để chấm điểm.
@@ -673,10 +736,11 @@ export const DefenseReviewPage: React.FC = () => {
 
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setSelectedAssignmentId(item.examinerAssignmentPublicId)
-                                    setGradingLayoutMode('split')
-                                  }}
+                                  onClick={() =>
+                                    selectStudent(item.examinerAssignmentPublicId, () =>
+                                      setGradingLayoutMode('split'),
+                                    )
+                                  }
                                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1565C0] text-white hover:bg-[#0D47A1] transition shadow-xs cursor-pointer active:scale-95"
                                 >
                                   <FileEdit className="w-3.5 h-3.5" />
@@ -697,12 +761,33 @@ export const DefenseReviewPage: React.FC = () => {
       )}
 
       {/* 5. TAB 2: CA HẸN PHẢN BIỆN (Calendar Timetable matching Image 3) */}
-      {!isPending && !isError && activeMainTab === 'schedule' && (
-        <ScheduleCalendarView
+      {!isPending && !loadFailed && activeMainTab === 'schedule' && (
+        <div className="space-y-4">
+          <ReviewScheduleGroups
+            assignments={assignments || []}
+            onOpenSchedule={handleOpenSchedule}
+            onOpenCommonSchedule={() => setIsCommonScheduleOpen(true)}
+          />
+          <ScheduleCalendarView
+            assignments={assignments || []}
+            onOpenSchedule={handleOpenSchedule}
+          />
+        </div>
+      )}
+
+        </>
+      )}
+
+      {/* Chỉ dựng khi mở để mỗi lần mở bắt đầu với danh sách chọn mới */}
+      {isCommonScheduleOpen && (
+        <CommonReviewScheduleDialog
+          councilPublicId={councilPublicId}
           assignments={assignments || []}
-          onOpenSchedule={handleOpenSchedule}
+          onClose={() => setIsCommonScheduleOpen(false)}
         />
       )}
+
+      <UnsavedChangesDialog open={guard.isAsking} onStay={guard.stay} onDiscard={guard.discard} />
 
       {/* Dialog xếp lịch */}
       {selectedForSchedule && (
@@ -716,4 +801,4 @@ export const DefenseReviewPage: React.FC = () => {
   )
 }
 
-export default DefenseReviewPage
+export default CouncilReviewPanel

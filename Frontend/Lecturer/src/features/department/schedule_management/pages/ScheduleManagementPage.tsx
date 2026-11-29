@@ -105,6 +105,11 @@ export const ScheduleManagementPage: React.FC = () => {
     handleDateChange,
     handleResetRow,
     handleOpenConfirm,
+    handleNewEndChange,
+    requiredEnds,
+    canSaveConfirm,
+    gradingReopenUntil,
+    affectedLines,
     handleExecuteSave,
   } = useScheduleManagement(selectedSemesterId, {
     startDate: activeSemester?.startDate ?? null,
@@ -292,6 +297,11 @@ export const ScheduleManagementPage: React.FC = () => {
         startDateDisplay={pendingConfirm?.startDisplay || ''}
         endDateDisplay={pendingConfirm?.endDisplay || ''}
         isSaving={saving}
+        affected={affectedLines}
+        requiredEnds={requiredEnds}
+        onNewEndChange={handleNewEndChange}
+        gradingReopenUntil={gradingReopenUntil}
+        canConfirm={canSaveConfirm}
       />
     </div>
   );

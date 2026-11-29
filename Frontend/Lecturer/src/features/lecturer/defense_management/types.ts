@@ -125,6 +125,11 @@ export interface MyExaminerAssignment {
   studentName: string
   className: string | null
   topicName: string | null
+  examinerOrganization: string | null // đơn vị công tác của GVPB đang đăng nhập
+  supervisorName: string | null
+  coSupervisorName: string | null
+  advisorScore: number | null // điểm Hướng dẫn; null = chưa có, hoặc bị ẩn vì chưa nộp phiếu phản biện
+  plagiarismRate: number | null // % trùng lặp GVHD ghi nhận trên Báo cáo Final
   defenseStatus: DefenseStatus
   decision: ExaminerDecision // của chính GVPB đang đăng nhập
   decidedAt: string | null
@@ -148,6 +153,11 @@ export interface MyExaminerAssignment {
   gradingCloseAt: string | null // endDate của mốc phản biện, có bao gồm
   gradingOpen: boolean
   editable: boolean // false khi SV đã xếp ca / hoàn tất / bị đình chỉ
+}
+
+// PUT /defense-council/{id}/examiner-schedule – lịch chung cho nhiều sinh viên mình phản biện
+export interface ScheduleExaminerReviewBatchRequest extends ScheduleExaminerReviewRequest {
+  examinerAssignmentPublicIds: string[]
 }
 
 export interface ScheduleExaminerReviewRequest {
@@ -221,7 +231,6 @@ export interface ExaminerEvaluationRequest {
   generalComment: string | null
   question1: string | null
   question2: string | null
-  decision: 'APPROVED' | 'REJECTED' | null // null = giữ nguyên quyết định cũ; KHÔNG gửi 'PENDING'
   submit: boolean // false = Lưu nháp, true = Lưu chính thức
 }
 
@@ -251,6 +260,7 @@ export interface DefenseSlot {
   scheduledByName: string | null
   canSchedule: boolean
   canUnschedule: boolean
+  canAutoAssign: boolean // chưa gắn ca, "Tạo ca bảo vệ" đưa vào ca được (đã có giờ thì bị ghi đè)
 }
 
 // Ca bảo vệ (tên tùy chỉnh) do Chủ tịch / Thư ký tạo, lưu ở BE
@@ -291,11 +301,21 @@ export interface CouncilDefenseSchedule {
 
 export interface ScheduleDefenseSlotRequest {
   slotOrder: number
-  defenseStartTime: string // ISO "yyyy-MM-ddTHH:mm:ss"
-  defenseEndTime: string // ISO "yyyy-MM-ddTHH:mm:ss"
   room?: string | null
-  // Ca bảo vệ chứa sinh viên; bỏ trống -> giữ nguyên ca hiện tại
+  // Ca bảo vệ chứa sinh viên (giờ bảo vệ lấy theo ca); bỏ trống -> giữ ca hiện tại
   sessionPublicId?: string | null
+}
+
+// PUT /defense-council/{id}/defense-session/{sessionId}
+export interface UpdateDefenseSessionRequest {
+  session: DefenseSessionRequest
+  /** Thông tin ca lúc mở hộp sửa: ca đã bị người khác sửa thì BE không lưu */
+  original: DefenseSessionRequest
+}
+
+// POST /defense-council/{id}/defense-session/auto – tạo nhiều ca và xếp sinh viên trong 1 lần
+export interface AutoDefenseSessionsRequest {
+  sessions: Array<{ session: DefenseSessionRequest; defenseAssignmentPublicIds: string[] }>
 }
 
 // Bảng mã lỗi Bước 13 (3138 - 3145)
@@ -401,6 +421,7 @@ export interface CouncilEvaluationRequest {
 export interface DefenseScoreEntry {
   order?: number // GVPB 1, 2
   role?: CouncilMemberRole // thành viên HĐ
+  graderPublicId?: string // mã giảng viên chấm, dùng mở đúng phiếu
   teacherName: string
   score?: number // chỉ có khi SUBMITTED và người xem được thấy
   status: ScoreEntryStatus
@@ -453,6 +474,16 @@ export interface DefenseScoreTrialResult {
   hasDeviation: boolean
 }
 
+// GET /defense-assignment/{id}/defense-score/sheet?group=&position= – phiếu của 1 người chấm (Chủ tịch / Thư ký)
+export interface DefenseGraderSheet {
+  teacherName: string
+  studentName: string
+  totalScore: number // chưa làm tròn
+  groups: RubricGroup[]
+  // Bộ điểm gốc để tính thử; null/thiếu = chưa đủ điểm
+  trialInput?: (DefenseScoreTrialRequest & { targetIndex: number }) | null
+}
+
 // GET /defense-council/{councilPublicId}/defense-score
 export interface CouncilScoreSummaryItem {
   defenseAssignmentPublicId: string
@@ -468,8 +499,17 @@ export interface CouncilScoreSummaryItem {
   board: DefenseScoreBoard
 }
 
+// Câu hỏi của 1 GVPB đã nộp phiếu (DefenseMinutesResponse.ExaminerQuestion)
+export interface DefenseMinutesExaminerQuestion {
+  examinerOrder: number
+  examinerName: string
+  question1: string | null
+  question2: string | null
+}
+
 // GET /defense-assignment/{id}/defense-minutes
 export interface DefenseMinutes {
+  examinerQuestions?: DefenseMinutesExaminerQuestion[]
   defenseAssignmentPublicId: string
   councilCode: string
   studentCode: string

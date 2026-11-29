@@ -314,11 +314,15 @@ export const DefenseEventDetailDialog: React.FC<
 
           {!isCouncil && (
             <Link
-              to="/lecturer/defense/reviews"
+              to={
+                event.councilId
+                  ? `/lecturer/defense/councils/${event.councilId}?tab=review&sv=${event.id}`
+                  : '/lecturer/defense/councils'
+              }
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-xs"
             >
               <ClipboardCheck className="w-3.5 h-3.5" />
-              <span>Đến trang Đánh giá phản biện</span>
+              <span>Đến tab Phản biện</span>
             </Link>
           )}
         </DialogFooter>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
@@ -20,6 +20,7 @@ import {
 } from '../hooks/useExaminerReview'
 import { examinerReviewService } from '../services/examinerReview.service'
 import { MeetingLocation } from './MeetingLocation'
+import { decisionByScore, REVIEW_PASS_SCORE, weightedTotal } from '../utils/reviewEligibility'
 import { RubricSheetExportActions } from './RubricSheetExportActions'
 import type {
   ExaminerEvaluation,
@@ -33,12 +34,14 @@ interface RubricGradingFormProps {
   evaluation: ExaminerEvaluation
   assignment: MyExaminerAssignment
   lecturerName: string
+  onDirtyChange?: (isDirty: boolean) => void
 }
 
 const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
   evaluation,
   assignment,
   lecturerName,
+  onDirtyChange,
 }) => {
   const saveMutation = useSaveExaminerEvaluation(
     evaluation.examinerAssignmentPublicId,
@@ -68,31 +71,48 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
   )
   const [question1, setQuestion1] = useState(() => evaluation.question1 ?? '')
   const [question2, setQuestion2] = useState(() => evaluation.question2 ?? '')
-  const [decision, setDecision] = useState<'APPROVED' | 'REJECTED' | null>(
-    () =>
-      evaluation.decision === 'APPROVED' || evaluation.decision === 'REJECTED'
-        ? evaluation.decision
-        : null,
-  )
   const [serverError, setServerError] = useState<string | null>(null)
+
+  // So với bản đã lưu để cảnh báo trước khi rời phiếu
+  const snapshot = JSON.stringify([criteriaScores, generalComment, question1, question2])
+  const [savedSnapshot, setSavedSnapshot] = useState(snapshot)
+  const isDirty = !isLocked && snapshot !== savedSnapshot
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty)
+    return () => onDirtyChange?.(false)
+  }, [isDirty, onDirtyChange])
 
 
   // Confirm dialog
 
-  // Live calculation of preview score
-  const calculatedTotal = useMemo(() => {
-    let total = 0
-    evaluation.sheet.groups.forEach((g) => {
-      g.criteria.forEach((c) => {
-        const valStr = criteriaScores[c.criteriaPublicId]?.trim()
-        if (valStr && SCORE_REGEX.test(valStr)) {
-          const num = parseFloat(valStr)
-          total += (num * c.weight) / 100
-        }
-      })
-    })
-    return Math.round(total * 10) / 10
-  }, [evaluation, criteriaScores])
+  // Điểm của từng tiêu chí đã nhập hợp lệ (kèm trọng số)
+  const enteredScores = useMemo(
+    () =>
+      evaluation.sheet.groups
+        .flatMap((g) => g.criteria)
+        .map((c) => ({ weight: c.weight, value: criteriaScores[c.criteriaPublicId]?.trim() ?? '' })),
+    [evaluation, criteriaScores],
+  )
+  const validScores = enteredScores
+    .filter((c) => SCORE_REGEX.test(c.value))
+    .map((c) => ({ weight: c.weight, score: parseFloat(c.value) }))
+  const calculatedTotal = weightedTotal(validScores)
+  const isFullyScored = enteredScores.length > 0 && validScores.length === enteredScores.length
+
+  // Trong buổi bảo vệ quyết định "đủ điều kiện" được giữ nguyên nên điểm không được xuống dưới mức đạt
+  const isBelowPassInDefense =
+    !isLocked && defenseOnly && isFullyScored && calculatedTotal < REVIEW_PASS_SCORE
+  const belowPassMessage = `Sinh viên đã ra Hội đồng: điểm phiếu phải từ ${REVIEW_PASS_SCORE} trở lên, không thể lưu điểm ${calculatedTotal.toFixed(1)}.`
+
+  // Điều kiện bảo vệ: đang chấm thì tự tính theo điểm đang nhập; phiếu khóa hoặc đang trong buổi bảo vệ
+  // (quyết định không đổi) thì hiện quyết định đã lưu
+  const eligibility =
+    isLocked || defenseOnly
+      ? evaluation.decision
+      : isFullyScored
+        ? decisionByScore(calculatedTotal)
+        : null
 
   const handleScoreChange = (criteriaId: string, val: string) => {
     setCriteriaScores((prev) => ({ ...prev, [criteriaId]: val }))
@@ -147,6 +167,11 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
       return
     }
 
+    if (isBelowPassInDefense) {
+      setServerError(belowPassMessage)
+      return
+    }
+
     // Nộp phiếu (không áp dụng cho lưu nháp và sửa điểm trong buổi bảo vệ): bắt buộc nhận xét + 2 câu hỏi
     if (submit && !defenseOnly) {
       const missing = [
@@ -168,11 +193,11 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
       generalComment: generalComment.trim() || null,
       question1: question1.trim() || null,
       question2: question2.trim() || null,
-      decision,
       submit,
     }
 
     saveMutation.mutate(payload, {
+      onSuccess: () => setSavedSnapshot(snapshot),
       onError: (err) => {
         if (isApiError(err)) {
           setServerError(
@@ -261,12 +286,27 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
             GV Hướng dẫn
           </div>
           <div className="font-bold text-xs text-slate-900 truncate">
-            {assignment.topicName ? 'TS. Vũ Thị Lan' : 'Đang cập nhật'}
+            {assignment.supervisorName || 'Chưa cập nhật'}
           </div>
-          <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-            <span>Điểm HD: <strong className="text-slate-800 font-semibold">9.0</strong></span>
+          {assignment.coSupervisorName && (
+            <div className="text-[11px] text-slate-500 truncate">Đồng HD: {assignment.coSupervisorName}</div>
+          )}
+          <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5">
+            <span>
+              Điểm HD:{' '}
+              <strong className="text-slate-800 font-semibold">
+                {assignment.sheetStatus !== 'SUBMITTED'
+                  ? 'Hiện sau khi bạn nộp phiếu'
+                  : (assignment.advisorScore?.toFixed(1) ?? 'Chưa có')}
+              </strong>
+            </span>
             <span>·</span>
-            <span>Tỷ lệ trùng lặp: <strong className="text-emerald-700 font-semibold">8%</strong></span>
+            <span>
+              Tỷ lệ trùng lặp:{' '}
+              <strong className="text-slate-800 font-semibold">
+                {assignment.plagiarismRate != null ? `${assignment.plagiarismRate}%` : 'Chưa có'}
+              </strong>
+            </span>
           </div>
         </div>
 
@@ -306,7 +346,9 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
           </div>
           <div>
             <span className="text-slate-500">Đơn vị công tác: </span>
-            <strong className="text-slate-900 font-semibold">Khoa Công nghệ Thông tin – Đại học Thủy Lợi</strong>
+            <strong className="text-slate-900 font-semibold">
+              {assignment.examinerOrganization || 'Chưa cập nhật'}
+            </strong>
           </div>
         </div>
 
@@ -477,46 +519,44 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
         </div>
       </div>
 
-      {/* 7. Đề xuất điều kiện bảo vệ * */}
-      <div className="space-y-2 pt-1">
-        <label className="text-xs font-bold text-slate-900 block">
-          Đề xuất điều kiện bảo vệ <span className="text-rose-500">*</span>
-        </label>
+      {/* 7. Điều kiện bảo vệ: chỉ hiển thị, tự xác định theo điểm */}
+      <div className="space-y-2 pt-1" role="group" aria-label="Điều kiện bảo vệ">
+        <div className="text-xs font-bold text-slate-900">Điều kiện bảo vệ</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
-          <button
-            type="button"
-            disabled={isLocked || defenseOnly}
-            onClick={() => setDecision('APPROVED')}
-            className={`p-3 rounded-xl border-2 text-left transition flex items-center justify-between cursor-pointer disabled:cursor-not-allowed ${decision === 'APPROVED'
+          <div
+            aria-current={eligibility === 'APPROVED' ? 'true' : undefined}
+            className={`p-3 rounded-xl border-2 flex items-center gap-2 ${eligibility === 'APPROVED'
                 ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-500/20'
-                : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
+                : 'border-slate-200 bg-white text-slate-400'
               }`}
           >
-            <div className="flex items-center gap-2">
-              <CheckCircle2
-                className={`w-4 h-4 ${decision === 'APPROVED' ? 'text-emerald-600' : 'text-slate-400'}`}
-              />
-              <span className="font-bold text-xs">Đủ điều kiện bảo vệ</span>
-            </div>
-          </button>
+            <CheckCircle2
+              className={`w-4 h-4 ${eligibility === 'APPROVED' ? 'text-emerald-600' : 'text-slate-300'}`}
+            />
+            <span className="font-bold text-xs">Đủ điều kiện bảo vệ</span>
+          </div>
 
-          <button
-            type="button"
-            disabled={isLocked || defenseOnly}
-            onClick={() => setDecision('REJECTED')}
-            className={`p-3 rounded-xl border-2 text-left transition flex items-center justify-between cursor-pointer disabled:cursor-not-allowed ${decision === 'REJECTED'
+          <div
+            aria-current={eligibility === 'REJECTED' ? 'true' : undefined}
+            className={`p-3 rounded-xl border-2 flex items-center gap-2 ${eligibility === 'REJECTED'
                 ? 'border-rose-600 bg-rose-50 text-rose-900 ring-2 ring-rose-500/20'
-                : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
+                : 'border-slate-200 bg-white text-slate-400'
               }`}
           >
-            <div className="flex items-center gap-2">
-              <XCircle
-                className={`w-4 h-4 ${decision === 'REJECTED' ? 'text-rose-600' : 'text-slate-400'}`}
-              />
-              <span className="font-bold text-xs">Không đủ điều kiện bảo vệ</span>
-            </div>
-          </button>
+            <XCircle
+              className={`w-4 h-4 ${eligibility === 'REJECTED' ? 'text-rose-600' : 'text-slate-300'}`}
+            />
+            <span className="font-bold text-xs">Không đủ điều kiện bảo vệ</span>
+          </div>
         </div>
+        <p className="text-[11px] text-slate-500">
+          {defenseOnly
+            ? 'Trong buổi bảo vệ, quyết định phản biện được giữ nguyên.'
+            : `Tự xác định theo điểm: từ ${REVIEW_PASS_SCORE} là đủ điều kiện. Quyết định được ghi nhận khi nộp phiếu.`}
+        </p>
+        {isBelowPassInDefense && (
+          <p className="text-xs font-bold text-[#DC2626]">{belowPassMessage}</p>
+        )}
       </div>
 
 
@@ -571,13 +611,15 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
 
 interface RubricGradingPanelProps {
   assignment: MyExaminerAssignment
+  onDirtyChange?: (isDirty: boolean) => void
 }
 
 export const RubricGradingPanel: React.FC<RubricGradingPanelProps> = ({
   assignment,
+  onDirtyChange,
 }) => {
   const { data: myInfo } = useMyInfo()
-  const { data: evaluation, isPending, isError } = useExaminerEvaluation(
+  const { data: evaluation, isPending } = useExaminerEvaluation(
     assignment.examinerAssignmentPublicId,
   )
 
@@ -597,7 +639,7 @@ export const RubricGradingPanel: React.FC<RubricGradingPanelProps> = ({
     )
   }
 
-  if (isError || !evaluation) {
+  if (!evaluation) {
     return (
       <div className="p-12 text-center text-xs text-rose-600">
         Không thể tải phiếu chấm phản biện của sinh viên này. Vui lòng thử lại.
@@ -615,6 +657,7 @@ export const RubricGradingPanel: React.FC<RubricGradingPanelProps> = ({
       evaluation={evaluation}
       assignment={assignment}
       lecturerName={lecturerName}
+      onDirtyChange={onDirtyChange}
     />
   )
 }

@@ -8,6 +8,7 @@ import type {
   ExaminerEvaluationRequest,
   MyCouncil,
   MyExaminerAssignment,
+  ScheduleExaminerReviewBatchRequest,
   ScheduleExaminerReviewRequest,
 } from '../types'
 
@@ -62,6 +63,20 @@ export const examinerReviewService = {
     return res.data.message
   },
 
+  // PUT /defense-council/{councilPublicId}/examiner-schedule – xếp 1 lịch chung (tất cả hoặc không;
+  // lỗi trả message ghi rõ sinh viên, hiển thị ngay trong hộp thoại). Trả về message của BE.
+  scheduleReviewBatch: async (
+    councilPublicId: string,
+    data: ScheduleExaminerReviewBatchRequest,
+  ): Promise<string | undefined> => {
+    const res = await apiClient.put<ApiResponse<void>>(
+      API_ENDPOINTS.examinerReview.commonSchedule(councilPublicId),
+      data,
+      { skipErrorToast: true },
+    )
+    return res.data.message
+  },
+
   // 4. GET /examiner-assignment/my (?semesterId=)
   getMyAssignments: async (
     semesterId?: string,
@@ -71,6 +86,14 @@ export const examinerReviewService = {
       {
         params: semesterId ? { semesterId } : undefined,
       },
+    )
+    return res.data.data
+  },
+
+  // GET /defense-council/{councilPublicId}/examiner-assignment/my
+  getMyCouncilAssignments: async (councilPublicId: string): Promise<MyExaminerAssignment[]> => {
+    const res = await apiClient.get<ApiResponse<MyExaminerAssignment[]>>(
+      API_ENDPOINTS.examinerReview.myCouncilAssignments(councilPublicId),
     )
     return res.data.data
   },
@@ -126,18 +149,6 @@ export const examinerReviewService = {
       {
         skipErrorToast: true,
       },
-    )
-    return res.data.data
-  },
-
-  // 8. PATCH /examiner-assignment/{examinerAssignmentPublicId}/decision
-  updateDecision: async (
-    examinerAssignmentPublicId: string,
-    decision: 'APPROVED' | 'REJECTED',
-  ): Promise<void> => {
-    const res = await apiClient.patch<ApiResponse<void>>(
-      API_ENDPOINTS.examinerReview.decision(examinerAssignmentPublicId),
-      { decision },
     )
     return res.data.data
   },

@@ -5,6 +5,7 @@ import {
   BarChart3,
   CalendarClock,
   ClipboardCheck,
+  FileCheck2,
   GitMerge,
   Info,
   Users,
@@ -12,6 +13,8 @@ import {
 import { Skeleton } from '@/shared/components/ui'
 import { formatDate } from '@/shared/utils'
 import { CouncilAssignPanel } from '../components/CouncilAssignPanel'
+import { CouncilStudentsTable } from '../components/CouncilStudentsTable'
+import { CouncilReviewPanel } from '../components/CouncilReviewPanel'
 import { DefenseScheduleBoard } from '../components/DefenseScheduleBoard'
 import { DefenseGradingPanel } from '../components/DefenseGradingPanel'
 import { CouncilSummaryPanel } from '../components/CouncilSummaryPanel'
@@ -34,7 +37,7 @@ const ROLE_DISPLAY: Record<CouncilMemberRole, { label: string; badge: string }> 
     },
   }
 
-type CouncilTab = 'members' | 'assign' | 'schedule' | 'grading' | 'summary'
+type CouncilTab = 'members' | 'assign' | 'review' | 'schedule' | 'grading' | 'summary'
 
 export const CouncilExaminerPage: React.FC = () => {
   const navigate = useNavigate()
@@ -44,7 +47,7 @@ export const CouncilExaminerPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const tabParam = searchParams.get('tab')
-  const validTabs: CouncilTab[] = ['members', 'assign', 'schedule', 'grading', 'summary']
+  const validTabs: CouncilTab[] = ['members', 'assign', 'review', 'schedule', 'grading', 'summary']
   const activeTab: CouncilTab = validTabs.includes(tabParam as CouncilTab)
     ? (tabParam as CouncilTab)
     : 'members' // Mở chi tiết Hội đồng: mặc định vào tab Thành viên
@@ -181,6 +184,20 @@ export const CouncilExaminerPage: React.FC = () => {
             </button>
           )}
 
+          {/* Tab Phản biện: mọi thành viên, chỉ thấy suất phản biện của chính mình */}
+          <button
+            type="button"
+            onClick={() => handleSelectTab('review')}
+            className={`h-7.5 px-3 rounded-lg flex items-center gap-1.5 text-xs transition cursor-pointer whitespace-nowrap ${
+              activeTab === 'review'
+                ? 'bg-white text-[#1565C0] font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 font-medium'
+            }`}
+          >
+            <FileCheck2 className="w-3.5 h-3.5" />
+            <span>Phản biện</span>
+          </button>
+
           {/* Tab 3: Lịch bảo vệ */}
           <button
             type="button"
@@ -247,7 +264,8 @@ export const CouncilExaminerPage: React.FC = () => {
 
       {/* 2. TAB THÀNH VIÊN: Thông tin chung & Bảng thành viên */}
       {activeTab === 'members' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full min-h-0">
+        <div className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Cột trái: Thông tin chung */}
           <div className="lg:col-span-4 space-y-4">
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-4">
@@ -358,6 +376,8 @@ export const CouncilExaminerPage: React.FC = () => {
             </div>
           </div>
         </div>
+        <CouncilStudentsTable students={board.students} />
+        </div>
       )}
 
       {/* 3. TAB CHẤM ĐIỂM RUBRIC (Bước 14 – Pha 1) + biên bản từng sinh viên */}
@@ -372,6 +392,20 @@ export const CouncilExaminerPage: React.FC = () => {
           councilCode={board.code}
           members={board.members}
           isManager={isManager}
+        />
+      )}
+
+      {/* TAB PHẢN BIỆN: suất phản biện của giảng viên đang đăng nhập trong Hội đồng này */}
+      {activeTab === 'review' && (
+        <CouncilReviewPanel
+          // Đổi Hội đồng thì khởi tạo lại bộ lọc và sinh viên đang chọn
+          key={board.councilPublicId}
+          councilPublicId={board.councilPublicId}
+          councilCode={board.code}
+          councilName={board.name}
+          timeDisplay={timeDisplay}
+          location={board.location}
+          initialAssignmentId={searchParams.get('sv')}
         />
       )}
 

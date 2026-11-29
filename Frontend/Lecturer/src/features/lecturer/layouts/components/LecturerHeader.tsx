@@ -28,7 +28,6 @@ function getHeaderBreadcrumbTitle(pathname: string): string {
   if (pathname.includes('/report-check')) return 'Làm đồ án › Kiểm tra báo cáo'
   if (pathname.includes('/guiding-evaluation')) return 'Làm đồ án › Đánh giá hướng dẫn'
   if (pathname.includes('/defense/councils')) return 'Bảo vệ đồ án › Hội đồng chấm bảo vệ'
-  if (pathname.includes('/defense/reviews')) return 'Bảo vệ đồ án › Đánh giá phản biện'
   if (pathname.includes('/defense')) return 'Bảo vệ đồ án'
   if (pathname.includes('/templates')) return 'Tài liệu mẫu'
   if (pathname.includes('/profile')) return 'Thông tin cá nhân'

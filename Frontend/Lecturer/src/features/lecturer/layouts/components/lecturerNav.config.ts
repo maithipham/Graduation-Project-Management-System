@@ -20,7 +20,6 @@ export type LecturerNavBadgeKey =
   | 'thesisExecutionGroup'
   | 'reports'
   | 'defenseGroup'
-  | 'defenseReviews'
 
 export interface LecturerSubNavItem {
   to: string
@@ -102,12 +101,6 @@ export const lecturerNavItems: LecturerNavItem[] = [
         label: 'Lịch bảo vệ & phản biện',
         icon: FileText,
         end: true,
-      },
-      {
-        to: '/lecturer/defense/reviews',
-        label: 'Đánh giá phản biện',
-        icon: ClipboardCheck,
-        badgeKey: 'defenseReviews',
       },
       {
         to: '/lecturer/defense/councils',

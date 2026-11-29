@@ -41,13 +41,9 @@ const CouncilExaminerPage = lazy(
   () =>
     import('@/features/lecturer/defense_management/pages/CouncilExaminerPage'),
 )
-const DefenseReviewPage = lazy(
+const ReviewRedirectPage = lazy(
   () =>
-    import('@/features/lecturer/defense_management/pages/DefenseReviewPage'),
-)
-const ExaminerGradingPage = lazy(
-  () =>
-    import('@/features/lecturer/defense_management/pages/ExaminerGradingPage'),
+    import('@/features/lecturer/defense_management/pages/ReviewRedirectPage'),
 )
 const LecturerTemplatesPage = lazy(
   () =>
@@ -119,12 +115,13 @@ export const lecturerRoutes: RouteObject = {
       element: withSuspense(<CouncilExaminerPage />),
     },
     {
+      // Màn "Đánh giá phản biện" đã chuyển thành tab Phản biện trong Hội đồng
       path: 'defense/reviews',
-      element: withSuspense(<DefenseReviewPage />),
+      element: <Navigate to="/lecturer/defense/councils" replace />,
     },
     {
       path: 'defense/reviews/:examinerAssignmentPublicId',
-      element: withSuspense(<ExaminerGradingPage />),
+      element: withSuspense(<ReviewRedirectPage />),
     },
     {
       path: 'templates',

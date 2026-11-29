@@ -221,11 +221,13 @@ export const API_ENDPOINTS = {
     // PUT: lưu phân công GVPB cho nhiều sinh viên của Hội đồng trong 1 lần
     batchAssignExaminers: (councilPublicId: string) => `/defense-council/${councilPublicId}/examiner`,
     myAssignments: '/examiner-assignment/my',
+    myCouncilAssignments: (councilPublicId: string) =>
+      `/defense-council/${councilPublicId}/examiner-assignment/my`,
     schedule: (id: string) => `/examiner-assignment/${id}/schedule`,
+    commonSchedule: (councilPublicId: string) => `/defense-council/${councilPublicId}/examiner-schedule`,
     evaluation: (id: string) => `/examiner-assignment/${id}/evaluation`,
     // GET: tải phiếu chấm tóm tắt Rubric (.docx) của GVPB
     evaluationExport: (id: string) => `/examiner-assignment/${id}/evaluation/export`,
-    decision: (id: string) => `/examiner-assignment/${id}/decision`,
     reviewFile: (id: string) => `/examiner-assignment/${id}/review-file`,
   },
   // Bước 13: Lịch bảo vệ Hội đồng (Chủ tịch / Thư ký xếp ca)
@@ -237,7 +239,9 @@ export const API_ENDPOINTS = {
     unscheduleSlot: (defenseAssignmentPublicId: string) =>
       `/defense-assignment/${defenseAssignmentPublicId}/defense-slot`,
     // POST: tạo ca bảo vệ (tên tùy chỉnh) cho Hội đồng
-    createSession: (councilPublicId: string) => `/defense-council/${councilPublicId}/defense-session`,
+    updateSession: (councilPublicId: string, sessionPublicId: string) =>
+      `/defense-council/${councilPublicId}/defense-session/${sessionPublicId}`,
+    autoSessions: (councilPublicId: string) => `/defense-council/${councilPublicId}/defense-session/auto`,
     // DELETE: xóa ca bảo vệ (sinh viên trong ca về Chưa xếp ca)
     deleteSession: (sessionPublicId: string) => `/defense-session/${sessionPublicId}`,
   },
@@ -254,6 +258,8 @@ export const API_ENDPOINTS = {
       `/defense-score/${defenseAssignmentPublicId}`,
     trialScore: (defenseAssignmentPublicId: string) =>
       `/defense-assignment/${defenseAssignmentPublicId}/defense-score/trial`,
+    graderSheet: (defenseAssignmentPublicId: string) =>
+      `/defense-assignment/${defenseAssignmentPublicId}/defense-score/sheet`,
     councilScoreBoards: (councilPublicId: string) =>
       `/defense-council/${councilPublicId}/defense-score`,
     minutes: (defenseAssignmentPublicId: string) =>

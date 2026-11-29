@@ -21,8 +21,8 @@ describe('examinerReview API endpoints & keys', () => {
     expect(API_ENDPOINTS.examinerReview.evaluation('ea-789')).toBe(
       '/examiner-assignment/ea-789/evaluation',
     )
-    expect(API_ENDPOINTS.examinerReview.decision('ea-789')).toBe(
-      '/examiner-assignment/ea-789/decision',
+    expect(API_ENDPOINTS.examinerReview.commonSchedule('c-123')).toBe(
+      '/defense-council/c-123/examiner-schedule',
     )
     expect(API_ENDPOINTS.examinerReview.reviewFile('ea-789')).toBe(
       '/examiner-assignment/ea-789/review-file',
@@ -71,7 +71,7 @@ describe('examinerReview API endpoints & keys', () => {
     expect(typeof examinerReviewService.scheduleReview).toBe('function')
     expect(typeof examinerReviewService.getEvaluation).toBe('function')
     expect(typeof examinerReviewService.saveEvaluation).toBe('function')
-    expect(typeof examinerReviewService.updateDecision).toBe('function')
+    expect(typeof examinerReviewService.scheduleReviewBatch).toBe('function')
     expect(typeof examinerReviewService.uploadReviewFile).toBe('function')
   })
 })

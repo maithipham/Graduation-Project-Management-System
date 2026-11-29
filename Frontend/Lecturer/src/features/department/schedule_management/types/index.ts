@@ -22,6 +22,12 @@ export interface ScheduleEventItem {
   rawStart: string;        // ISO string (VD: "2026-11-07T02:35:00")
   rawEnd: string;          // ISO string (VD: "2026-12-09T23:59:00")
   status: DeadlineStatus;
+  /** Giờ bắt đầu tự điền từ mốc trước (mốc chưa lưu giờ bắt đầu) */
+  suggestedStart?: string;
+  /** Giờ kết thúc đã lưu gần nhất ở phía trước (giờ bắt đầu không được sớm hơn) */
+  previousEnd?: string;
+  /** Đã lưu nhưng không còn khớp mốc trước */
+  needsReview?: boolean;
 }
 
 export interface ScheduleGroupedData {
