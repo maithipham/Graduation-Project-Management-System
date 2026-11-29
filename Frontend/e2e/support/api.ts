@@ -42,6 +42,46 @@ export async function loginPostman(
   };
 }
 
+/** Đăng nhập qua /login-postman, chỉ lấy token. */
+export async function loginByEmail(request: APIRequestContext, email: string): Promise<string> {
+  return (await loginPostman(request, email.trim())).token;
+}
+
+/** Gọi API backend bằng cookie access_token, trả về HTTP status và body. */
+export async function apiCall<T = any>(
+  request: APIRequestContext,
+  token: string,
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  endpoint: string,
+  options?: {
+    params?: Record<string, string | number | boolean | undefined>;
+    data?: unknown;
+  },
+): Promise<{ status: number; body: T }> {
+  const url = `${getApiBaseUrl()}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  const headers: Record<string, string> = {
+    Cookie: `access_token=${token}`,
+  };
+  if (options?.data !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const res = await request.fetch(url, {
+    method,
+    headers,
+    params: options?.params as Record<string, string | number | boolean> | undefined,
+    data: options?.data,
+  });
+
+  let body: any = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = await res.text();
+  }
+  return { status: res.status(), body };
+}
+
 /**
  * Tạo cookie access_token cho domain backend để gắn vào BrowserContext.
  */

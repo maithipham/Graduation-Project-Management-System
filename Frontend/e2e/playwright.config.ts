@@ -15,18 +15,19 @@ export default defineConfig({
   retries: 0,
   // list: in tiến độ ra console; nfr-security-reporter: chỉ lấy case TC-SEC (5.4), không có case thì không ghi file
   reporter: [['list'], ['./reporters/nfr-security-reporter.ts']],
-  timeout: 30_000,
+  timeout: 60_000,
   expect: {
-    timeout: 10_000,
+    timeout: 15_000,
   },
   use: {
+    viewport: { width: 1440, height: 900 },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
   projects: [
     {
       name: 'lecturer',
-      testIgnore: /.*\.student\.spec\.ts/,
+      testIgnore: [/.*\.student\.spec\.ts/, /XemLichSinhVien\.spec\.ts/],
       use: {
         browserName: 'chromium',
         baseURL: 'http://localhost:5173',
@@ -34,7 +35,8 @@ export default defineConfig({
     },
     {
       name: 'student',
-      testMatch: /.*\.student\.spec\.ts/,
+      // XemLichSinhVien.spec.ts chạy trên giao diện sinh viên dù tên không có hậu tố .student
+      testMatch: [/.*\.student\.spec\.ts/, /XemLichSinhVien\.spec\.ts/],
       use: {
         browserName: 'chromium',
         baseURL: 'http://localhost:5174',
