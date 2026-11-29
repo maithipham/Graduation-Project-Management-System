@@ -14,6 +14,7 @@ import type {
   EligibleStudent,
   EligibleStudentParams,
   AssignStudentsToCouncilRequest,
+  TransferStudentsRequest,
 } from '../types'
 
 /** Phần cần dùng của response GET /api/v1/deadlines (3 nhóm mốc) */
@@ -159,6 +160,19 @@ export const defenseCouncilApi = {
       data,
     )
     return res.data.data
+  },
+
+  /**
+   * 7b. PUT /defense-council/{councilPublicId}/assignment/transfer — chuyển sinh viên sang hội đồng này
+   */
+  async transferStudents(
+    targetCouncilPublicId: string,
+    data: TransferStudentsRequest,
+  ): Promise<void> {
+    await apiClient.put<ApiResponse<void>>(
+      DEFENSE_COUNCIL_ENDPOINTS.TRANSFER_STUDENTS(targetCouncilPublicId),
+      data,
+    )
   },
 
   /**

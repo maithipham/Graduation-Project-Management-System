@@ -14,6 +14,7 @@ import {
   useDefenseMinutes,
   useDefenseScoreBoard,
   useFinalizeDefenseMinutes,
+  useReopenDefenseMinutes,
   useSaveDefenseMinutes,
 } from '../hooks/useDefenseEvaluation'
 import type { CouncilMember, DefenseMinutes, DefenseMinutesRequest, DefenseScoreBoard } from '../types'
@@ -112,6 +113,7 @@ const MinutesForm: React.FC<MinutesFormProps> = ({ minutes, members, score, onCl
   const id = minutes.defenseAssignmentPublicId
   const saveMutation = useSaveDefenseMinutes(id)
   const finalizeMutation = useFinalizeDefenseMinutes(id)
+  const reopenMutation = useReopenDefenseMinutes(id)
   const editable = minutes.editable
   const finalized = minutes.status === 'FINALIZED'
 
@@ -123,7 +125,13 @@ const MinutesForm: React.FC<MinutesFormProps> = ({ minutes, members, score, onCl
   const [errors, setErrors] = useState<MinutesErrors>({})
   const [confirmOpen, setConfirmOpen] = useState(false)
 
-  const isBusy = saveMutation.isPending || finalizeMutation.isPending
+  const isBusy = saveMutation.isPending || finalizeMutation.isPending || reopenMutation.isPending
+
+  const handleReopen = () => {
+    reopenMutation.mutate(undefined, {
+      onSuccess: () => toast.success(`Đã mở lại biên bản bảo vệ của ${minutes.studentName}`),
+    })
+  }
 
   const buildRequest = (): DefenseMinutesRequest => ({
     presentationSummary: presentationSummary.trim() || null,
@@ -419,6 +427,17 @@ const MinutesForm: React.FC<MinutesFormProps> = ({ minutes, members, score, onCl
         >
           <Printer className="w-3.5 h-3.5" /> In / Xuất PDF
         </Button>
+        {minutes.reopenable && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isBusy}
+            onClick={handleReopen}
+            className="text-xs font-semibold"
+          >
+            {reopenMutation.isPending ? 'Đang mở...' : 'Mở lại biên bản'}
+          </Button>
+        )}
         {editable && (
           <>
             <Button
@@ -449,7 +468,7 @@ const MinutesForm: React.FC<MinutesFormProps> = ({ minutes, members, score, onCl
           </DialogHeader>
           <p className="text-xs text-slate-600 leading-relaxed">
             Nộp biên bản bảo vệ chính thức cho <b className="text-slate-900">{minutes.studentName}</b>. Sau khi nộp,
-            biên bản bị khóa, không chỉnh sửa được nữa.
+            biên bản bị khóa. Thư ký có thể mở lại khi Hội đồng chưa hoàn tất bảo vệ cho sinh viên.
             {revisionRequired && ' Sinh viên sẽ phải nộp lại báo cáo cuối cùng sau khi Hội đồng hoàn tất bảo vệ.'}
           </p>
           <div className="flex justify-end gap-2">

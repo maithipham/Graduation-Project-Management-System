@@ -14,12 +14,6 @@ import {
 import { isApiError } from '@/shared/types'
 import {
   Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Skeleton,
 } from '@/shared/components/ui'
 import { formatDate } from '@/shared/utils'
@@ -75,8 +69,6 @@ const ExaminerGradingForm: React.FC<ExaminerGradingFormProps> = ({
   const [serverError, setServerError] = useState<string | null>(null)
 
 
-  // Confirm dialog for reverting SUBMITTED to DRAFT
-  const [confirmDraftOpen, setConfirmDraftOpen] = useState(false)
 
   // Live calculation of preview score
   const calculatedTotal = useMemo(() => {
@@ -186,13 +178,7 @@ const ExaminerGradingForm: React.FC<ExaminerGradingFormProps> = ({
     })
   }
 
-  const handleSaveDraftClick = () => {
-    if (evaluation.sheet.status === 'SUBMITTED') {
-      setConfirmDraftOpen(true)
-    } else {
-      doSubmit(false)
-    }
-  }
+
 
   return (
     <>
@@ -436,15 +422,18 @@ const ExaminerGradingForm: React.FC<ExaminerGradingFormProps> = ({
           </Link>
 
           <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={saveMutation.isPending}
-              onClick={handleSaveDraftClick}
-            >
-              <Save className="w-3.5 h-3.5 mr-1.5" />
-              Lưu nháp
-            </Button>
+            {/* Phiếu đã nộp không quay về nháp, chỉ nộp lại */}
+            {evaluation.sheet.status !== 'SUBMITTED' && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saveMutation.isPending}
+                onClick={() => doSubmit(false)}
+              >
+                <Save className="w-3.5 h-3.5 mr-1.5" />
+                Lưu nháp
+              </Button>
+            )}
 
             <Button
               type="button"
@@ -458,36 +447,6 @@ const ExaminerGradingForm: React.FC<ExaminerGradingFormProps> = ({
         </div>
       )}
 
-      {/* Confirm Dialog when saving Draft on a SUBMITTED sheet */}
-      <Dialog open={confirmDraftOpen} onOpenChange={setConfirmDraftOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Xác nhận chuyển về bản nháp</DialogTitle>
-            <DialogDescription>
-              Phiếu phản biện này đã được nộp chính thức. Việc lưu nháp sẽ chuyển
-              phiếu về trạng thái <strong>Nháp</strong> và điểm sẽ không còn
-              được tính cho sinh viên cho đến khi nộp lại.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="pt-3">
-            <Button
-              variant="outline"
-              onClick={() => setConfirmDraftOpen(false)}
-            >
-              Hủy
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                setConfirmDraftOpen(false)
-                doSubmit(false)
-              }}
-            >
-              Xác nhận chuyển về nháp
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

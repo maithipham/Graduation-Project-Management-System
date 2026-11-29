@@ -193,13 +193,14 @@ export function useAssignStudentsToCouncil() {
 }
 
 /**
- * Đổi hội đồng cho các sinh viên đã gán: gỡ khỏi hội đồng cũ rồi gán vào hội đồng mới.
+ * Đổi hội đồng cho các sinh viên đã gán. Backend chuyển trong 1 transaction:
+ * 1 sinh viên không chuyển được thì tất cả vẫn ở hội đồng cũ.
  */
 export function useReassignStudents() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       targetCouncilPublicId,
       items,
     }: {
@@ -209,17 +210,10 @@ export function useReassignStudents() {
         assignmentPublicId: string
         thesisTopicPublicId: string
       }>
-    }) => {
-      for (const it of items) {
-        await defenseCouncilApi.removeStudentAssignment(
-          it.sourceCouncilPublicId,
-          it.assignmentPublicId,
-        )
-      }
-      await defenseCouncilApi.assignStudents(targetCouncilPublicId, {
-        thesisTopicPublicIds: items.map((it) => it.thesisTopicPublicId),
-      })
-    },
+    }) =>
+      defenseCouncilApi.transferStudents(targetCouncilPublicId, {
+        assignmentPublicIds: items.map((it) => it.assignmentPublicId),
+      }),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: COUNCIL_QUERY_KEYS.all })
     },

@@ -515,15 +515,18 @@ const EvaluationForm: React.FC<EvaluationFormProps> = ({ board, item, evaluation
         </div>
         {!locked && (
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              disabled={saveMutation.isPending}
-              onClick={() => validate(false) && save(false)}
-              className="h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
-            >
-              <Save className="w-4 h-4 text-slate-500" />
-              <span>{saveMutation.isPending ? 'Đang lưu...' : 'Lưu nháp'}</span>
-            </button>
+            {/* Phiếu đã nộp không quay về nháp, chỉ nộp lại */}
+            {evaluation.sheet.status !== 'SUBMITTED' && (
+              <button
+                type="button"
+                disabled={saveMutation.isPending}
+                onClick={() => validate(false) && save(false)}
+                className="h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
+              >
+                <Save className="w-4 h-4 text-slate-500" />
+                <span>{saveMutation.isPending ? 'Đang lưu...' : 'Lưu nháp'}</span>
+              </button>
+            )}
             <button
               type="button"
               disabled={saveMutation.isPending}

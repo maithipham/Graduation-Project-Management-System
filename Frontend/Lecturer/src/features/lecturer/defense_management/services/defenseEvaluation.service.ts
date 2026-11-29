@@ -122,10 +122,21 @@ export const defenseEvaluationService = {
     return res.data.data
   },
 
+  // PATCH /defense-assignment/{id}/defense-minutes/reopen (Thư ký mở lại biên bản đã chốt)
+  reopenMinutes: async (defenseAssignmentPublicId: string): Promise<void> => {
+    const res = await apiClient.patch<ApiResponse<void>>(
+      EP.reopenMinutes(defenseAssignmentPublicId),
+    )
+    return res.data.data
+  },
+
   // POST /defense-assignment/{id}/completion (Hoàn tất bảo vệ)
-  completeDefense: async (defenseAssignmentPublicId: string): Promise<void> => {
+  // confirmAbsent: người bấm xác nhận coi thành viên đang để phiếu nháp là vắng
+  completeDefense: async (defenseAssignmentPublicId: string, confirmAbsent = false): Promise<void> => {
     const res = await apiClient.post<ApiResponse<void>>(
       EP.completion(defenseAssignmentPublicId),
+      undefined,
+      confirmAbsent ? { params: { confirmAbsent: true } } : undefined,
     )
     return res.data.data
   },
