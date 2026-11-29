@@ -45,12 +45,12 @@ export function RetryImportRowForm({
   const onSubmit = (values: CreateStudentFormValues) => {
     createStudent.mutate(values, {
       onSuccess: (result) => {
-        // 1000 → báo thành công; 11xx → interceptor đã hiện toast vàng
+        // 1000 → báo thành công; cảnh báo → hook đã hiện toast vàng (Admin: interceptor)
         if (result.code === API_SUCCESS_CODE) toast.success(result.message)
         onRowChange(applyRetrySuccess(row, values, result))
       },
       onError: (error) => {
-        // 3014/3023/3024/3025/3030/4000 hoặc mất mạng: hiện ngay trong form, dòng vẫn ở tab Lỗi với lý do mới
+        // Dòng vẫn lỗi, 3023/3030 hoặc mất mạng: hiện ngay trong form, dòng vẫn ở tab Lỗi với lý do mới
         setError('root.server', { message: error.message })
         onRowChange(applyRetryError(row, values, error.message))
       },

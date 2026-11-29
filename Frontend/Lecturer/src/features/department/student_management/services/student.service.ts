@@ -11,11 +11,11 @@ import type {
   MajorOption,
   SemesterOption,
   StudentBatchParams,
-  StudentCreationRequest,
   StudentDeleteParams,
   StudentDetail,
   StudentExportParams,
   StudentImportResponse,
+  StudentListCreationRequest,
   StudentListItem,
   StudentListParams,
   StudentUpdateParams,
@@ -83,6 +83,15 @@ export const studentService = {
     return res.data.data
   },
 
+  // GET /student/my-major — ngành Trưởng bộ môn phụ trách. Không phụ trách ngành nào → 403 3018
+  async getMyMajor(): Promise<MajorOption> {
+    const res = await apiClient.get<ApiResponse<MajorOption>>(STUDENT.myMajor, {
+      // Lỗi hiện ngay trong popup, không toast
+      skipErrorToast: true,
+    })
+    return res.data.data
+  },
+
   // GET /student/batch?semesterId=...&majorId=... — ["K63", "K64"], đã sắp tăng dần
   async getBatches(params: StudentBatchParams): Promise<string[]> {
     const res = await apiClient.get<ApiResponse<string[]>>(STUDENT.batch, {
@@ -134,14 +143,15 @@ export const studentService = {
     return res.data.data
   },
 
-  // POST /student — popup "Thêm sinh viên" và gửi lại từng dòng import bị lỗi sau khi sửa.
-  // Không gửi semesterId: BE tự thêm vào học kì hiện tại (chưa có → 409 3030)
-  async createStudent(body: StudentCreationRequest): Promise<StudentWriteResult> {
-    const res = await apiClient.post<ApiResponse<unknown>>(STUDENT.base, body, {
-      // Lỗi hiện ngay trong form. Cảnh báo 11xx vẫn để interceptor hiện toast vàng
+  // POST /student — nhận danh sách sinh viên, kiểm tra như import (lưu một phần: dòng hợp lệ vẫn được lưu).
+  // Kết quả từng dòng nằm trong rowResults (rowNumber = vị trí trong danh sách, bắt đầu từ 1).
+  // Không gửi semesterId: BE tự thêm vào học kì hiện tại (chưa có → 409 3030, danh sách rỗng → 4000)
+  async createStudents(body: StudentListCreationRequest[]): Promise<StudentImportResponse> {
+    const res = await apiClient.post<ApiResponse<StudentImportResponse>>(STUDENT.base, body, {
+      // Lỗi mức cả danh sách (3030, 3023, 4000, mất mạng) hiện ngay trong form
       skipErrorToast: true,
     })
-    return { code: res.data.code, message: res.data.message }
+    return res.data.data
   },
 
   // PUT /student/{publicId} — popup "Sửa thông tin sinh viên". BE trả data rỗng, chỉ có code + message
