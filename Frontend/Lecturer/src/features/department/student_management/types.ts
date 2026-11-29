@@ -112,6 +112,10 @@ export interface StudentCreationRequest {
   major: string // tên ngành, không phải publicId
 }
 
+// Body POST /student của popup nhiều dòng: không gửi ngành, BE tự điền ngành Trưởng bộ môn phụ trách
+// (có gửi cũng bị bỏ qua — form sửa dòng lỗi khi import vẫn gửi kèm ngành)
+export type StudentListCreationRequest = Omit<StudentCreationRequest, 'major'> & { major?: string }
+
 // Body PUT /student/{publicId} (StudentUpdateRequest) — không có ngành, không có trạng thái tài khoản:
 // trưởng ngành không đổi ngành, không khóa / mở khóa đăng nhập
 export interface StudentUpdateRequest {
@@ -130,9 +134,9 @@ export interface StudentUpdateParams {
 }
 
 /**
- * Kết quả POST /student và PUT /student/{publicId}. Màn hình cần phân biệt thành công / cảnh báo và hiện đúng câu của BE,
- * nên service trả `code` + `message` thay vì `data`:
- * 1000 = thêm mới / cập nhật / kích hoạt lại · 1101 = đã có trong hệ thống, thông tin không đổi
+ * Kết quả thêm 1 sinh viên và PUT /student/{publicId}. Màn hình cần phân biệt thành công / cảnh báo và hiện đúng câu của BE,
+ * nên trả `code` + `message` thay vì `data`: 1000 = thêm mới / cập nhật / kích hoạt lại · khác 1000 = cảnh báo.
+ * POST /student trả StudentImportResponse → useCreateStudent đổi dòng kết quả về kiểu này (rowResultToWriteResult)
  */
 export interface StudentWriteResult {
   code: number
@@ -167,7 +171,7 @@ export interface StudentImportResponse {
 
 /**
  * Hook gửi "Thêm sinh viên" cho popup Thêm / gửi lại dòng import lỗi.
- * Trưởng bộ môn: POST /student (useCreateStudent) · Admin: POST /student/account
+ * Trưởng bộ môn: POST /student với danh sách 1 phần tử (useCreateStudent) · Admin: POST /student/account
  */
 export type UseCreateStudentMutation = () => UseMutationResult<
   StudentWriteResult,

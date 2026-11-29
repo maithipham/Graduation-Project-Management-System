@@ -18,6 +18,8 @@ import {
   countRowsByStatus,
   importRowToFormValues,
   pickDefaultTab,
+  ROW_WARNING_CODE,
+  rowResultToWriteResult,
 } from '@/features/department/student_management/utils/importResult'
 import type {
   StudentImportRowResult,
@@ -180,6 +182,18 @@ describe('kết quả import sinh viên', () => {
       message: 'Sinh viên đã có trong hệ thống, thông tin không thay đổi',
     })
     expect(unchanged.status).toBe('WARNING')
+  })
+
+  it('kết quả dòng của POST /student: SUCCESS → 1000, WARNING → mã cảnh báo, ERROR → ném lỗi', () => {
+    expect(rowResultToWriteResult({ ...errorRow, status: 'SUCCESS', message: 'Đã thêm' })).toEqual({
+      code: 1000,
+      message: 'Đã thêm',
+    })
+    const warning = rowResultToWriteResult({ ...errorRow, status: 'WARNING', message: 'Đã có trong kì' })
+    expect(warning).toEqual({ code: ROW_WARNING_CODE, message: 'Đã có trong kì' })
+    expect(applyRetrySuccess(errorRow, fixedValues, warning).status).toBe('WARNING')
+    expect(() => rowResultToWriteResult(errorRow)).toThrow('Số điện thoại không được để trống')
+    expect(() => rowResultToWriteResult(undefined)).toThrow()
   })
 
   it('gửi lại vẫn lỗi thì giữ ở tab Lỗi với lý do mới và dữ liệu đã sửa', () => {

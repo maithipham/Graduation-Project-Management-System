@@ -155,49 +155,49 @@ export interface SignSideBlock {
 
 export type DocxBlock =
   | {
-      t: 'headerTable'
-      university: string
-      faculty: string
-      title: string
-    }
+    t: 'headerTable'
+    university: string
+    faculty: string
+    title: string
+  }
   | {
-      t: 'center'
-      text: string
-      bold?: boolean
-      italic?: boolean
-      size?: number
-      color?: string
-      after?: number
-    }
+    t: 'center'
+    text: string
+    bold?: boolean
+    italic?: boolean
+    size?: number
+    color?: string
+    after?: number
+  }
   | {
-      t: 'h'
-      text: string
-      center?: boolean
-      color?: string
-    }
+    t: 'h'
+    text: string
+    center?: boolean
+    color?: string
+  }
   | {
-      t: 'p'
-      text: string
-      indent?: boolean
-    }
+    t: 'p'
+    text: string
+    indent?: boolean
+  }
   | {
-      t: 'kv'
-      label: string
-      value: string
-      italicLabel?: boolean
-      boldLabel?: boolean
-    }
+    t: 'kv'
+    label: string
+    value: string
+    italicLabel?: boolean
+    boldLabel?: boolean
+  }
   | {
-      t: 'table'
-      head: string[]
-      widths: number[]
-      rows: string[][]
-    }
+    t: 'table'
+    head: string[]
+    widths: number[]
+    rows: string[][]
+  }
   | {
-      t: 'sign'
-      left: SignSideBlock
-      right: SignSideBlock
-    }
+    t: 'sign'
+    left: SignSideBlock
+    right: SignSideBlock
+  }
   | {
-      t: 'blank'
-    }
+    t: 'blank'
+  }

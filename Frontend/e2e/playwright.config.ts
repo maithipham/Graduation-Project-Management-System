@@ -3,45 +3,41 @@ import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '.env.e2e') });
-
-const studentBaseUrl = process.env.E2E_BASE_URL_STUDENT || 'http://localhost:5174';
-const lecturerBaseUrl = process.env.E2E_BASE_URL_LECTURER || 'http://localhost:5173';
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './support/global-setup.ts',
+  globalTeardown: './support/global-teardown.ts',
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  timeout: 60_000,
+  // list: in tiến độ ra console; nfr-security-reporter: chỉ lấy case TC-SEC (5.4), không có case thì không ghi file
+  reporter: [['list'], ['./reporters/nfr-security-reporter.ts']],
+  timeout: 30_000,
   expect: {
-    timeout: 15_000,
+    timeout: 10_000,
   },
-  globalSetup: './support/global-setup.ts',
-  globalTeardown: './support/global-teardown.ts',
-  reporter: [['list']],
   use: {
-    baseURL: studentBaseUrl,
-    trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    viewport: { width: 1440, height: 900 },
+    trace: 'retain-on-failure',
   },
   projects: [
     {
-      name: 'student',
-      testIgnore: /.*\.lecturer\.spec\.ts/,
+      name: 'lecturer',
+      testIgnore: /.*\.student\.spec\.ts/,
       use: {
-        baseURL: studentBaseUrl,
+        browserName: 'chromium',
+        baseURL: 'http://localhost:5173',
       },
     },
     {
-      name: 'lecturer',
-      testMatch: /.*\.lecturer\.spec\.ts/,
+      name: 'student',
+      testMatch: /.*\.student\.spec\.ts/,
       use: {
-        baseURL: lecturerBaseUrl,
+        browserName: 'chromium',
+        baseURL: 'http://localhost:5174',
       },
     },
   ],

@@ -295,11 +295,37 @@ export function extractReportFileName(
   const segments = withoutQuery.split('/').filter(Boolean)
   const rawName = segments[segments.length - 1]
   if (!rawName) return fileUrl
+  let decodedName = rawName
   try {
-    return decodeURIComponent(rawName)
+    decodedName = decodeURIComponent(rawName)
   } catch {
-    return rawName
+    decodedName = rawName
   }
+  return toDisplayFileName(decodedName, fallback)
+}
+
+// BE upload file lên Cloudinary với tên dạng `<UUID>_<tên không dấu>.<đuôi>`
+// (dấu cách, ký tự đặc biệt đã bị đổi thành "_").
+// Chỉ khi tên có tiền tố UUID mới bỏ UUID và đổi "_" thành dấu cách để dễ đọc.
+const UPLOAD_UUID_PREFIX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:_|(?=\.)|$)/i
+
+function toDisplayFileName(name: string, fallback: string): string {
+  if (!UPLOAD_UUID_PREFIX.test(name)) return name
+  // File upload kiểu "auto" bị Cloudinary gắn thêm đuôi lần nữa (.pdf.pdf): gộp lại còn 1 đuôi
+  const stripped = name
+    .replace(UPLOAD_UUID_PREFIX, '')
+    .replace(/(\.[A-Za-z0-9]+)\1+$/i, '$1')
+  const dotIndex = stripped.lastIndexOf('.')
+  const baseName = dotIndex >= 0 ? stripped.slice(0, dotIndex) : stripped
+  const extension = dotIndex >= 0 ? stripped.slice(dotIndex + 1) : ''
+  const readableBase = baseName.replace(/_+/g, ' ').trim()
+  // Tên gốc không còn chữ/số nào (link chỉ có UUID): dùng tên thay thế
+  if (!readableBase) {
+    if (!fallback) return name
+    return extension ? `${fallback}.${extension}` : fallback
+  }
+  return extension ? `${readableBase}.${extension}` : readableBase
 }
 
 export function getFileExtensionLabel(fileUrl?: string | null): string {

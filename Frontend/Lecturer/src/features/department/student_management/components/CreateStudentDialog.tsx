@@ -66,12 +66,12 @@ export function CreateStudentDialog({
     createStudent.mutate(values, {
       onSuccess: (result) => {
         // 1000: thêm mới / thêm vào kì / cập nhật (Admin: tạo tài khoản) → toast xanh với đúng câu của BE.
-        // 11xx (1101 đã có trong kì, 1102 đã hoàn thành đồ án): interceptor đã hiện toast vàng
+        // Cảnh báo (đã có trong kì, đã hoàn thành đồ án): hook đã hiện toast vàng (Admin: interceptor)
         if (result.code === API_SUCCESS_CODE) toast.success(result.message);
         onOpenChange(false);
       },
-      // 3014 (trùng tài khoản khác), 3030 (chưa có kì hiện tại), 3023 (kì hiện tại đã kết thúc),
-      // 3024 / 3025 (đã xong / đang làm đồ án ở kì khác), 4000, mất mạng:
+      // Dòng bị lỗi (trùng tài khoản khác, sai dữ liệu, đã xong / đang làm đồ án ở kì khác),
+      // 3030 (chưa có kì hiện tại), 3023 (kì hiện tại đã kết thúc), mất mạng:
       // hiện ngay trong form, giữ nguyên dữ liệu để sửa
       onError: (error) => setError("root.server", { message: error.message }),
     });

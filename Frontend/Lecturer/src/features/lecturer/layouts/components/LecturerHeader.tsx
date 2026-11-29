@@ -9,7 +9,7 @@ import {
   Settings,
   User,
 } from 'lucide-react'
-import { RoleSwitcher, useLogout, useMyInfo } from '@/features/auth'
+import { useLogout, useMyInfo } from '@/features/auth'
 import { NotificationBell } from '@/features/notification'
 import { useLecturerCurrentSemester } from '@/features/lecturer/supervisor_registration'
 import { getNavBreadcrumbs } from '@/shared/utils'
@@ -136,9 +136,6 @@ export const LecturerHeader: React.FC<LecturerHeaderProps> = ({
             {currentSemester.name}
           </div>
         )}
-
-        {/* Nút chuyển portal Trưởng bộ môn ⇄ Giảng viên (chỉ hiện với trưởng bộ môn) */}
-        <RoleSwitcher />
 
         {/* Chuông thông báo */}
         <NotificationBell fallbackCount={3} />

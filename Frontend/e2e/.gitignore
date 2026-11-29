@@ -7,3 +7,5 @@ node_modules/
 test-results/
 playwright-report/
 blob-report/
+# File PDF ~5MB sinh cho case upload 5.4 (scripts/make-nfr-fixtures.mjs)
+k6/fixtures/

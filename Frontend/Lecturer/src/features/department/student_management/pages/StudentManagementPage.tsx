@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Download, Plus, Upload } from "lucide-react";
 import { Button, Select } from "@/shared/components/ui";
 import { useDebounce } from "@/shared/hooks";
-import { CreateStudentDialog } from "../components/CreateStudentDialog";
+import { CreateStudentListDialog } from "../components/CreateStudentListDialog";
 import { DeleteStudentDialog } from "../components/DeleteStudentDialog";
 import { EditStudentDialog } from "../components/EditStudentDialog";
 import { ExportStudentDialog } from "../components/ExportStudentDialog";
@@ -299,12 +299,10 @@ export default function StudentManagementPage() {
         // Đang tải trang mới (placeholder) thì số cũ chưa đúng bộ lọc → không hiện
         filteredCount={isPlaceholderData ? undefined : data?.totalElements}
       />
-      <CreateStudentDialog
+      <CreateStudentListDialog
         open={openDialog === "create"}
         onOpenChange={closeDialog}
         targetSemester={currentSemester}
-        majors={majors}
-        majorsLoading={majorsLoading}
       />
     </div>
   );

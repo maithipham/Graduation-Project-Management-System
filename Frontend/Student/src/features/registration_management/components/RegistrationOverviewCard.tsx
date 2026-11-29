@@ -1,4 +1,5 @@
 import React from 'react'
+import { ChevronDown, Clock } from 'lucide-react'
 import type {
   AdvisorRegistrationDeadlineStatus,
   AdvisorRegistrationResponse,
@@ -7,6 +8,7 @@ import type { Semester } from '../types/semester.types'
 
 interface RegistrationOverviewCardProps {
   mentor: string
+  coMentor?: string
   topic: string
   deadlineText: string
   countdownLabel: string
@@ -25,6 +27,13 @@ interface RegistrationOverviewCardProps {
   onSemesterChange: (semesterPublicId: string) => void
   onPrimaryAction: () => void
 }
+
+// Ẩn mũi tên mặc định của trình duyệt (appearance-none) để tự đặt icon, chừa chỗ bên phải bằng pr-10
+const selectClass =
+  'h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-3 pr-10 text-[13px] font-bold text-slate-800 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 cursor-pointer'
+
+const selectChevronClass =
+  'pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500'
 
 function getCountdownBadgeClass(
   deadlineStatus: AdvisorRegistrationDeadlineStatus | null,
@@ -47,6 +56,7 @@ export const RegistrationOverviewCard: React.FC<
   RegistrationOverviewCardProps
 > = ({
   mentor,
+  coMentor = '',
   topic,
   deadlineText,
   countdownLabel,
@@ -144,115 +154,107 @@ export const RegistrationOverviewCard: React.FC<
   }
 
   return (
-    <div className="w-full rounded-xl border border-slate-200/90 bg-white px-4 sm:px-5 py-4 shadow-xs">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[0.82fr_0.9fr_1fr_1.2fr_1.35fr_auto] items-center gap-4">
-        {/* Lọc theo năm học */}
-        <div className="flex flex-col justify-center min-w-0">
-          <label
-            htmlFor="registration-academic-year"
-            className="text-xs font-semibold text-slate-500 mb-2"
-          >
-            Năm học
-          </label>
-
-          <select
-            id="registration-academic-year"
-            value={selectedAcademicYear}
-            onChange={(event) => onAcademicYearChange(event.target.value)}
-            disabled={academicYears.length === 0}
-            className="h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100"
-          >
-            {academicYears.length === 0 ? (
-              <option value="">Chưa có năm học</option>
-            ) : (
-              academicYears.map((year) => (
-                <option key={year} value={year}>
-                  {year.replace('-', '–')}
-                </option>
-              ))
-            )}
-          </select>
-        </div>
-
-        {/* Lọc theo học kỳ */}
-        <div className="xl:border-l xl:border-slate-100 xl:pl-4 flex flex-col justify-center min-w-0">
-          <label
-            htmlFor="registration-semester"
-            className="text-xs font-semibold text-slate-500 mb-2"
-          >
-            Học kỳ
-          </label>
-
-          <select
-            id="registration-semester"
-            value={selectedSemesterPublicId}
-            onChange={(event) => onSemesterChange(event.target.value)}
-            disabled={termsOfYear.length === 0}
-            className="h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100"
-          >
-            {termsOfYear.map((item) => (
-              <option key={item.publicId} value={item.publicId}>
-                {item.term?.trim() || item.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Giảng viên hướng dẫn chính thức */}
-        <div className="xl:border-l xl:border-slate-100 xl:pl-4 flex flex-col justify-center min-w-0">
-          <div className="text-xs font-semibold text-slate-500 mb-2">
-            Giảng viên hướng dẫn
-          </div>
-
-          <div className="flex items-center h-10 min-w-0">
-            <span
-              className="text-[14px] font-bold text-slate-900 leading-tight truncate"
-              title={mentor || 'Chưa có'}
+    <div className="w-full rounded-xl border border-slate-200/90 bg-white shadow-xs">
+      {/* Tầng 1: bộ lọc năm học / học kỳ + ô hạn đăng ký */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-100">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Lọc theo năm học */}
+          <div className="relative w-40">
+            <select
+              id="registration-academic-year"
+              aria-label="Năm học"
+              value={selectedAcademicYear}
+              onChange={(event) => onAcademicYearChange(event.target.value)}
+              disabled={academicYears.length === 0}
+              className={selectClass}
             >
-              {mentor || 'Chưa có'}
-            </span>
+              {academicYears.length === 0 ? (
+                <option value="">Chưa có năm học</option>
+              ) : (
+                academicYears.map((year) => (
+                  <option key={year} value={year}>
+                    {year.replace('-', '–')}
+                  </option>
+                ))
+              )}
+            </select>
+            <ChevronDown size={16} className={selectChevronClass} />
           </div>
+
+          {/* Lọc theo học kỳ */}
+          <div className="relative w-40">
+            <select
+              id="registration-semester"
+              aria-label="Học kỳ"
+              value={selectedSemesterPublicId}
+              onChange={(event) => onSemesterChange(event.target.value)}
+              disabled={termsOfYear.length === 0}
+              className={selectClass}
+            >
+              {termsOfYear.map((item) => (
+                <option key={item.publicId} value={item.publicId}>
+                  {item.term?.trim() || item.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} className={selectChevronClass} />
+          </div>
+        </div>
+
+        {/* Hạn đăng ký (1 ô ngang hàng với 2 ô lọc) */}
+        <div className="min-h-10 rounded-lg border border-slate-200 bg-white px-3.5 py-2 flex flex-wrap items-center gap-2 text-[13px] min-w-0">
+          <Clock size={15} className="shrink-0 text-slate-500" />
+          <span className="font-semibold text-slate-500 whitespace-nowrap">
+            Hạn đăng ký:
+          </span>
+          <span className="font-bold text-slate-800 leading-snug">
+            {deadlineText || 'Chưa thiết lập'}
+          </span>
+          <span className="hidden sm:inline-block h-4 w-px bg-slate-200" />
+          <span
+            className={`inline-flex w-fit items-center px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${getCountdownBadgeClass(
+              deadlineStatus,
+            )}`}
+          >
+            {countdownLabel}
+          </span>
+        </div>
+      </div>
+
+      {/* Tầng 2: thông tin đăng ký — hiển thị đầy đủ, chữ dài tự xuống dòng */}
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto] divide-y md:divide-y-0 md:divide-x divide-slate-100">
+        {/* Giảng viên hướng dẫn 1 (chính) */}
+        <div className="px-4 sm:px-5 py-4 min-w-0">
+          <div className="text-xs font-semibold text-slate-500 mb-1.5">
+            Giảng viên hướng dẫn 1
+          </div>
+          <p className="text-[14px] font-bold text-slate-900 leading-snug break-words">
+            {(mentor ?? '').trim() || 'Chưa có'}
+          </p>
+        </div>
+
+        {/* Giảng viên hướng dẫn 2 (phụ) */}
+        <div className="px-4 sm:px-5 py-4 min-w-0">
+          <div className="text-xs font-semibold text-slate-500 mb-1.5">
+            Giảng viên hướng dẫn 2
+          </div>
+          <p className="text-[14px] font-bold text-slate-900 leading-snug break-words">
+            {(coMentor ?? '').trim() || '-'}
+          </p>
         </div>
 
         {/* Tên đề tài chính thức */}
-        <div className="xl:border-l xl:border-slate-100 xl:pl-4 flex flex-col justify-center min-w-0">
-          <div className="text-xs font-semibold text-slate-500 mb-2">
+        <div className="px-4 sm:px-5 py-4 min-w-0">
+          <div className="text-xs font-semibold text-slate-500 mb-1.5">
             Đề tài đăng ký
           </div>
-
-          <div className="flex items-center h-10 min-w-0">
-            <span
-              className="text-[14px] font-bold text-slate-900 leading-tight truncate w-full"
-              title={topic || 'Chưa có'}
-            >
-              {topic || 'Chưa có'}
-            </span>
-          </div>
-        </div>
-
-        {/* Hạn đăng ký */}
-        <div className="xl:border-l xl:border-slate-100 xl:pl-4 flex flex-col justify-center min-w-0">
-          <div className="text-xs font-semibold text-slate-500 mb-2">
-            Hạn đăng ký
-          </div>
-
-          <div className="flex flex-col justify-center gap-1 min-w-0">
-            <span className="text-[14px] font-bold text-slate-900 leading-tight whitespace-nowrap">
-              {deadlineText || 'Chưa thiết lập'}
-            </span>
-
-            <span
-              className={`inline-flex w-fit items-center px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${getCountdownBadgeClass(
-                deadlineStatus,
-              )}`}
-            >
-              {countdownLabel}
-            </span>
-          </div>
+          <p className="text-[14px] font-bold text-slate-900 leading-snug break-words">
+            {topic || 'Chưa có'}
+          </p>
         </div>
 
         {/* Nút đăng ký */}
-        <div className="flex flex-col items-start xl:items-end justify-center gap-1">
+        <div className="px-4 sm:px-5 py-4 flex flex-col items-start md:items-end justify-center gap-1">
           <button
             type="button"
             disabled={isDisabled}
@@ -264,7 +266,7 @@ export const RegistrationOverviewCard: React.FC<
           </button>
 
           {isDisabled && disabledReason && (
-            <span className="text-[11px] text-slate-500 xl:text-right">
+            <span className="text-[11px] text-slate-500 md:text-right">
               {disabledReason}
             </span>
           )}

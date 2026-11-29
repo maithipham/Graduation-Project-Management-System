@@ -32,6 +32,8 @@ export const API_ENDPOINTS = {
     export: '/student/export',
     // GET: các khóa đang có sinh viên trong học kì (dropdown Khóa)
     batch: '/student/batch',
+    // GET: ngành Trưởng bộ môn đang phụ trách (popup Thêm sinh viên, BE tự điền ngành này)
+    myMajor: '/student/my-major',
   },
   // Quản lý giáo viên (Trưởng bộ môn / Admin)
   departmentTeacher: {

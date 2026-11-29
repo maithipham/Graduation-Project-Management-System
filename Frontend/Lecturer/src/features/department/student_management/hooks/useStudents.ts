@@ -8,10 +8,11 @@ import {
 } from '@tanstack/react-query'
 import { referenceDataQueryOptions } from '@/shared/api'
 import { toast } from '@/shared/components/feedback/toast.store'
-import { isApiError } from '@/shared/types'
+import { API_SUCCESS_CODE, isApiError } from '@/shared/types'
 import { saveBlob } from '@/shared/utils'
 import { studentService } from '../services/student.service'
-import type { StudentBatchParams, StudentListParams } from '../types'
+import type { StudentBatchParams, StudentCreationRequest, StudentListParams } from '../types'
+import { rowResultToWriteResult } from '../utils/importResult'
 
 // Bộ "tên cache" của feature. Sau khi ghi (import/thêm) thì invalidate theo `all`
 // → danh sách và dropdown Khóa đều được tải lại
@@ -26,6 +27,7 @@ export const departmentStudentKeys = {
 
 export const majorKeys = {
   all: ['majors'] as const,
+  mine: () => [...majorKeys.all, 'mine'] as const,
 }
 
 export const semesterKeys = {
@@ -104,6 +106,20 @@ export function useMajors() {
 }
 
 /**
+ * Ngành Trưởng bộ môn đang phụ trách (GET /student/my-major) — popup Thêm sinh viên hiển thị chỉ đọc.
+ * Chỉ gọi khi popup mở; lỗi 403 (không phụ trách ngành nào) không thử lại
+ */
+export function useMyMajor({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: majorKeys.mine(),
+    queryFn: studentService.getMyMajor,
+    ...referenceDataQueryOptions,
+    retry: false,
+    enabled,
+  })
+}
+
+/**
  * Export danh sách ra Excel rồi cho trình duyệt lưu file. Chỉ đọc dữ liệu nên không invalidate cache.
  * Lỗi đã được interceptor toast.
  */
@@ -143,13 +159,34 @@ export function useDeleteStudent() {
 }
 
 /**
- * Thêm một sinh viên (POST /student) vào học kì hiện tại — BE tự xác định, không gửi semesterId.
+ * Thêm một sinh viên vào học kì hiện tại — BE tự xác định, không gửi semesterId.
+ * POST /student nhận danh sách nên gửi `[body]` rồi đổi kết quả dòng đó về `{ code, message }`:
+ * dòng lỗi → onError (hiện trong form), dòng cảnh báo → toast vàng tại đây (BE trả 1000 nên interceptor không hiện).
  * Thành công hoặc cảnh báo đều tải lại danh sách
  */
 export function useCreateStudent() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: studentService.createStudent,
+    mutationFn: async (body: StudentCreationRequest) => {
+      const response = await studentService.createStudents([body])
+      const result = rowResultToWriteResult(response.rowResults[0])
+      if (result.code !== API_SUCCESS_CODE) toast.warning(result.message, 3000)
+      return result
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: departmentStudentKeys.all }),
+    onError: (error) => refreshCurrentSemesterOn3030(queryClient, error),
+  })
+}
+
+/**
+ * Popup "Thêm sinh viên" nhiều dòng của Trưởng bộ môn (POST /student với cả danh sách).
+ * Kết quả từng dòng do popup xử lý (dòng lỗi ở lại form) nên hook không toast.
+ * Xong thì tải lại danh sách, kể cả khi chỉ một phần dòng được lưu
+ */
+export function useCreateStudents() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: studentService.createStudents,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: departmentStudentKeys.all }),
     onError: (error) => refreshCurrentSemesterOn3030(queryClient, error),
   })

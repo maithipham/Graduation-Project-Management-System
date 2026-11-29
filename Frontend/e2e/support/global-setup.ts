@@ -1,81 +1,46 @@
-import { chromium, request, type FullConfig } from '@playwright/test';
+import { chromium, request as playwrightRequest } from '@playwright/test';
 import dotenv from 'dotenv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildAccessTokenCookie, getApiBaseUrl, loginPostman } from './api';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const e2eRoot = path.resolve(__dirname, '..');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const E2E_ROOT = path.resolve(__dirname, '..');
 
-dotenv.config({ path: path.join(e2eRoot, '.env.e2e') });
+const ROLES: Array<{ key: string; envVar: string; fileName: string }> = [
+  { key: 'ADMIN', envVar: 'E2E_EMAIL_ADMIN', fileName: 'admin.json' },
+  { key: 'HEAD_OF_MAJOR', envVar: 'E2E_EMAIL_HEAD_OF_MAJOR', fileName: 'head_of_major.json' },
+  { key: 'SUPERVISOR', envVar: 'E2E_EMAIL_SUPERVISOR', fileName: 'supervisor.json' },
+  { key: 'STUDENT', envVar: 'E2E_EMAIL_STUDENT', fileName: 'student.json' },
+];
 
-const ROLE_ENV_MAP: Record<string, string> = {
-  admin: 'E2E_EMAIL_ADMIN',
-  head_of_major: 'E2E_EMAIL_HEAD_OF_MAJOR',
-  supervisor: 'E2E_EMAIL_SUPERVISOR',
-  examiner: 'E2E_EMAIL_EXAMINER',
-  commenting_lecturer: 'E2E_EMAIL_COMMENTING_LECTURER',
-  secretary: 'E2E_EMAIL_SECRETARY',
-  chairperson: 'E2E_EMAIL_CHAIRPERSON',
-  council_member: 'E2E_EMAIL_COUNCIL_MEMBER',
-  student: 'E2E_EMAIL_STUDENT',
-};
+export default async function globalSetup(): Promise<void> {
+  dotenv.config({ path: path.join(E2E_ROOT, '.env.e2e') });
 
-export default async function globalSetup(_config: FullConfig) {
-  const authDir = path.join(e2eRoot, '.auth');
+  const apiUrl = getApiBaseUrl();
+  const authDir = path.join(E2E_ROOT, '.auth');
   fs.mkdirSync(authDir, { recursive: true });
 
-  const rawApiUrl = (process.env.E2E_API_URL || 'http://localhost:8080/gpms').replace(/\/+$/, '');
-  const apiUrlObj = new URL(rawApiUrl);
-  const apiDomain = apiUrlObj.hostname;
-
-  const apiContext = await request.newContext();
+  const apiContext = await playwrightRequest.newContext();
   const browser = await chromium.launch();
 
   try {
-    for (const [roleKey, envName] of Object.entries(ROLE_ENV_MAP)) {
-      const email = process.env[envName]?.trim();
-      const authFile = path.join(authDir, `${roleKey}.json`);
-
+    for (const role of ROLES) {
+      const email = process.env[role.envVar]?.trim();
       if (!email) {
-        fs.writeFileSync(authFile, JSON.stringify({ cookies: [], origins: [] }, null, 2), 'utf8');
+        console.warn(`[global-setup] Bỏ qua role ${role.key} vì ${role.envVar} đang trống.`);
         continue;
       }
 
-      const res = await apiContext.post(`${rawApiUrl}/login-postman`, {
-        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-        data: email,
-      });
-
-      if (!res.ok()) {
-        console.warn(`[global-setup] Không thể đăng nhập role "${roleKey}" (HTTP ${res.status()})`);
-        fs.writeFileSync(authFile, JSON.stringify({ cookies: [], origins: [] }, null, 2), 'utf8');
-        continue;
-      }
-
-      const body = await res.json();
-      const token: string | undefined = body?.data?.token;
-      if (!token) {
-        console.warn(`[global-setup] Phản hồi /login-postman cho role "${roleKey}" không có token`);
-        fs.writeFileSync(authFile, JSON.stringify({ cookies: [], origins: [] }, null, 2), 'utf8');
-        continue;
-      }
-
+      const loginResult = await loginPostman(apiContext, email);
       const context = await browser.newContext();
-      await context.addCookies([
-        {
-          name: 'access_token',
-          value: token,
-          domain: apiDomain,
-          path: '/',
-          httpOnly: true,
-          secure: false,
-          sameSite: 'Lax',
-        },
-      ]);
-      await context.storageState({ path: authFile });
-      await context.close();
+      try {
+        await context.addCookies([buildAccessTokenCookie(loginResult.token, apiUrl)]);
+        await context.storageState({ path: path.join(authDir, role.fileName) });
+      } finally {
+        await context.close();
+      }
     }
   } finally {
     await browser.close();

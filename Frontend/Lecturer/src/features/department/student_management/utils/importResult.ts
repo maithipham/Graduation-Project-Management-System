@@ -68,6 +68,25 @@ export function applyRetrySuccess(
   }
 }
 
+/**
+ * Dòng WARNING của POST /student không kèm mã riêng (1101 / 1102 chỉ có trong message).
+ * Chỉ cần khác 1000 để popup / applyRetrySuccess xếp vào Cảnh báo
+ */
+export const ROW_WARNING_CODE = 1100
+
+/**
+ * Popup thêm 1 sinh viên gửi danh sách 1 phần tử lên POST /student → đổi kết quả dòng đó về `{ code, message }`
+ * như các API thêm khác: SUCCESS → 1000, WARNING → ROW_WARNING_CODE, ERROR (hoặc không có dòng nào) → ném lỗi
+ */
+export function rowResultToWriteResult(row: StudentImportRowResult | undefined): StudentWriteResult {
+  if (!row) throw new Error('Không nhận được kết quả thêm sinh viên')
+  if (row.status === 'ERROR') throw new Error(row.message)
+  return {
+    code: row.status === 'SUCCESS' ? API_SUCCESS_CODE : ROW_WARNING_CODE,
+    message: row.message,
+  }
+}
+
 /** Gửi lại vẫn lỗi → giữ ở tab Lỗi, cập nhật lý do mới */
 export function applyRetryError(
   row: StudentImportRowResult,

@@ -1,15 +1,12 @@
 import { useRef } from 'react'
 import {
-  AlertCircle,
-  CheckCircle2,
   Clock,
-  History,
+  Eye,
   Inbox,
   Search,
-  XCircle,
 } from 'lucide-react'
-import { Select } from '@/shared/components/ui'
-import { formatDate } from '@/shared/utils'
+import { Button, Input, Select, Skeleton } from '@/shared/components/ui'
+import { formatDate, parseDate } from '@/shared/utils'
 import {
   ApproveTopicModal,
   RejectTopicModal,
@@ -17,9 +14,44 @@ import {
 } from '../components/TopicProposalModals'
 import { useTopicProposals } from '../hooks/useTopicProposals'
 import type {
+  TopicDeadlineInfo,
   TopicProposalTabStatus,
   TopicTitleHistoryResponse,
 } from '../types/topicProposal.types'
+
+function getRemainingTime(endDate: string): string {
+  const end = parseDate(endDate)
+  if (!end) return 'Không xác định thời hạn'
+
+  const diff = end.getTime() - Date.now()
+  if (diff <= 0) return 'Đã hết hạn'
+
+  const totalHours = Math.floor(diff / (1000 * 60 * 60))
+  if (totalHours < 24) {
+    return `Còn ${Math.max(1, totalHours)} giờ`
+  }
+
+  const totalDays = Math.ceil(diff / (1000 * 60 * 60 * 24))
+  return `Còn ${totalDays} ngày`
+}
+
+// Phần trạng thái hiển thị sau dấu gạch đứng của nhãn "Hạn duyệt đề tài"
+function getTopicDeadlineStatusText(deadline: TopicDeadlineInfo): string {
+  switch (deadline.status) {
+    case 'NOT_STARTED':
+      return deadline.startDate
+        ? `Mở từ ${formatDate(deadline.startDate, 'short')}`
+        : 'Chưa đến thời gian duyệt'
+    case 'OPEN':
+      return deadline.endDate ? getRemainingTime(deadline.endDate) : 'Đang mở'
+    case 'EXTENDED':
+      return 'Đang gia hạn chấm'
+    case 'CLOSED':
+      return 'Đã hết hạn'
+    default:
+      return 'Chưa có'
+  }
+}
 
 export default function TopicProposalsPage() {
   const {
@@ -67,114 +99,89 @@ export default function TopicProposalsPage() {
       }}
     >
       {/* 1. HEADER: HỌC KỲ, THỜI HẠN, TABS VÀ TÌM KIẾM */}
-      <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col gap-4 shrink-0 bg-white">
-        {/* Hàng trên: Bộ chọn năm học, học kỳ & Badge Thời hạn thực tế từ BE */}
+      <div className="px-4 pt-4 pb-3 sm:px-5 border-b border-slate-100 flex flex-col gap-3 shrink-0 bg-white">
+        {/* Hàng trên: Bộ chọn năm học, học kỳ & hạn duyệt đề tài (giống trang duyệt GVHD) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
-                Năm học:
-              </span>
-              <Select
-                aria-label="Chọn năm học"
-                containerClassName="w-[140px]"
-                value={selectedSemester?.academicYear ?? ''}
-                onChange={(e) => handleAcademicYearChange(e.target.value)}
-                disabled={semestersLoading || academicYears.length === 0}
-                className="h-8.5 border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 rounded-xl"
-              >
-                {academicYears.length === 0 ? (
-                  <option value="">Chưa có năm học</option>
-                ) : (
-                  academicYears.map((year) => (
-                    <option key={year} value={year}>
-                      {year.replace('-', '–')}
-                    </option>
-                  ))
-                )}
-              </Select>
-            </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Select
+              aria-label="Chọn năm học"
+              containerClassName="w-[140px]"
+              value={selectedSemester?.academicYear ?? ''}
+              onChange={(e) => handleAcademicYearChange(e.target.value)}
+              disabled={semestersLoading || academicYears.length === 0}
+              className="h-10 border-slate-200 text-sm font-semibold text-slate-800"
+            >
+              {academicYears.length === 0 ? (
+                <option value="">Chưa có năm học</option>
+              ) : (
+                academicYears.map((year) => (
+                  <option key={year} value={year}>
+                    {year.replace('-', '–')}
+                  </option>
+                ))
+              )}
+            </Select>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
-                Học kỳ:
-              </span>
-              <Select
-                aria-label="Chọn học kỳ"
-                containerClassName="w-[140px]"
-                value={selectedSemesterId}
-                onChange={(e) => {
-                  setSelectedSemesterId(e.target.value)
-                  setCurrentPage(1)
-                }}
-                disabled={
-                  semestersLoading ||
-                  (termsOfYear.length === 0 && semesters.length === 0)
-                }
-                className="h-8.5 border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 rounded-xl"
-              >
-                {(selectedSemester?.academicYear ? termsOfYear : semesters).map(
-                  (sem) => (
-                    <option key={sem.publicId} value={sem.publicId}>
-                      {sem.term || sem.name}
-                    </option>
-                  ),
-                )}
-              </Select>
-            </div>
+            <Select
+              aria-label="Chọn học kỳ"
+              containerClassName="w-[140px]"
+              value={selectedSemesterId}
+              onChange={(e) => {
+                setSelectedSemesterId(e.target.value)
+                setCurrentPage(1)
+              }}
+              disabled={
+                semestersLoading ||
+                (termsOfYear.length === 0 && semesters.length === 0)
+              }
+              className="h-10 border-slate-200 text-sm font-semibold text-slate-800"
+            >
+              {(selectedSemester?.academicYear ? termsOfYear : semesters).map(
+                (sem) => (
+                  <option key={sem.publicId} value={sem.publicId}>
+                    {sem.term || sem.name}
+                  </option>
+                ),
+              )}
+            </Select>
           </div>
 
-          {/* Banner thời hạn lấy động từ BE (SV_CHINH_SUA_NOP_LAI_DE_CUONG) */}
-          <div className="flex items-center">
+          {/* Hạn duyệt đề tài lấy động từ BE (SV_CHINH_SUA_NOP_LAI_DE_CUONG) */}
+          <div
+            className={`flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-semibold ${
+              deadlineInfo.status === 'CLOSED'
+                ? 'border-red-200 bg-red-50 text-red-700'
+                : 'border-amber-200 bg-amber-50 text-amber-800'
+            }`}
+          >
+            <Clock size={16} />
+
             {deadlineLoading ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-medium animate-pulse">
-                <Clock className="w-3.5 h-3.5 text-slate-400" />
-                <span>Đang tải thời hạn...</span>
-              </div>
-            ) : deadlineInfo.status === 'NOT_CONFIGURED' ? (
-              <div
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-medium"
-                title="Chưa cấu hình thời hạn nộp & duyệt tên đề tài cho học kỳ này"
-              >
-                <Clock className="w-3.5 h-3.5 text-slate-400" />
-                <span>Thời hạn: Chưa có</span>
-              </div>
-            ) : deadlineInfo.status === 'OPEN' ? (
-              <div
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs font-semibold"
-                title={`Thời hạn nộp đề cương & duyệt mở đến ${formatDate(deadlineInfo.endDate, 'full')}`}
-              >
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Thời hạn: {deadlineInfo.label} (Đang mở)</span>
-              </div>
-            ) : deadlineInfo.status === 'EXTENDED' ? (
-              <div
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-semibold"
-                title="Đang trong thời gian gia hạn chấm của giảng viên"
-              >
-                <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                <span>{deadlineInfo.label}</span>
-              </div>
-            ) : deadlineInfo.status === 'CLOSED' ? (
-              <div
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-800 text-xs font-semibold"
-                title="Đã hết hạn duyệt tên đề tài. Vui lòng liên hệ Trưởng bộ môn để được gia hạn chấm"
-              >
-                <Clock className="w-3.5 h-3.5 text-rose-600" />
-                <span>{deadlineInfo.label}</span>
-              </div>
+              <Skeleton className="h-4 w-32 bg-amber-200/70" />
+            ) : !deadlineInfo.endDate || deadlineInfo.status === 'NOT_CONFIGURED' ? (
+              <span>Hạn duyệt đề tài: Chưa có</span>
             ) : (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200/80 text-blue-800 text-xs font-semibold">
-                <Clock className="w-3.5 h-3.5 text-blue-600" />
-                <span>{deadlineInfo.label}</span>
-              </div>
+              <>
+                <span>
+                  Hạn duyệt đề tài:{' '}
+                  <span className="font-bold">
+                    {formatDate(deadlineInfo.endDate, 'short')}
+                  </span>
+                </span>
+                <span
+                  className={`h-4 w-px ${
+                    deadlineInfo.status === 'CLOSED' ? 'bg-red-200' : 'bg-amber-300'
+                  }`}
+                />
+                <span>{getTopicDeadlineStatusText(deadlineInfo)}</span>
+              </>
             )}
           </div>
         </div>
 
         {/* Hàng dưới: Tabs trạng thái và Ô tìm kiếm */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5">
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100/80 rounded-xl shrink-0 overflow-x-auto">
+          <div className="inline-flex min-w-max shrink-0 items-center gap-1.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-100/90 p-1">
             {(
               [
                 { key: 'PENDING', label: 'Chưa duyệt', count: counts.pending },
@@ -192,20 +199,20 @@ export default function TopicProposalsPage() {
                     setTabStatus(tab.key as TopicProposalTabStatus)
                     setCurrentPage(1)
                   }}
-                  className={`relative px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                  className={`flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] transition-all ${
                     active
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                      ? 'bg-blue-600 font-bold text-white shadow-sm'
+                      : 'font-medium text-slate-700 hover:bg-white hover:text-blue-700'
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10.5px] font-bold ${
+                    className={`rounded-full px-2 py-0.5 text-[11px] ${
                       active
-                        ? tab.key === 'PENDING' && tab.count > 0
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-slate-200 text-slate-800'
-                        : 'bg-slate-200/70 text-slate-600'
+                        ? 'bg-white font-bold text-blue-700'
+                        : tab.key === 'PENDING' && tab.count > 0
+                          ? 'bg-amber-100 font-semibold text-amber-800'
+                          : 'bg-slate-200/80 font-semibold text-slate-700'
                     }`}
                   >
                     {tab.count}
@@ -215,17 +222,21 @@ export default function TopicProposalsPage() {
             })}
           </div>
 
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
+          <div className="relative min-w-[200px] flex-1">
+            <Search
+              size={18}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <Input
               type="text"
+              aria-label="Tìm kiếm đề tài"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value)
                 setCurrentPage(1)
               }}
               placeholder="Tìm theo tên SV, MSSV, tên đề tài..."
-              className="w-full text-xs pl-10 pr-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1565C0]/20 focus:border-[#1565C0] transition"
+              className="h-10 bg-slate-50 pl-10 pr-4 text-[13px] text-slate-700 placeholder:text-[13px] focus-visible:bg-white"
             />
           </div>
         </div>
@@ -247,24 +258,24 @@ export default function TopicProposalsPage() {
             <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
               <Inbox size={28} />
             </div>
-            <p className="text-sm font-semibold text-slate-700">
+            <p className="text-[13px] font-semibold text-slate-700">
               Không có yêu cầu tên đề tài nào
             </p>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="mt-1 text-[13px] text-slate-400">
               Thử thay đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm.
             </p>
           </div>
         ) : (
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              <tr>
-                <th className="py-3 px-4 w-12 text-center">STT</th>
-                <th className="py-3 px-4 min-w-[180px]">Sinh viên</th>
-                <th className="py-3 px-4 w-32">Phân loại</th>
-                <th className="py-3 px-4 min-w-[280px]">Tên đề tài</th>
-                <th className="py-3 px-4 min-w-[130px]">Thời gian gửi</th>
-                <th className="py-3 px-4 min-w-[150px] text-center">Trạng thái</th>
-                <th className="py-3 px-4 min-w-[180px] text-right">Thao tác</th>
+          <table className="w-full min-w-[1150px] border-collapse text-left">
+            <thead className="sticky top-0 z-10 bg-slate-50">
+              <tr className="border-b border-slate-200 text-[11.5px] font-bold uppercase tracking-wider whitespace-nowrap text-slate-500">
+                <th className="w-16 px-5 py-4 text-center">STT</th>
+                <th className="w-[180px] px-5 py-4">Sinh viên</th>
+                <th className="w-[160px] px-5 py-4">Phân loại</th>
+                <th className="min-w-[280px] px-5 py-4">Tên đề tài</th>
+                <th className="w-[150px] py-4 pl-5 pr-2">Thời gian gửi</th>
+                <th className="w-[130px] py-4 pl-2 pr-5 text-center">Trạng thái</th>
+                <th className="w-[180px] px-5 py-4 text-center">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -290,168 +301,172 @@ export default function TopicProposalsPage() {
                 }
 
                 return (
+                  // Bấm vào dòng để xem lịch sử thay đổi tên đề tài
                   <tr
                     key={item.publicId}
-                    className="hover:bg-slate-50/70 transition-colors group"
+                    tabIndex={0}
+                    title="Bấm để xem lịch sử thay đổi tên đề tài"
+                    onClick={() => setHistoryTarget(item)}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        setHistoryTarget(item)
+                      }
+                    }}
+                    className="cursor-pointer transition-colors hover:bg-blue-50/40 focus-visible:bg-blue-50/40 focus-visible:outline-none"
                   >
-                    <td className="py-3 px-4 text-center font-medium text-slate-400 text-xs">
+                    <td className="px-5 py-4 text-center text-[13px] font-semibold text-slate-400">
                       {globalIndex}
                     </td>
 
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900 group-hover:text-[#1565C0] transition-colors">
+                    <td className="px-5 py-4">
+                      <p className="text-[13.5px] font-bold text-slate-900">
                         {item.studentName}
-                      </div>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
-                        <span className="font-mono text-slate-600 font-semibold">
-                          {item.studentCode}
-                        </span>
-                      </div>
+                      </p>
+                      <p className="mt-0.5 font-mono text-[12px] text-slate-500">
+                        {item.studentCode}
+                      </p>
                     </td>
 
                     {/* Phân loại đơn: Chốt tên lần đầu vs Xin đổi tên */}
-                    <td className="py-3 px-4">
+                    <td className="px-5 py-4">
                       {isInitial ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/80">
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-blue-200/80 bg-blue-50 px-2.5 py-1 text-[11.5px] font-bold text-blue-700">
                           Chốt tên lần đầu
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-purple-50 text-purple-700 border border-purple-200/80">
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-purple-200/80 bg-purple-50 px-2.5 py-1 text-[11.5px] font-bold text-purple-700">
                           Xin đổi tên đề tài
                         </span>
                       )}
                     </td>
 
-                    {/* Nội dung đề tài: Tên mới (bold) + Tên cũ */}
-                    <td className="py-3 px-4">
-                      <div
-                        className="text-slate-900 font-bold line-clamp-2 leading-relaxed"
+                    {/* Nội dung đề tài: Tên mới + Tên cũ */}
+                    <td className="max-w-[400px] px-5 py-4">
+                      <p
+                        className="line-clamp-2 text-[13px] font-medium leading-6 text-slate-800"
                         title={item.newName}
                       >
                         {item.newName}
-                      </div>
-                      <div
-                        className="text-[11px] text-slate-500 mt-0.5 line-clamp-1"
+                      </p>
+                      <p
+                        className="mt-0.5 line-clamp-1 text-[12px] text-slate-500"
                         title={item.oldName || 'Chưa có'}
                       >
                         <span className="text-slate-400">Tên cũ:</span>{' '}
                         {item.oldName ? (
                           <span className="text-slate-600">{item.oldName}</span>
                         ) : (
-                          <span className="text-slate-400 italic">
+                          <span className="italic text-slate-400">
                             Chưa có (Chốt lần đầu)
                           </span>
                         )}
-                      </div>
+                      </p>
                     </td>
 
                     {/* Thời gian gửi đơn */}
-                    <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <Clock size={13} className="text-slate-400" />
-                        <span>{formatDate(item.requestedAt, 'full')}</span>
-                      </div>
+                    <td className="whitespace-nowrap py-4 pl-5 pr-2 text-[12.5px] font-normal text-slate-600">
+                      {formatDate(item.requestedAt, 'full')}
                     </td>
 
                     {/* Trạng thái đơn */}
-                    <td className="py-3 px-4 text-center whitespace-nowrap">
+                    <td className="whitespace-nowrap py-4 pl-2 pr-5 text-center">
                       {isApproved && (
-                        <div className="inline-flex flex-col items-center gap-0.5">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                            <CheckCircle2 size={12} className="text-emerald-500" />
+                        <div className="inline-flex flex-col items-center gap-1">
+                          <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-[11.5px] font-bold text-emerald-700">
                             Đã duyệt
                           </span>
-                          {item.reviewerName && (
-                            <span className="text-[10px] text-slate-400 font-medium">
-                              {item.reviewerName}
-                            </span>
-                          )}
                         </div>
                       )}
                       {isRejected && (
-                        <div className="inline-flex flex-col items-center gap-0.5">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/80">
-                            <XCircle size={12} className="text-rose-500" />
+                        <div className="inline-flex flex-col items-center gap-1">
+                          <span className="rounded-full bg-red-100 px-3 py-1.5 text-[11.5px] font-bold text-red-700">
                             Đã từ chối
                           </span>
-                          {item.reviewerName && (
-                            <span className="text-[10px] text-slate-400 font-medium">
-                              {item.reviewerName}
-                            </span>
-                          )}
                         </div>
                       )}
                       {isPending && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80">
-                          <Clock size={12} className="text-amber-500" />
+                        <span className="rounded-full bg-amber-100 px-3 py-1.5 text-[11.5px] font-bold text-amber-700">
                           Chờ duyệt
                         </span>
                       )}
                     </td>
 
-                    {/* Thao tác */}
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2 justify-end">
-                        {/* Nút Xem lịch sử thay đổi tên của đề tài */}
-                        <button
-                          type="button"
-                          onClick={() => setHistoryTarget(item)}
-                          className="px-2.5 py-1.5 rounded-lg text-slate-600 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 transition flex items-center gap-1 cursor-pointer"
-                          title="Xem lịch sử thay đổi tên đề tài"
-                        >
-                          <History size={13} />
-                          <span className="text-[11.5px] font-semibold">Lịch sử</span>
-                        </button>
+                    {/* Thao tác — chặn click lan lên dòng để không mở lịch sử */}
+                    <td
+                      className="whitespace-nowrap px-5 py-4"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center justify-center gap-2">
+                        {isPending &&
+                          (!isMainSupervisor ? (
+                            <span
+                              className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11.5px] font-semibold text-slate-500"
+                              title="Bạn là GVHD đồng hướng dẫn, chỉ có quyền xem."
+                            >
+                              Đồng hướng dẫn (Chỉ xem)
+                            </span>
+                          ) : canAction ? (
+                            <>
+                              <Button
+                                type="button"
+                                variant="success"
+                                size="sm"
+                                className="text-[12px] font-bold"
+                                onClick={() => setApproveTarget(item)}
+                              >
+                                Duyệt
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="border-red-200 text-[12px] font-bold text-red-600 hover:bg-red-50 hover:text-red-700"
+                                onClick={() => setRejectTarget(item)}
+                              >
+                                Từ chối
+                              </Button>
+                            </>
+                          ) : (
+                            <div
+                              className="flex items-center gap-2"
+                              title={disabledTooltip}
+                            >
+                              <Button
+                                type="button"
+                                variant="success"
+                                size="sm"
+                                className="text-[12px] font-bold"
+                                disabled
+                              >
+                                Duyệt
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="border-red-200 text-[12px] font-bold text-red-600"
+                                disabled
+                              >
+                                Từ chối
+                              </Button>
+                            </div>
+                          ))}
 
-                        {/* Quyền Duyệt / Từ chối */}
-                        {isPending && (
-                          <>
-                            {!isMainSupervisor ? (
-                              <span
-                                className="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200"
-                                title="Bạn là GVHD đồng hướng dẫn, chỉ có quyền xem."
-                              >
-                                Đồng hướng dẫn (Chỉ xem)
-                              </span>
-                            ) : canAction ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => setApproveTarget(item)}
-                                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1565C0] text-white hover:bg-[#0D47A1] transition shadow-xs cursor-pointer active:scale-95"
-                                >
-                                  Duyệt
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setRejectTarget(item)}
-                                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer active:scale-95"
-                                >
-                                  Từ chối
-                                </button>
-                              </>
-                            ) : (
-                              <div
-                                className="inline-flex items-center gap-1.5"
-                                title={disabledTooltip}
-                              >
-                                <button
-                                  type="button"
-                                  disabled
-                                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-400 cursor-not-allowed opacity-60"
-                                >
-                                  Duyệt
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled
-                                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-400 cursor-not-allowed opacity-60"
-                                >
-                                  Từ chối
-                                </button>
-                              </div>
-                            )}
-                          </>
+                        {/* Đơn đã xử lý: icon con mắt để xem lịch sử */}
+                        {(isApproved || isRejected) && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-slate-500 hover:text-blue-600"
+                            aria-label={`Xem lịch sử đề tài của ${item.studentName}`}
+                            title="Xem lịch sử"
+                            onClick={() => setHistoryTarget(item)}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
                         )}
                       </div>
                     </td>
@@ -465,7 +480,7 @@ export default function TopicProposalsPage() {
 
       {/* 3. FOOTER PHÂN TRANG */}
       {filtered.length > 0 && (
-        <div className="p-3.5 sm:px-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 shrink-0 bg-white">
+        <div className="p-3.5 sm:px-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12.5px] text-slate-500 shrink-0 bg-white">
           <div>
             Hiển thị{' '}
             <span className="font-semibold text-slate-800">
@@ -487,11 +502,11 @@ export default function TopicProposalsPage() {
                 setCurrentPage((p) => Math.max(1, p - 1))
                 scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
               }}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-[12px] font-bold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
             >
               Trước
             </button>
-            <span className="px-3 py-1 text-slate-700 font-bold">
+            <span className="px-3 py-1 text-[12px] font-bold text-slate-700">
               {currentPage} / {totalPages}
             </span>
             <button
@@ -501,7 +516,7 @@ export default function TopicProposalsPage() {
                 setCurrentPage((p) => Math.min(totalPages, p + 1))
                 scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
               }}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-[12px] font-bold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
             >
               Sau
             </button>

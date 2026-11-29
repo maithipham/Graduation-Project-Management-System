@@ -128,6 +128,10 @@ export function useReviewOutlineMutation() {
           toast.error(
             'Đã quá thời hạn thẩm định đề cương, vui lòng liên hệ Trưởng bộ môn gia hạn!',
           )
+        } else if (error.status === 403 || error.code === 2001) {
+          toast.error(
+            'Bạn chưa có quyền thẩm định trong phiên đăng nhập hiện tại. Nếu vừa được phân công GVNX, vui lòng đăng xuất và đăng nhập lại để cập nhật quyền!',
+          )
         } else {
           toast.error(error.message || 'Thẩm định đề cương thất bại!')
         }
@@ -276,6 +280,7 @@ export function useOutlineReview() {
       guideTotal: supervisorOutlines.length,
       reviewerTotal: reviewerOutlines.length,
       pendingCount: counts.pending,
+      unsubmittedCount: counts.unsubmitted,
       approvedCount: counts.approved,
       requestChangesCount: counts.requestChanges,
       rejectedCount: counts.rejected,
@@ -288,7 +293,9 @@ export function useOutlineReview() {
     const q = searchQuery.trim().toLowerCase()
     return currentOutlines
       .filter((item) => {
-        const matchStatus = !tabStatus || item.status === tabStatus
+        const matchStatus =
+          !tabStatus ||
+          (tabStatus === 'UNSUBMITTED' ? !item.status : item.status === tabStatus)
 
         if (!matchStatus) return false
 
@@ -318,8 +325,12 @@ export function useOutlineReview() {
         return true
       })
       .sort((a, b) => {
-        const timeA = a.submittedAt ? new Date(a.submittedAt).getTime() : 0
-        const timeB = b.submittedAt ? new Date(b.submittedAt).getTime() : 0
+        const hasA = Boolean(a.submittedAt)
+        const hasB = Boolean(b.submittedAt)
+        if (hasA !== hasB) return hasA ? -1 : 1
+        if (!hasA && !hasB) return 0
+        const timeA = Date.parse(a.submittedAt!) || 0
+        const timeB = Date.parse(b.submittedAt!) || 0
         return timeB - timeA
       })
   }, [currentOutlines, tabStatus, searchQuery])
@@ -355,25 +366,13 @@ export function useOutlineReview() {
     )
   }
 
+  // Bấm "Duyệt" mở thẳng popup duyệt (không bắt xem trước đề cương)
   const handleClickApprove = (item: ThesisOutlineResponse) => {
-    if (!readOutlineIds.includes(item.publicId)) {
-      setPreviewItem(item)
-      toast.info(
-        `Vui lòng xem qua đề cương của ${item.studentName} để mở khóa phê duyệt!`,
-      )
-      return
-    }
     setApproveItem(item)
   }
 
+  // Bấm "Yêu cầu sửa" mở thẳng popup yêu cầu sửa (không bắt xem trước đề cương)
   const handleClickReject = (item: ThesisOutlineResponse) => {
-    if (!readOutlineIds.includes(item.publicId)) {
-      setPreviewItem(item)
-      toast.info(
-        `Vui lòng xem qua đề cương của ${item.studentName} để mở khóa từ chối / yêu cầu sửa!`,
-      )
-      return
-    }
     setRejectItem(item)
   }
 

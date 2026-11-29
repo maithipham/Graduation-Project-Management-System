@@ -1,15 +1,17 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Award,
+  ChevronDown,
   Clock,
   Eye,
-  FilePenLine,
   FileUp,
   FileX,
   Send,
+  UserCheck,
 } from 'lucide-react'
 import { useMyInfo } from '@/features/auth'
+import { useCurrentSemester, useSemesters } from '@/features/registration_management'
 import { toast } from '@/shared/components/feedback/toast.store'
 import { Skeleton } from '@/shared/components/ui'
 import { cn, formatDate } from '@/shared/utils'
@@ -25,10 +27,17 @@ import { extractOutlineFileName, isSafeFileUrl } from '../services/outline.servi
 import type { OutlineStatus, SubmitOutlineRequest } from '../types/outline.types'
 import {
   formatOutlineDeadlineName,
+  getOutlineDeadlineBoxDisplay,
   getOutlineDeadlineDisplay,
   getOutlineSubmitState,
   hasDistinctTopicDeadline,
 } from '../utils/outlineDeadline'
+
+const selectClass =
+  'h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-3 pr-10 text-[13px] font-bold text-slate-800 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 cursor-pointer'
+
+const selectChevronClass =
+  'pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500'
 
 const OUTLINE_STATUS_STYLE: Record<
   OutlineStatus,
@@ -56,17 +65,76 @@ export default function StudentOutlinePage() {
   const { data: user } = useMyInfo()
   const topicInputRef = useRef<HTMLTextAreaElement>(null)
 
-  // 1. Lấy dữ liệu thật từ Backend (Overview đề tài & Đề cương hiện tại)
+  // 0. Bộ lọc Năm học & Học kỳ (đồng bộ với màn hình đăng ký GVHD)
+  const { data: semester } = useCurrentSemester()
+  const { data: semesters = [], isLoading: isLoadingSemesters } = useSemesters()
+
+  const semesterOptions = useMemo(() => {
+    if (
+      semester &&
+      !semesters.some((item) => item.publicId === semester.publicId)
+    ) {
+      return [semester, ...semesters]
+    }
+    return semesters
+  }, [semester, semesters])
+
+  const [userSelectedYear, setUserSelectedYear] = useState<string | null>(null)
+  const [userSelectedSemesterId, setUserSelectedSemesterId] = useState<
+    string | null
+  >(null)
+
+  const academicYears = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          semesterOptions.map((item) => item.academicYear).filter(Boolean),
+        ),
+      ),
+    [semesterOptions],
+  )
+
+  const selectedSemester = useMemo(() => {
+    if (userSelectedSemesterId) {
+      const matched = semesterOptions.find(
+        (item) => item.publicId === userSelectedSemesterId,
+      )
+      if (matched) return matched
+    }
+    return semester ?? semesterOptions[0] ?? null
+  }, [userSelectedSemesterId, semesterOptions, semester])
+
+  const selectedAcademicYear =
+    userSelectedYear && academicYears.includes(userSelectedYear)
+      ? userSelectedYear
+      : (selectedSemester?.academicYear ?? academicYears[0] ?? '')
+
+  const termsOfYear = useMemo(() => {
+    if (!selectedAcademicYear) return semesterOptions
+    const filtered = semesterOptions.filter(
+      (item) => item.academicYear === selectedAcademicYear,
+    )
+    return filtered.length > 0 ? filtered : semesterOptions
+  }, [semesterOptions, selectedAcademicYear])
+
+  const selectedSemesterPublicId = selectedSemester?.publicId ?? ''
+  const semesterPublicId = selectedSemesterPublicId || undefined
+  const isCurrentSemester =
+    !semester?.publicId ||
+    !semesterPublicId ||
+    semesterPublicId === semester.publicId
+
+  // 1. Lấy dữ liệu thật từ Backend (Overview đề tài & Đề cương theo học kỳ đang chọn)
   const {
     data: topicOverview,
     isPending: isTopicLoading,
     isError: isTopicError,
-  } = useMyTopicOverview()
+  } = useMyTopicOverview(semesterPublicId)
   const {
     data: outlineData,
     isPending: isOutlineLoading,
     isError: isOutlineError,
-  } = useMyOutline()
+  } = useMyOutline(semesterPublicId)
 
   // 2. Mutations chốt tên, xin đổi tên và nộp/nộp lại đề cương
   const confirmMutation = useConfirmInitialTitle()
@@ -128,6 +196,7 @@ export default function StudentOutlinePage() {
   // Chỉ mở thao tác chốt tên / đổi tên khi deadlineStatus === 'OPEN'
   const isBlockedByDeadline = !deadlineDisplay.isOpenForStudent
   const canEditTopic =
+    isCurrentSemester &&
     !isTopicLoading &&
     !isTopicError &&
     hasTopic &&
@@ -136,6 +205,37 @@ export default function StudentOutlinePage() {
     (isInitial || isChange)
   const isTopicSubmitDisabled =
     !canEditTopic || isMutating || isBlockedByDeadline
+
+  const handleAcademicYearChange = (nextAcademicYear: string) => {
+    if (nextAcademicYear === selectedAcademicYear) return
+    const termsInYear = semesterOptions.filter(
+      (item) => item.academicYear === nextAcademicYear,
+    )
+    const nextSemester =
+      termsInYear.find((item) => item.publicId === semester?.publicId) ??
+      termsInYear[0]
+
+    setUserSelectedYear(nextAcademicYear)
+    setUserSelectedSemesterId(nextSemester?.publicId ?? null)
+    setEditedTopic(null)
+    setTopicValidationError(null)
+    setFileModalOpen(false)
+    setEditorModalOpen(false)
+  }
+
+  const handleSemesterChange = (nextSemesterPublicId: string) => {
+    const matched = semesterOptions.find(
+      (item) => item.publicId === nextSemesterPublicId,
+    )
+    if (matched?.academicYear) {
+      setUserSelectedYear(matched.academicYear)
+    }
+    setUserSelectedSemesterId(nextSemesterPublicId)
+    setEditedTopic(null)
+    setTopicValidationError(null)
+    setFileModalOpen(false)
+    setEditorModalOpen(false)
+  }
 
   const handleSaveTopic = () => {
     if (!canEditTopic || isBlockedByDeadline) {
@@ -197,8 +297,9 @@ export default function StudentOutlinePage() {
   const outlineDeadlineDisplay = outlineData
     ? outlineSubmitState.deadlineDisplay
     : getOutlineDeadlineDisplay(deadlineSource, {
-        fallbackName: 'Thời hạn nộp đề cương',
-      })
+      fallbackName: 'Thời hạn nộp đề cương',
+    })
+  const outlineDeadlineBox = getOutlineDeadlineBoxDisplay(deadlineSource)
   const showAdditionalTopicDeadline =
     !isTopicLoading &&
     !isTopicError &&
@@ -206,7 +307,10 @@ export default function StudentOutlinePage() {
     !isOutlineError &&
     hasDistinctTopicDeadline(topicOverview, outlineData)
   const canSubmitOutline =
-    !isOutlineLoading && !isOutlineError && outlineSubmitState.canSubmit
+    isCurrentSemester &&
+    !isOutlineLoading &&
+    !isOutlineError &&
+    outlineSubmitState.canSubmit
 
   const handleFileSubmit = (payload: SubmitOutlineRequest) => {
     submitOutlineMutation.mutate(payload, {
@@ -289,9 +393,94 @@ export default function StudentOutlinePage() {
         </div>
       )}
 
-      {/* 1. Khối thông tin đề cương (Cùng 1 khối, thẳng hàng trên 1 line: Tên đề tài, Nội dung, Thời hạn nộp, Nút thao tác) */}
-      <div className="rounded-xl border border-slate-200 bg-white px-4 sm:px-5 py-3.5 sm:py-4 shadow-xs">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1.2fr)_auto] items-stretch divide-y lg:divide-y-0 lg:divide-x divide-slate-100 gap-4 lg:gap-0">
+      {/* 1. Khối thông tin đề cương (Tầng 1: Bộ lọc Năm học/Học kỳ + Hạn nộp đề cương · Tầng 2: Tên đề tài, GV phụ trách, Nút thao tác) */}
+      <div className="rounded-xl border border-slate-200/90 bg-white shadow-xs">
+        {/* Tầng 1: Bộ lọc năm học / học kỳ + ô hạn nộp đề cương */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-100">
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Lọc theo năm học */}
+            <div className="relative w-40">
+              <select
+                id="outline-academic-year"
+                aria-label="Năm học"
+                value={selectedAcademicYear}
+                onChange={(event) => handleAcademicYearChange(event.target.value)}
+                disabled={isLoadingSemesters || academicYears.length === 0}
+                className={selectClass}
+              >
+                {academicYears.length === 0 ? (
+                  <option value="">Chưa có năm học</option>
+                ) : (
+                  academicYears.map((year) => (
+                    <option key={year} value={year}>
+                      {year.replace('-', '–')}
+                    </option>
+                  ))
+                )}
+              </select>
+              <ChevronDown size={16} className={selectChevronClass} />
+            </div>
+
+            {/* Lọc theo học kỳ */}
+            <div className="relative w-40">
+              <select
+                id="outline-semester"
+                aria-label="Học kỳ"
+                value={selectedSemesterPublicId}
+                onChange={(event) => handleSemesterChange(event.target.value)}
+                disabled={isLoadingSemesters || termsOfYear.length === 0}
+                className={selectClass}
+              >
+                {termsOfYear.map((item) => (
+                  <option key={item.publicId} value={item.publicId}>
+                    {item.term?.trim() || item.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={16} className={selectChevronClass} />
+            </div>
+          </div>
+
+          {/* Hạn nộp đề cương (1 ô ngang hàng với 2 ô lọc, giống Hạn đăng ký) */}
+          <div
+            id="outlineDeadlineText"
+            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3.5 py-2 flex flex-wrap items-center gap-2 text-[13px] min-w-0"
+          >
+            <Clock size={15} className="shrink-0 text-slate-500" />
+            <span className="font-semibold text-slate-500 whitespace-nowrap">
+              {formatOutlineDeadlineName(
+                deadlineSource?.deadlineName,
+                'Hạn nộp đề cương',
+              )}
+              :
+            </span>
+            {isDeadlineLoading ? (
+              <Skeleton className="h-4 w-44" />
+            ) : isDeadlineError ? (
+              <span className="font-medium text-rose-600">
+                Không tải được thời hạn nộp.
+              </span>
+            ) : (
+              <>
+                <span className="font-bold text-slate-800 leading-snug">
+                  {outlineDeadlineBox.rangeText}
+                </span>
+                <span className="hidden sm:inline-block h-4 w-px bg-slate-200" />
+                <span
+                  className={cn(
+                    'inline-flex w-fit items-center px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap',
+                    outlineDeadlineBox.badgeClassName,
+                  )}
+                >
+                  {outlineDeadlineBox.countdownLabel}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Tầng 2: Tên đề tài, giảng viên phụ trách & nút tải tệp lên */}
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1.2fr)_auto] items-stretch divide-y lg:divide-y-0 lg:divide-x divide-slate-100 gap-4 lg:gap-0">
           {/* Cột 1: Tên đề tài tốt nghiệp & Gửi yêu cầu */}
           <form
             id="topic-container"
@@ -480,95 +669,75 @@ export default function StudentOutlinePage() {
             )}
           </form>
 
-          {/* Cột 2: Thời hạn nộp & Giảng viên phụ trách */}
+          {/* Cột 2: Giảng viên phụ trách */}
           <div className="pt-4 lg:pt-0 lg:px-4 xl:px-5">
             <div className="min-h-[28px] flex items-center mb-2">
               <h2 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Clock size={14} className="text-[#1565C0] shrink-0" />
-                <span>{formatOutlineDeadlineName(deadlineSource?.deadlineName)}</span>
+                <UserCheck size={14} className="text-[#1565C0] shrink-0" />
+                <span>Giảng viên phụ trách</span>
               </h2>
             </div>
 
             {isDeadlineLoading ? (
               <div className="space-y-2">
-                <Skeleton className="h-5 w-52" />
+                <Skeleton className="h-4 w-52" />
                 <Skeleton className="h-4 w-40" />
               </div>
-            ) : isDeadlineError ? (
-              <p id="outlineDeadlineText" className="text-xs font-medium text-rose-600">
-                Không tải được thời hạn nộp.
-              </p>
             ) : (
-              <>
-                <p
-                  id="outlineDeadlineText"
-                  className={cn(
-                    'text-xs sm:text-[13.5px] font-bold leading-snug',
-                    outlineDeadlineDisplay.toneClassName,
-                  )}
-                >
-                  {outlineDeadlineDisplay.text}
-                </p>
-                {outlineDeadlineDisplay.lockedReason && (
-                  <p className="text-[11.5px] font-medium text-rose-700 mt-1 leading-snug">
-                    {outlineDeadlineDisplay.lockedReason}
-                  </p>
-                )}
-              </>
-            )}
-
-            <div className="mt-2.5 text-xs text-slate-600 space-y-1">
-              <div>
-                Giảng viên hướng dẫn:{' '}
-                <strong className="text-slate-900 font-semibold">
-                  {deadlineSource?.lecturerName ||
-                    (isDeadlineLoading ? 'Đang tải...' : 'Chưa phân công')}
-                </strong>
-              </div>
-              {deadlineSource?.coLecturerName && (
+              <div className="text-xs text-slate-600 space-y-1.5">
                 <div>
-                  Đồng GVHD:{' '}
-                  <strong className="text-slate-800 font-medium">
-                    {deadlineSource.coLecturerName}
+                  Giảng viên hướng dẫn:{' '}
+                  <strong className="text-slate-900 font-semibold">
+                    {deadlineSource?.lecturerName || 'Chưa phân công'}
                   </strong>
                 </div>
-              )}
-              <div>
-                Giáo viên nhận xét:{' '}
-                <strong className="text-slate-900 font-semibold">
-                  {isOutlineLoading
-                    ? 'Đang tải...'
-                    : outlineData?.reviewerName ||
-                      (outlineData?.publicId === null
-                        ? 'Hiển thị sau khi nộp lần đầu'
-                        : 'Chưa phân công')}
-                </strong>
-              </div>
-              {topicOverview?.currentStageDescription && (
-                <div className="text-[11px] text-slate-500">
-                  Giai đoạn:{' '}
-                  <span className="text-slate-700 font-medium">
-                    {topicOverview.currentStageDescription}
-                  </span>
-                </div>
-              )}
-              {!isOutlineLoading &&
-                !isOutlineError &&
-                !outlineSubmitState.canSubmit &&
-                outlineSubmitState.reason &&
-                outlineSubmitState.reason !== outlineDeadlineDisplay.lockedReason && (
-                  <p
-                    className={cn(
-                      'text-[11.5px] font-medium rounded-md px-2.5 py-1.5 mt-1.5 border leading-snug',
-                      outlineData?.status === 'APPROVED'
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-200',
-                    )}
-                  >
-                    {outlineSubmitState.reason}
-                  </p>
+                {deadlineSource?.coLecturerName && (
+                  <div>
+                    Đồng GVHD:{' '}
+                    <strong className="text-slate-800 font-medium">
+                      {deadlineSource.coLecturerName}
+                    </strong>
+                  </div>
                 )}
-            </div>
+                <div>
+                  Giáo viên nhận xét:{' '}
+                  <strong className="text-slate-900 font-semibold">
+                    {isOutlineLoading
+                      ? 'Đang tải...'
+                      : outlineData?.reviewerName || 'Chưa phân công'}
+                  </strong>
+                </div>
+                {topicOverview?.currentStageDescription && (
+                  <div className="text-[11px] text-slate-500">
+                    Giai đoạn:{' '}
+                    <span className="text-slate-700 font-medium">
+                      {topicOverview.currentStageDescription}
+                    </span>
+                  </div>
+                )}
+                {!isCurrentSemester ? (
+                  <p className="text-[11.5px] font-medium rounded-md px-2.5 py-1.5 mt-1.5 border leading-snug bg-slate-50 text-slate-600 border-slate-200">
+                    Chỉ có thể chốt tên hoặc nộp đề cương trong học kỳ hiện tại.
+                  </p>
+                ) : (
+                  !isOutlineLoading &&
+                  !isOutlineError &&
+                  !outlineSubmitState.canSubmit &&
+                  (outlineSubmitState.reason || outlineDeadlineDisplay.lockedReason) && (
+                    <p
+                      className={cn(
+                        'text-[11.5px] font-medium rounded-md px-2.5 py-1.5 mt-1.5 border leading-snug',
+                        outlineData?.status === 'APPROVED'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200',
+                      )}
+                    >
+                      {outlineSubmitState.reason || outlineDeadlineDisplay.lockedReason}
+                    </p>
+                  )
+                )}
+              </div>
+            )}
           </div>
 
           {/* Cột 3: TẢI TỆP LÊN & SOẠN TRỰC TUYẾN (Mỗi nút 1 dòng, cùng 1 ô thẳng hàng) */}
@@ -582,16 +751,6 @@ export default function StudentOutlinePage() {
             >
               <FileUp size={14} className="shrink-0" />
               <span id="submitBtnText">TẢI TỆP LÊN</span>
-            </button>
-            <button
-              type="button"
-              id="openEditorBtn"
-              disabled={!canSubmitOutline || submitOutlineMutation.isPending}
-              onClick={() => setEditorModalOpen(true)}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 h-9 rounded-lg bg-[#1565C0] text-white hover:bg-[#0D47A1] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed font-semibold text-xs tracking-wide uppercase transition-colors cursor-pointer shadow-xs whitespace-nowrap"
-            >
-              <FilePenLine size={14} className="shrink-0" />
-              <span>SOẠN TRỰC TUYẾN</span>
             </button>
           </div>
         </div>

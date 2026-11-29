@@ -187,6 +187,7 @@ export const outlineReviewService = {
   /** Tính tổng số lượng theo từng tab trạng thái */
   getCounts: (items: ThesisOutlineResponse[]): OutlineReviewCounts => {
     let pending = 0
+    let unsubmitted = 0
     let approved = 0
     let requestChanges = 0
     let rejected = 0
@@ -196,10 +197,12 @@ export const outlineReviewService = {
       else if (item.status === 'APPROVED') approved++
       else if (item.status === 'REQUEST_CHANGES') requestChanges++
       else if (item.status === 'REJECTED') rejected++
+      else unsubmitted++
     }
 
     return {
       pending,
+      unsubmitted,
       approved,
       requestChanges,
       rejected,

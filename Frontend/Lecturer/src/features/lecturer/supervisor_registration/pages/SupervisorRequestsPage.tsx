@@ -32,6 +32,9 @@ import type {
 
 const PAGE_SIZE = 15
 
+// Font mặc định của trang: Inter (đã nạp từ Google Fonts trong index.html)
+const PAGE_FONT = "font-['Inter',system-ui,-apple-system,sans-serif]"
+
 function getRemainingTime(endDate: string): string {
   const end = parseDate(endDate)
   if (!end) return 'Không xác định thời hạn'
@@ -229,7 +232,7 @@ export default function SupervisorRequestsPage() {
 
   if (initialSemesterLoading) {
     return (
-      <div className="w-full space-y-4">
+      <div className={`w-full space-y-4 ${PAGE_FONT}`}>
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <Skeleton className="h-10 w-36" />
@@ -250,7 +253,7 @@ export default function SupervisorRequestsPage() {
 
   if (semestersError && semesters.length === 0) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700 flex items-center justify-between gap-4">
+      <div className={`flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700 ${PAGE_FONT}`}>
         <span>Không thể tải danh sách học kỳ. Vui lòng thử lại.</span>
         <Button
           type="button"
@@ -266,7 +269,7 @@ export default function SupervisorRequestsPage() {
 
   if (!semesterResolved && semesters.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+      <div className={`rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 ${PAGE_FONT}`}>
         Hiện chưa có học kỳ nào trong hệ thống.
       </div>
     )
@@ -289,101 +292,90 @@ export default function SupervisorRequestsPage() {
     : undefined
 
   return (
-    <div className="w-full space-y-4">
+    <div className={`w-full space-y-4 ${PAGE_FONT}`}>
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        {/* Thanh bộ lọc (dòng 1) và tabs trạng thái (dòng 2) */}
-        <div className="border-b border-slate-200">
-          {/* Dòng 1: Năm học, học kỳ, tìm kiếm và hạn đăng ký */}
-          <div className="flex flex-col gap-2.5 p-4 lg:flex-row lg:items-center">
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <Select
-                aria-label="Chọn năm học"
-                containerClassName="w-[140px]"
-                value={selectedSemester?.academicYear ?? ''}
-                onChange={(event) => handleAcademicYearChange(event.target.value)}
-                disabled={academicYears.length === 0}
-                className="h-10 border-slate-200 text-sm text-slate-700"
-              >
-                {academicYears.length === 0 ? (
-                  <option value="">Chưa có năm học</option>
-                ) : (
-                  academicYears.map((year) => (
-                    <option key={year} value={year}>
-                      {year.replace('-', '–')}
-                    </option>
-                  ))
-                )}
-              </Select>
-
-              <Select
-                aria-label="Chọn học kỳ"
-                containerClassName="w-[140px]"
-                value={selectedSemesterPublicId}
-                onChange={(event) => handleSemesterChange(event.target.value)}
-                disabled={termsOfYear.length === 0 && semesters.length === 0}
-                className="h-10 border-slate-200 text-sm text-slate-700"
-              >
-                {(selectedSemester?.academicYear ? termsOfYear : semesters).map(
-                  (item) => (
-                    <option key={item.publicId} value={item.publicId}>
-                      {item.term || item.name}
-                    </option>
-                  ),
-                )}
-              </Select>
-            </div>
-
-            <div className="relative min-w-0 flex-1">
-              <Search
-                size={18}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <Input
-                type="text"
-                aria-label="Tìm kiếm sinh viên"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Tìm theo mã sinh viên, tên sinh viên..."
-                className="h-10 bg-slate-50 pl-10 pr-4 text-sm text-slate-700 focus-visible:bg-white"
-              />
-            </div>
-
-            {/* Deadline đăng ký GVHD */}
-            <div
-              className={`flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${
-                isDeadlineBlocked
-                  ? 'border-red-200 bg-red-50 text-red-700'
-                  : 'border-amber-200 bg-amber-50 text-amber-800'
-              }`}
+        {/* Dòng 1: Năm học, học kỳ và hạn đăng ký */}
+        <div className="shrink-0 border-b border-slate-200/80 px-5 py-2.5 bg-slate-50/70 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Select
+              aria-label="Chọn năm học"
+              containerClassName="w-[140px]"
+              value={selectedSemester?.academicYear ?? ''}
+              onChange={(event) => handleAcademicYearChange(event.target.value)}
+              disabled={academicYears.length === 0}
+              className="h-10 border-slate-200 text-sm font-semibold text-slate-800"
             >
-              <Clock size={16} />
-
-              {deadlineQuery.isPending ? (
-                <Skeleton className="h-4 w-32 bg-amber-200/70" />
-              ) : deadlineQuery.isError ? (
-                <span className="text-red-600">Không tải được thời hạn</span>
-              ) : !deadline || deadline.status === 'NOT_CONFIGURED' ? (
-                <span>{getDeadlineStatusText(deadline)}</span>
+              {academicYears.length === 0 ? (
+                <option value="">Chưa có năm học</option>
               ) : (
-                <>
-                  {deadline.endDate && (
-                    <>
-                      <span>Hạn: {formatDate(deadline.endDate, 'short')}</span>
-                      <span
-                        className={`h-4 w-px ${
-                          isDeadlineBlocked ? 'bg-red-200' : 'bg-amber-300'
-                        }`}
-                      />
-                    </>
-                  )}
-                  <span>{getDeadlineStatusText(deadline)}</span>
-                </>
+                academicYears.map((year) => (
+                  <option key={year} value={year}>
+                    {year.replace('-', '–')}
+                  </option>
+                ))
               )}
-            </div>
+            </Select>
+
+            <Select
+              aria-label="Chọn học kỳ"
+              containerClassName="w-[140px]"
+              value={selectedSemesterPublicId}
+              onChange={(event) => handleSemesterChange(event.target.value)}
+              disabled={termsOfYear.length === 0 && semesters.length === 0}
+              className="h-10 border-slate-200 text-sm font-semibold text-slate-800"
+            >
+              {(selectedSemester?.academicYear ? termsOfYear : semesters).map(
+                (item) => (
+                  <option key={item.publicId} value={item.publicId}>
+                    {item.term || item.name}
+                  </option>
+                ),
+              )}
+            </Select>
           </div>
 
-          {/* Dòng 2: Tabs trạng thái có hỗ trợ cuộn ngang khi tràn */}
-          <div className="border-t border-slate-100 bg-slate-50/80 px-4 py-2.5 overflow-x-auto">
+          {/* Deadline đăng ký GVHD */}
+          <div
+            className={`flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-semibold ${
+              isDeadlineBlocked
+                ? 'border-red-200 bg-red-50 text-red-700'
+                : 'border-amber-200 bg-amber-50 text-amber-800'
+            }`}
+          >
+            <Clock size={16} className="shrink-0" />
+
+            {deadlineQuery.isPending ? (
+              <Skeleton className="h-4 w-32 bg-amber-200/70" />
+            ) : deadlineQuery.isError ? (
+              <span className="text-red-600">Không tải được thời hạn</span>
+            ) : !deadline || deadline.status === 'NOT_CONFIGURED' ? (
+              <span>{getDeadlineStatusText(deadline)}</span>
+            ) : (
+              <>
+                {deadline.endDate && (
+                  <>
+                    <span>
+                      Hạn:{' '}
+                      <span className="font-bold">
+                        {formatDate(deadline.endDate, 'short')}
+                      </span>
+                    </span>
+                    <span
+                      className={`h-4 w-px ${
+                        isDeadlineBlocked ? 'bg-red-200' : 'bg-amber-300'
+                      }`}
+                    />
+                  </>
+                )}
+                <span>{getDeadlineStatusText(deadline)}</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Dòng 2: Tabs trạng thái + ô tìm kiếm */}
+        <div className="shrink-0 border-b border-slate-200/80 px-5 py-3 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5 bg-white">
+          <div className="max-w-full shrink-0 overflow-x-auto">
             <div className="inline-flex min-w-max items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/90 p-1">
               {tabs.map((tab) => {
                 const active = tabStatus === tab.key
@@ -393,23 +385,23 @@ export default function SupervisorRequestsPage() {
                     key={tab.key || 'all'}
                     type="button"
                     onClick={() => setTabStatus(tab.key)}
-                    className={`flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all cursor-pointer ${
+                    className={`flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-4 py-2 text-[13px] transition-all cursor-pointer ${
                       active
-                        ? 'bg-blue-600 text-white shadow-sm'
-                        : 'text-slate-700 hover:bg-white hover:text-blue-700'
+                        ? 'bg-blue-600 font-bold text-white shadow-sm'
+                        : 'font-medium text-slate-700 hover:bg-white hover:text-blue-700'
                     }`}
                   >
                     <span>{tab.label}</span>
 
                     <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                      className={`rounded-full px-2 py-0.5 text-[11px] ${
                         active
-                          ? 'bg-white text-blue-700'
+                          ? 'bg-white font-bold text-blue-700'
                           : tab.key === 'pending' && tab.count > 0
-                            ? 'bg-amber-100 text-amber-800'
+                            ? 'bg-amber-100 font-semibold text-amber-800'
                             : tab.key === 'assigned' && tab.count > 0
-                              ? 'bg-indigo-100 text-indigo-800'
-                              : 'bg-slate-200/80 text-slate-700'
+                              ? 'bg-indigo-100 font-semibold text-indigo-800'
+                              : 'bg-slate-200/80 font-semibold text-slate-700'
                       }`}
                     >
                       {tab.count}
@@ -418,6 +410,21 @@ export default function SupervisorRequestsPage() {
                 )
               })}
             </div>
+          </div>
+
+          <div className="relative min-w-[200px] flex-1">
+            <Search
+              size={18}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <Input
+              type="text"
+              aria-label="Tìm kiếm sinh viên"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Tìm theo mã sinh viên, tên sinh viên..."
+              className="h-10 bg-slate-50 pl-10 pr-4 text-[13px] text-slate-700 placeholder:text-[13px] focus-visible:bg-white"
+            />
           </div>
         </div>
 
@@ -433,26 +440,26 @@ export default function SupervisorRequestsPage() {
         <div ref={scrollContainerRef} className="w-full overflow-x-auto">
           <Table className="min-w-[1150px] border-collapse text-left">
             <TableHeader className="sticky top-0 z-10 bg-slate-50">
-              <TableRow className="border-b border-slate-200 text-xs font-bold uppercase tracking-wide text-slate-500 hover:bg-slate-50">
+              <TableRow className="border-b border-slate-200 text-[11.5px] font-bold uppercase tracking-wider whitespace-nowrap text-slate-500 hover:bg-slate-50">
                 <TableHead className="h-auto w-16 px-5 py-4 text-center font-bold uppercase text-slate-500">
                   STT
                 </TableHead>
-                <TableHead className="h-auto w-[220px] px-5 py-4 font-bold uppercase text-slate-500">
+                <TableHead className="h-auto w-[180px] px-5 py-4 font-bold uppercase text-slate-500">
                   Sinh viên
                 </TableHead>
-                <TableHead className="h-auto w-[190px] px-5 py-4 font-bold uppercase text-slate-500">
+                <TableHead className="h-auto w-[170px] px-5 py-4 font-bold uppercase text-slate-500">
                   Bộ môn
                 </TableHead>
-                <TableHead className="h-auto px-5 py-4 font-bold uppercase text-slate-500">
+                <TableHead className="h-auto min-w-[260px] px-5 py-4 font-bold uppercase text-slate-500">
                   Đề tài đăng ký
                 </TableHead>
-                <TableHead className="h-auto w-[180px] px-5 py-4 font-bold uppercase text-slate-500">
+                <TableHead className="h-auto w-[160px] px-5 py-4 font-bold uppercase text-slate-500">
                   Ngày gửi đơn
                 </TableHead>
-                <TableHead className="h-auto w-[180px] px-5 py-4 font-bold uppercase text-slate-500">
+                <TableHead className="h-auto w-[160px] px-5 py-4 font-bold uppercase text-slate-500">
                   Thời gian xử lý
                 </TableHead>
-                <TableHead className="h-auto w-[230px] px-5 py-4 text-center font-bold uppercase text-slate-500">
+                <TableHead className="h-auto w-[210px] px-5 py-4 text-center font-bold uppercase text-slate-500">
                   Thao tác
                 </TableHead>
               </TableRow>
@@ -475,7 +482,7 @@ export default function SupervisorRequestsPage() {
                 <TableRow>
                   <TableCell
                     colSpan={7}
-                    className="px-5 py-14 text-center text-sm text-red-600"
+                    className="px-5 py-14 text-center text-[13px] text-red-600"
                   >
                     {error}
                   </TableCell>
@@ -483,10 +490,10 @@ export default function SupervisorRequestsPage() {
               ) : pageData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="px-5 py-16 text-center">
-                    <div className="text-sm font-medium text-slate-500">
+                    <div className="text-[13px] font-medium text-slate-500">
                       Không tìm thấy đơn đăng ký nào.
                     </div>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-[13px] text-slate-400">
                       Thử thay đổi học kỳ, trạng thái hoặc từ khóa tìm kiếm.
                     </p>
                   </TableCell>
@@ -497,26 +504,26 @@ export default function SupervisorRequestsPage() {
                     key={request.id}
                     className="transition-colors hover:bg-blue-50/40"
                   >
-                    <TableCell className="px-5 py-4 text-center text-sm text-slate-400">
+                    <TableCell className="px-5 py-4 text-center text-[13px] font-semibold text-slate-400">
                       {startIndex + index}
                     </TableCell>
 
                     <TableCell className="px-5 py-4">
-                      <p className="text-sm font-bold text-slate-900">
+                      <p className="text-[13.5px] font-bold text-slate-900">
                         {request.name}
                       </p>
-                      <p className="mt-0.5 font-mono text-xs text-slate-500">
+                      <p className="mt-0.5 font-mono text-[12px] text-slate-500">
                         {request.mssv}
                       </p>
                     </TableCell>
 
-                    <TableCell className="px-5 py-4 text-sm text-slate-600">
+                    <TableCell className="px-5 py-4 text-[13px] font-medium text-slate-600">
                       {request.major || '—'}
                     </TableCell>
 
                     <TableCell className="max-w-[400px] px-5 py-4">
                       <p
-                        className="line-clamp-2 text-sm leading-6 text-slate-800"
+                        className="line-clamp-2 text-[13px] font-medium leading-6 text-slate-800"
                         title={
                           request.topic?.trim() ||
                           'Sinh viên chưa đăng ký tên đề tài'
@@ -532,17 +539,21 @@ export default function SupervisorRequestsPage() {
                       </p>
                     </TableCell>
 
-                    <TableCell className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">
+                    <TableCell className="whitespace-nowrap px-5 py-4 text-[12.5px] font-normal text-slate-600">
                       {request.submittedDate
                         ? formatDate(request.submittedDate, 'full')
                         : '—'}
                     </TableCell>
 
-                    <TableCell className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">
+                    <TableCell className="whitespace-nowrap px-5 py-4 text-slate-600">
                       {request.processedAt ? (
-                        formatDate(request.processedAt, 'full')
+                        <span className="font-mono text-[11px]">
+                          {formatDate(request.processedAt, 'full')}
+                        </span>
                       ) : (
-                        <span className="text-amber-600">Chưa xử lý</span>
+                        <span className="text-[12.5px] text-amber-600">
+                          Chưa xử lý
+                        </span>
                       )}
                     </TableCell>
 
@@ -554,6 +565,7 @@ export default function SupervisorRequestsPage() {
                               type="button"
                               variant="success"
                               size="sm"
+                              className="text-[12px] font-bold"
                               disabled={!canProcess || isActionPending}
                               title={blockedReason}
                               onClick={() => setApproveTarget(request)}
@@ -564,7 +576,7 @@ export default function SupervisorRequestsPage() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                              className="border-red-200 text-[12px] font-bold text-red-600 hover:bg-red-50 hover:text-red-700"
                               disabled={!canProcess || isActionPending}
                               title={blockedReason}
                               onClick={() => setRejectTarget(request)}
@@ -575,7 +587,7 @@ export default function SupervisorRequestsPage() {
                         ) : (
                           <span
                             title={request.statusDescription}
-                            className={`rounded-full px-3 py-1.5 text-xs font-semibold ${getStatusClass(
+                            className={`rounded-full px-3 py-1.5 text-[11.5px] font-bold ${getStatusClass(
                               request.status,
                             )}`}
                           >
@@ -605,7 +617,7 @@ export default function SupervisorRequestsPage() {
 
         {/* Footer phân trang */}
         <div className="flex flex-col gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-500">
+          <p className="text-[12.5px] text-slate-500">
             Hiển thị{' '}
             <span className="font-semibold text-slate-800">
               {startIndex}–{endIndex}
@@ -629,7 +641,7 @@ export default function SupervisorRequestsPage() {
               <ChevronLeft size={18} />
             </Button>
 
-            <span className="flex h-9 min-w-9 items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white">
+            <span className="flex h-9 min-w-9 items-center justify-center rounded-lg bg-blue-600 px-3 text-[12px] font-semibold text-white">
               {currentPage}
             </span>
 

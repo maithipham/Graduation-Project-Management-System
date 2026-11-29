@@ -13,6 +13,15 @@ export function getFileNameFromUrl(url?: string | null, fallback = 'Tài liệu 
   }
 }
 
+// Tên file trên Cloudinary có dạng "<uuid>_<tên>.<đuôi>" (đôi khi bị lặp đuôi: ".pdf.pdf").
+// Chỉ dùng để hiển thị cho gọn: bỏ tiền tố uuid và đuôi bị lặp.
+const UUID_PREFIX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/i
+
+export function toOutlineDisplayFileName(name: string): string {
+  const cleaned = name.replace(UUID_PREFIX, '').replace(/(\.[a-z0-9]+)\1+$/i, '$1')
+  return cleaned || name
+}
+
 /** Tên nhãn hiển thị cho trạng thái đề cương */
 export function getOutlineStatusLabel(status?: OutlineStatus | null): string {
   switch (status) {
@@ -25,7 +34,7 @@ export function getOutlineStatusLabel(status?: OutlineStatus | null): string {
     case 'REJECTED':
       return 'Không đạt'
     default:
-      return 'Chưa nộp'
+      return 'Chưa nộp đề cương'
   }
 }
 
