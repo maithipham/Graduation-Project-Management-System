@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext, type BrowserContext } from '@playwright/test';
 import { defineItc, defineItcSec } from '../../../support/integration-test-case';
 import { apiCall, getApiBaseUrl, loginByEmail } from '../../../support/api';
-import { dbSelect } from '../../../support/db';
+import { dbDeleteCreatedDeadline, dbSelect } from '../../../support/db';
 
 // ============================================================================
 // ĐẶC TẢ TEST CASE (ITC015..ITC030 & TC-SEC-005..TC-SEC-009)
@@ -501,6 +501,48 @@ interface TestEnvState {
 }
 
 let envState: TestEnvState;
+
+// Bản chụp mốc trước khi chạy để afterAll trả DB về như cũ (BE không có API xóa mốc)
+let dkGvhdOriginalDeadlineId: string | null = null;
+let tbmChotSnapshot: {
+  templateId: string;
+  deadlineId: string | null;
+  start: string | null;
+  end: string | null;
+  status: string | null;
+} | null = null;
+
+// Khôi phục mốc TBM_CHOT_DS_GVHD_DU_KIEN: có thời gian gốc thì đặt lại, vốn chưa thiết lập thì xóa mốc test đã tạo
+async function restoreTbmChotDeadline(request: APIRequestContext) {
+  const snap = tbmChotSnapshot;
+  if (!snap) return;
+  if (snap.start && snap.end) {
+    await apiCall(request, envState.hodToken, 'PUT', '/api/v1/deadlines/batch-update', {
+      data: {
+        semesterId: envState.semesterPublicId,
+        deadlines: [
+          {
+            deadlineId: snap.deadlineId,
+            templateId: snap.templateId,
+            startDate: snap.start,
+            endDate: snap.end,
+            status: snap.status ?? undefined,
+          },
+        ],
+      },
+    });
+    return;
+  }
+  if (snap.deadlineId) return;
+  const dlRes = await apiCall(request, envState.hodToken, 'GET', '/api/v1/deadlines', {
+    params: { semesterId: envState.semesterPublicId },
+  });
+  const found = (dlRes.body?.data?.giaoNhanDeadlines ?? []).find((d: any) => d.code === 'TBM_CHOT_DS_GVHD_DU_KIEN');
+  if (found?.deadlineId) {
+    await dbDeleteCreatedDeadline(found.deadlineId);
+  }
+}
+
 let activeStudentHandles: CreatedStudentHandle[] = [];
 let rotateCounter = 1;
 
@@ -542,6 +584,11 @@ async function configureDangKyGvhdDeadline(
 
   if (mode === 'RESTORE') {
     if (!envState.originalDeadlineStart || !envState.originalDeadlineEnd) {
+      // Mốc vốn chưa thiết lập mà test đã tạo mới: xóa đi để trả DB về như cũ
+      if (!dkGvhdOriginalDeadlineId && envState.dkGvhdDeadlineId) {
+        await dbDeleteCreatedDeadline(envState.dkGvhdDeadlineId);
+        envState.dkGvhdDeadlineId = null;
+      }
       return;
     }
     startDateStr = envState.originalDeadlineStart;
@@ -967,6 +1014,17 @@ test.describe('Report 5.2 - Supervisor Approve/Reject Advisor Registration Reque
       throw new Error('Không tìm thấy mốc mẫu DANG_KY_GVHD');
     }
 
+    dkGvhdOriginalDeadlineId = dkGvhd.deadlineId ?? null;
+    tbmChotSnapshot = tbmChot?.templateId
+      ? {
+          templateId: tbmChot.templateId,
+          deadlineId: tbmChot.deadlineId ?? null,
+          start: tbmChot.startDate ?? null,
+          end: tbmChot.endDate ?? null,
+          status: tbmChot.status ?? null,
+        }
+      : null;
+
     if (tbmChot?.templateId) {
       const now = new Date();
       const sStart = new Date(`${semRows[0].start_date}T00:00:00`);
@@ -1070,6 +1128,8 @@ test.describe('Report 5.2 - Supervisor Approve/Reject Advisor Registration Reque
         { data: { isLocked: true } },
       );
     }
+    // Mốc TBM_CHOT phải mở trong lúc dọn dữ liệu nên khôi phục sau cùng
+    await restoreTbmChotDeadline(request);
   });
 
   // ==========================================================================

@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { defineItc, defineItcSec } from '../../../support/integration-test-case';
 import { apiCall, getApiBaseUrl, loginByEmail } from '../../../support/api';
-import { dbSelect } from '../../../support/db';
+import { dbDeleteCreatedDeadline, dbSelect } from '../../../support/db';
 
 // ============================================================================
 // ĐẶC TẢ TEST CASE (ITC017..ITC034 & TC-SEC-016..TC-SEC-019)
@@ -497,6 +497,8 @@ type TeacherProfile = typeof TEST_MAIN_SUPERVISOR;
 interface DeadlineSnapshot {
   templateId: string;
   deadlineId: string | null;
+  // deadlineId lúc chụp snapshot; null = học kỳ chưa thiết lập mốc này
+  originalDeadlineId: string | null;
   originalStart: string | null;
   originalEnd: string | null;
   originalStatus: string | null;
@@ -588,7 +590,14 @@ async function updateDeadline(
   let status: string | undefined;
 
   if (mode === 'RESTORE') {
-    if (!snap.originalStart || !snap.originalEnd) return;
+    if (!snap.originalStart || !snap.originalEnd) {
+      // Mốc vốn chưa thiết lập mà test đã tạo mới: BE không có API xóa nên xóa trực tiếp, trả DB về như cũ
+      if (!snap.originalDeadlineId && snap.deadlineId) {
+        await dbDeleteCreatedDeadline(snap.deadlineId);
+        snap.deadlineId = null;
+      }
+      return;
+    }
     startDateStr = snap.originalStart;
     endDateStr = snap.originalEnd;
     status = snap.originalStatus ?? undefined;
@@ -1162,6 +1171,7 @@ test.describe('Report 5.2 - Student Register/Confirm and Change Thesis Title (Da
       return {
         templateId: item.templateId,
         deadlineId: item.deadlineId ?? null,
+        originalDeadlineId: item.deadlineId ?? null,
         originalStart: item.startDate ?? null,
         originalEnd: item.endDate ?? null,
         originalStatus: item.status ?? null,

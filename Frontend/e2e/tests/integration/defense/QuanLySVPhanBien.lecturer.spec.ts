@@ -81,7 +81,7 @@ const ITC318 = defineItc({
   description: 'Kiểm tra khóa chấm và quyết định phản biện khi chưa thiết lập mốc "Hạn nộp phiếu chấm phản biện"',
   procedure: '1. Đăng nhập vai trò Giảng viên phản biện, mở màn hình "Phản biện".\n2. Bấm vào một sinh viên chưa chấm.',
   expected:
-    '1. Hiển thị thông báo "Phiếu phản biện đang khóa: Chỉ chấm từ ... đến trước <ngày đóng chấm>".\n' +
+    '1. Hiển thị thông báo "Phiếu phản biện đang khóa: Chỉ chấm từ ... đến <ngày đóng chấm>".\n' +
     '2. Ô nhận xét, câu hỏi, điểm tiêu chí và nút "Đủ điều kiện bảo vệ", "Không đủ điều kiện bảo vệ" đều bị khóa.\n' +
     '3. Không gọi PUT /examiner-assignment/{mã}/evaluation hay PATCH /examiner-assignment/{mã}/decision; dữ liệu: quyết định phản biện của sinh viên vẫn là "Chờ quyết định".',
   precondition: PRE_CLOSED,
@@ -314,7 +314,7 @@ test.describe('Quản lý sinh viên phản biện (Giảng viên phản biện)
 
       const banner = page.getByText('Phiếu phản biện đang khóa:').locator('..');
       await expect(banner).toContainText('Chỉ chấm từ');
-      if (a.gradingCloseAt) await expect(banner).toContainText(`đến trước ${formatDate(a.gradingCloseAt)}`);
+      if (a.gradingCloseAt) await expect(banner).toContainText(`đến ${formatDate(a.gradingCloseAt)}`);
       await expect(page.getByPlaceholder('Ưu điểm, nhược điểm, mức độ hoàn thiện của đồ án...')).toBeDisabled();
       await expect(page.getByPlaceholder('Câu hỏi phản biện thứ nhất dành cho sinh viên...')).toBeDisabled();
       await expect(page.getByPlaceholder('Câu hỏi phản biện thứ hai dành cho sinh viên...')).toBeDisabled();
