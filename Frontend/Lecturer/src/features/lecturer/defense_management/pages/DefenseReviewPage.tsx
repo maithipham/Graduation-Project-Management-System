@@ -150,7 +150,7 @@ export const DefenseReviewPage: React.FC = () => {
     (a) => a.gradingStartAt && a.gradingCloseAt,
   )
   const gradingWindowText = sampleWithWindow
-    ? `Chấm/quyết định từ ${formatDate(sampleWithWindow.gradingStartAt, 'short')} đến trước ${formatDate(sampleWithWindow.gradingCloseAt, 'short')}`
+    ? `Chấm/quyết định từ ${formatDate(sampleWithWindow.gradingStartAt, 'short')} đến ${formatDate(sampleWithWindow.gradingCloseAt, 'short')}`
     : 'Theo dõi mốc thời gian phản biện của học kỳ'
 
   // Auto select first student if none selected or current not in list

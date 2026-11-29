@@ -516,7 +516,7 @@ export const ExaminerGradingPage: React.FC = () => {
             <p>
               {!evaluation.editable
                 ? 'Sinh viên đã được xếp ca bảo vệ hoặc hoàn tất quá trình bảo vệ — không thể chỉnh sửa phản biện.'
-                : `Chỉ được chấm từ ${evaluation.gradingStartAt ? formatDate(evaluation.gradingStartAt, 'short') : 'mốc mở'} đến trước ${evaluation.gradingCloseAt ? formatDate(evaluation.gradingCloseAt, 'short') : 'mốc đóng'}.`}
+                : `Chỉ được chấm từ ${evaluation.gradingStartAt ? formatDate(evaluation.gradingStartAt, 'short') : 'mốc mở'} đến ${evaluation.gradingCloseAt ? formatDate(evaluation.gradingCloseAt, 'short') : 'mốc đóng'}.`}
             </p>
           </div>
         </div>

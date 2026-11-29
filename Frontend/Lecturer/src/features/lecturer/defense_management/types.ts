@@ -145,7 +145,7 @@ export interface MyExaminerAssignment {
   scheduleEndAt: string | null
   scheduleOpen: boolean
   gradingStartAt: string | null // khung chấm/quyết định
-  gradingCloseAt: string | null // 00:00 của (ngày bảo vệ − 2 ngày), không bao gồm
+  gradingCloseAt: string | null // endDate của mốc phản biện, có bao gồm
   gradingOpen: boolean
   editable: boolean // false khi SV đã xếp ca / hoàn tất / bị đình chỉ
 }
