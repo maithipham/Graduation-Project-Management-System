@@ -13,9 +13,7 @@ import {
 import { useAutoCreateDefenseSessions } from '../hooks/useDefenseSchedule'
 import {
   buildSessionDrafts,
-  commonWindow,
   councilWindowError,
-  deadlineWindowError,
   distributeEvenly,
   validateSessionDrafts,
 } from '../utils/defenseSessions'
@@ -31,9 +29,6 @@ interface AutoSessionDialogProps {
   existingSessions: DefenseSessionRequest[]
   councilStartTime: string | null
   councilEndTime: string | null
-  /** Mốc tổ chức bảo vệ của học kỳ */
-  deadlineStartTime: string | null
-  deadlineEndTime: string | null
   defaultDate: string
   onClose: () => void
 }
@@ -45,16 +40,13 @@ export const AutoSessionDialog: React.FC<AutoSessionDialogProps> = ({
   existingSessions,
   councilStartTime,
   councilEndTime,
-  deadlineStartTime,
-  deadlineEndTime,
   defaultDate,
   onClose,
 }) => {
   const mutation = useAutoCreateDefenseSessions(councilPublicId)
-  // Gợi ý thêm `count` ca, tránh giờ và tên của ca đã có và các ca đang soạn
-  const suggestWindow = commonWindow(councilStartTime, councilEndTime, deadlineStartTime, deadlineEndTime)
+  // Gợi ý thêm `count` ca trong khung Hội đồng, tránh giờ và tên của ca đã có và các ca đang soạn
   const suggest = (count: number, kept: DefenseSessionRequest[] = []) =>
-    buildSessionDrafts(count, suggestWindow.start, suggestWindow.end, defaultDate, [...existingSessions, ...kept])
+    buildSessionDrafts(count, councilStartTime, councilEndTime, defaultDate, [...existingSessions, ...kept])
 
   const [countText, setCountText] = useState('2')
   // Giữ mọi ca đã soạn: giảm số ca chỉ ẩn bớt, tăng lại thì phần đã chỉnh còn nguyên
@@ -66,11 +58,9 @@ export const AutoSessionDialog: React.FC<AutoSessionDialogProps> = ({
   const count = Number(countText)
   const isCountValid = Number.isInteger(count) && count >= 1 && count <= MAX_SESSIONS
   const groups = distributeEvenly(students, drafts.length)
+  // Tạo ca chỉ cần nằm trong khung lịch của Hội đồng (BE cũng chỉ kiểm tra khung này)
   const errors = validateSessionDrafts(drafts, existingSessions).map(
-    (error, index) =>
-      error ||
-      deadlineWindowError(drafts[index], deadlineStartTime, deadlineEndTime) ||
-      councilWindowError(drafts[index], councilStartTime, councilEndTime),
+    (error, index) => error || councilWindowError(drafts[index], councilStartTime, councilEndTime),
   )
   const overwrittenCount = students.filter((s) => s.defenseStartTime).length
   const oldTimeLabel = (iso: string) => {

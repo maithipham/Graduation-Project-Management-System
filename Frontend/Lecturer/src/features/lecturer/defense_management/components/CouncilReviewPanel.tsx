@@ -19,18 +19,12 @@ import { Skeleton } from '@/shared/components/ui'
 import { formatDate } from '@/shared/utils'
 import { RubricGradingPanel } from './RubricGradingPanel'
 import { MeetingLocation } from './MeetingLocation'
-import { ScheduleCalendarView } from './ScheduleCalendarView'
-import { ScheduleReviewDialog } from './ScheduleReviewDialog'
 import { CommonReviewScheduleDialog } from './CommonReviewScheduleDialog'
 import { ReviewScheduleGroups } from './ReviewScheduleGroups'
 import { UnsavedChangesDialog } from './UnsavedChangesDialog'
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard'
 import { useMyCouncilExaminerAssignments } from '../hooks/useExaminerReview'
-import type {
-  EvaluationSheetStatus,
-  ExaminerDecision,
-  MyExaminerAssignment,
-} from '../types'
+import type { EvaluationSheetStatus, ExaminerDecision } from '../types'
 
 function renderDecisionBadge(decision: ExaminerDecision | null) {
   if (decision === 'APPROVED') {
@@ -124,11 +118,7 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
   // Currently selected assignment for grading in split view
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(initialAssignmentId)
 
-  // Dialog xếp lịch
-  const [selectedForSchedule, setSelectedForSchedule] = useState<MyExaminerAssignment | null>(null)
-  const [isScheduleOpen, setIsScheduleOpen] = useState(false)
-
-  // Dialog xếp lịch chung
+  // Dialog xếp lịch chung (không còn xếp lịch riêng từng sinh viên)
   const [isCommonScheduleOpen, setIsCommonScheduleOpen] = useState(false)
 
   // Statistics
@@ -201,11 +191,6 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
     if (id === activeAssignment?.examinerAssignmentPublicId && !afterSelect) return
     if (id === activeAssignment?.examinerAssignmentPublicId) run()
     else guard.confirmLeave(run)
-  }
-
-  const handleOpenSchedule = (item: MyExaminerAssignment) => {
-    setSelectedForSchedule(item)
-    setIsScheduleOpen(true)
   }
 
   return (
@@ -465,23 +450,8 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
                             {st.topicName || 'Chưa có tên đề tài'}
                           </div>
 
-                          {/* Action button to schedule right from card */}
-                          <div className="mt-2.5 pt-2 border-t border-slate-100/80 flex items-center justify-between text-[11px]">
-                            <span className="text-slate-400">
-                              PB {st.examinerOrder}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleOpenSchedule(st)
-                              }}
-                              disabled={!st.scheduleOpen || !st.editable}
-                              className="text-[#1565C0] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer disabled:text-slate-400 disabled:no-underline"
-                            >
-                              <Clock className="w-3 h-3" />
-                              <span>{st.reviewDate ? 'Đổi lịch của tôi' : 'Xếp lịch của tôi'}</span>
-                            </button>
+                          <div className="mt-2.5 pt-2 border-t border-slate-100/80 text-[11px] text-slate-400">
+                            PB {st.examinerOrder}
                           </div>
                         </div>
                       )
@@ -720,22 +690,6 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
                               <div className="inline-flex items-center gap-1.5 justify-end">
                                 <button
                                   type="button"
-                                  onClick={() => handleOpenSchedule(item)}
-                                  disabled={!item.scheduleOpen || !item.editable}
-                                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition shadow-2xs cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
-                                  title={
-                                    !item.scheduleOpen
-                                      ? 'Ngoài khung thời gian xếp lịch'
-                                      : !item.editable
-                                        ? 'Đã khóa lịch'
-                                        : 'Thiết lập hoặc đổi lịch phản biện của bạn'
-                                  }
-                                >
-                                  Lịch PB
-                                </button>
-
-                                <button
-                                  type="button"
                                   onClick={() =>
                                     selectStudent(item.examinerAssignmentPublicId, () =>
                                       setGradingLayoutMode('split'),
@@ -760,17 +714,12 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
         </div>
       )}
 
-      {/* 5. TAB 2: CA HẸN PHẢN BIỆN (Calendar Timetable matching Image 3) */}
+      {/* 5. TAB 2: CA HẸN PHẢN BIỆN: chỉ còn lịch chung (đã bỏ lịch tuần / hẹn riêng từng sinh viên) */}
       {!isPending && !loadFailed && activeMainTab === 'schedule' && (
         <div className="space-y-4">
           <ReviewScheduleGroups
             assignments={assignments || []}
-            onOpenSchedule={handleOpenSchedule}
             onOpenCommonSchedule={() => setIsCommonScheduleOpen(true)}
-          />
-          <ScheduleCalendarView
-            assignments={assignments || []}
-            onOpenSchedule={handleOpenSchedule}
           />
         </div>
       )}
@@ -788,15 +737,6 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
       )}
 
       <UnsavedChangesDialog open={guard.isAsking} onStay={guard.stay} onDiscard={guard.discard} />
-
-      {/* Dialog xếp lịch */}
-      {selectedForSchedule && (
-        <ScheduleReviewDialog
-          open={isScheduleOpen}
-          onOpenChange={setIsScheduleOpen}
-          assignment={selectedForSchedule}
-        />
-      )}
     </div>
   )
 }

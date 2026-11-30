@@ -35,20 +35,20 @@ export function suggestedStart(events: ScheduleEventItem[], id: string): string 
   return previousOf(events, id)?.rawEnd ?? '';
 }
 
-/** Mốc đã lưu nhưng không còn khớp mốc trước (mốc trước bị xóa trống giờ kết thúc hoặc kết thúc muộn hơn) */
-export function needsReview(events: ScheduleEventItem[], id: string): boolean {
-  const item = events.find((e) => e.id === id);
-  if (!item?.rawStart) return false;
-  const previous = previousOf(events, id);
-  if (previous?.rawStart && !previous.rawEnd) return true;
-  const anchor = previousEndOf(events, id);
-  return Boolean(anchor) && toMinute(item.rawStart) < toMinute(anchor!.rawEnd);
+/**
+ * Được lưu mốc chưa có giờ kết thúc (mốc mở từ giờ bắt đầu, chưa có hạn cuối) khi mốc chưa từng có giờ kết thúc.
+ * Mốc đầu chuỗi phải nhập đủ; giờ kết thúc đã lưu không được xóa (BE chặn giống vậy).
+ */
+export function canLeaveEndBlank(events: ScheduleEventItem[], id: string): boolean {
+  const chain = sortChain(events);
+  const index = chain.findIndex((e) => e.id === id);
+  return index > 0 && !chain[index].rawEnd;
 }
 
 export interface ScheduleChange {
   item: ScheduleEventItem;
   rawStart: string;
-  /** '' = còn chờ người dùng nhập giờ kết thúc mới */
+  /** '' = chưa có hạn cuối, hoặc (khi plan chưa complete) còn chờ người dùng nhập giờ kết thúc mới */
   rawEnd: string;
 }
 
@@ -83,12 +83,11 @@ export function planSave(
   rawEnd: string,
   newEnds: Record<string, string> = {},
 ): SavePlanResult {
-  if (!rawStart || !rawEnd) return { error: { kind: 'missing' } };
-  if (toMinute(rawStart) >= toMinute(rawEnd)) return { error: { kind: 'order' } };
-
   const chain = sortChain(events);
   const index = chain.findIndex((e) => e.id === id);
   const item = chain[index];
+  if (!rawStart || (!rawEnd && !canLeaveEndBlank(events, id))) return { error: { kind: 'missing' } };
+  if (rawEnd && toMinute(rawStart) >= toMinute(rawEnd)) return { error: { kind: 'order' } };
   const previous = previousEndOf(events, id);
   if (previous && toMinute(rawStart) < toMinute(previous.rawEnd)) {
     return { error: { kind: 'previous', previous } };
@@ -103,7 +102,8 @@ export function planSave(
   // false khi đã đi qua mốc chưa có giờ: chỉ mốc LIỀN SAU mới tự đi theo giờ kết thúc cũ
   let isAdjacent = true;
 
-  for (let i = index + 1; i < chain.length; i++) {
+  // Mốc đang lưu chưa có giờ kết thúc thì không kéo theo mốc nào
+  for (let i = index + 1; rawEnd && i < chain.length; i++) {
     const next = chain[i];
     if (!next.rawStart) {
       isAdjacent = false;
@@ -123,7 +123,13 @@ export function planSave(
     }
 
     const movedStart = currentNewEnd;
-    if (next.rawEnd && toMinute(next.rawEnd) > newEnd) {
+    if (!next.rawEnd) {
+      // Chưa từng đặt giờ kết thúc: chỉ dời giờ bắt đầu, vẫn để trống; các mốc sau vẫn xét với giờ hiện tại
+      changes.push({ item: next, rawStart: movedStart, rawEnd: '' });
+      isAdjacent = false;
+      continue;
+    }
+    if (toMinute(next.rawEnd) > newEnd) {
       // Giờ kết thúc giữ nguyên nên các mốc sau không bị ảnh hưởng
       changes.push({ item: next, rawStart: movedStart, rawEnd: next.rawEnd });
       break;

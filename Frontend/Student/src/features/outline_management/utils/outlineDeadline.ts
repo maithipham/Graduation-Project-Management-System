@@ -95,7 +95,9 @@ export function getOutlineDeadlineBoxDisplay(
       ? `${startText} – ${endText}`
       : endText
         ? `Đến ${endText}`
-        : 'Chưa thiết lập'
+        : startText
+          ? `Từ ${startText} (chưa có hạn cuối)`
+          : 'Chưa thiết lập'
 
   if (!overview || overview.deadlineStatus === 'NOT_CONFIGURED') {
     return {

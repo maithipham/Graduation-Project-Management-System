@@ -12,7 +12,7 @@ import {
   Input,
 } from '@/shared/components/ui'
 import { useUpdateDefenseSession } from '../hooks/useDefenseSchedule'
-import { validateSessionDrafts } from '../utils/defenseSessions'
+import { councilWindowError, validateSessionDrafts } from '../utils/defenseSessions'
 import type { DefenseSessionRequest } from '../types'
 
 interface EditSessionDialogProps {
@@ -21,6 +21,9 @@ interface EditSessionDialogProps {
   initial: DefenseSessionRequest
   /** Các ca khác của Hội đồng, để báo trùng tên / chồng giờ ngay trên form */
   otherSessions: DefenseSessionRequest[]
+  /** Khung lịch bảo vệ của Hội đồng: ca phải nằm trọn trong khung này */
+  councilStartTime: string | null
+  councilEndTime: string | null
   studentCount: number
   onClose: () => void
 }
@@ -31,6 +34,8 @@ export const EditSessionDialog: React.FC<EditSessionDialogProps> = ({
   sessionPublicId,
   initial,
   otherSessions,
+  councilStartTime,
+  councilEndTime,
   studentCount,
   onClose,
 }) => {
@@ -40,11 +45,14 @@ export const EditSessionDialog: React.FC<EditSessionDialogProps> = ({
   const [draft, setDraft] = useState(initial)
   const [serverError, setServerError] = useState<string | null>(null)
 
-  const error = validateSessionDrafts([draft], otherSessions)[0]
   const isTimeChanged =
     draft.sessionDate !== original.sessionDate ||
     draft.startTime !== original.startTime ||
     draft.endTime !== original.endTime
+  // Chỉ đổi tên thì BE không kiểm tra lại khung giờ, nên form cũng chỉ check khung khi đổi ngày giờ
+  const error =
+    validateSessionDrafts([draft], otherSessions)[0] ||
+    (isTimeChanged ? councilWindowError(draft, councilStartTime, councilEndTime) : '')
   const isChanged = isTimeChanged || draft.name.trim() !== original.name
 
   const change = (field: keyof DefenseSessionRequest, value: string) => {

@@ -34,6 +34,7 @@ const student = (id: string, studentName: string, extra: Partial<DefenseSlot> = 
     defenseEndTime: null,
     room: null,
     sessionPublicId: null,
+    defenseStatus: extra.defenseStartTime ? 'SCHEDULED' : 'READY_FOR_DEFENSE',
     canSchedule: true,
     canUnschedule: false,
     canAutoAssign: extra.canSchedule !== false && !extra.defenseStartTime,
@@ -279,7 +280,7 @@ describe('DefenseScheduleBoard', () => {
     ).toEqual(['b', 'old'])
   })
 
-  it('W3: ca ngoài mốc tổ chức bảo vệ bị báo ngay trên form', async () => {
+  it('W3: tạo ca chỉ check khung Hội đồng, ca ngoài mốc tổ chức bảo vệ không bị chặn', async () => {
     api.getCouncilDefenseSchedule.mockResolvedValue({
       ...schedule([student('b', 'Trần Thị Bình')]),
       sessions: [],
@@ -291,8 +292,10 @@ describe('DefenseScheduleBoard', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Tạo ca bảo vệ' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Ngoài mốc tổ chức bảo vệ')
-    expect(screen.getByRole('button', { name: 'Xác nhận tạo 2 ca' })).toBeDisabled()
+    // Ca 2 (13:00 – 17:00 ngày 10/12) nằm sau mốc nhưng vẫn trong khung Hội đồng
+    expect(screen.getByLabelText('Giờ bắt đầu ca 2')).toHaveValue('13:00')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Xác nhận tạo 2 ca' })).toBeEnabled()
   })
 
   it('W5: ca vừa bị người khác sửa thì hiện thông báo của BE và tải lại lịch', async () => {
@@ -351,7 +354,7 @@ describe('DefenseScheduleBoard', () => {
     expect(screen.getByLabelText('Giờ bắt đầu ca 3')).toHaveValue('07:00')
   })
 
-  it('R1, R2: gợi ý bắt đầu từ mốc bảo vệ khi mốc mở sau khung Hội đồng, mô tả đúng việc ghi đè', async () => {
+  it('R1, R2: gợi ý chỉ theo khung Hội đồng (bỏ qua mốc bảo vệ), mô tả đúng việc ghi đè', async () => {
     api.getCouncilDefenseSchedule.mockResolvedValue({
       ...schedule([student('b', 'Trần Thị Bình')]),
       sessions: [],
@@ -364,8 +367,9 @@ describe('DefenseScheduleBoard', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Tạo ca bảo vệ' }))
 
-    expect(screen.getByLabelText('Ngày ca 1')).toHaveValue('2026-12-12')
-    expect(screen.getByLabelText('Giờ bắt đầu ca 1')).toHaveValue('07:00')
+    // Hội đồng bắt đầu 08:00 10/12: ca 1 co lại từ 08:00, không đợi tới mốc 12/12
+    expect(screen.getByLabelText('Ngày ca 1')).toHaveValue('2026-12-10')
+    expect(screen.getByLabelText('Giờ bắt đầu ca 1')).toHaveValue('08:00')
     expect(screen.getByLabelText('Giờ bắt đầu ca 2')).toHaveValue('13:00')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Xác nhận tạo 2 ca' })).toBeEnabled()
@@ -382,7 +386,7 @@ describe('DefenseScheduleBoard', () => {
     expect(save).toBeDisabled()
     expect(screen.queryByText(/sẽ đổi theo/)).not.toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Giờ bắt đầu'), { target: { value: '07:30' } })
+    fireEvent.change(screen.getByLabelText('Giờ bắt đầu'), { target: { value: '08:30' } })
     expect(screen.getByText(/Giờ bảo vệ của 1 sinh viên trong ca sẽ đổi theo/)).toBeInTheDocument()
     await user.click(save)
 
@@ -391,11 +395,26 @@ describe('DefenseScheduleBoard', () => {
       'c1',
       's1',
       {
-        session: { name: 'Ca A', sessionDate: '2026-12-10', startTime: '07:30', endTime: '10:00' },
+        session: { name: 'Ca A', sessionDate: '2026-12-10', startTime: '08:30', endTime: '10:00' },
         original: { name: 'Ca A', sessionDate: '2026-12-10', startTime: '08:00', endTime: '10:00' },
       },
     ])
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('sửa giờ ca ra ngoài khung lịch Hội đồng thì chặn ngay trên form', async () => {
+    const user = userEvent.setup()
+    renderBoard()
+    await user.click(await screen.findByRole('button', { name: 'Sửa giờ Ca A' }))
+
+    fireEvent.change(screen.getByLabelText('Giờ bắt đầu'), { target: { value: '07:30' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Ngoài khung giờ của Hội đồng (08:00 10/12/2026 – 17:00 10/12/2026)')
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled()
+
+    fireEvent.change(screen.getByLabelText('Giờ bắt đầu'), { target: { value: '08:00' } })
+    fireEvent.change(screen.getByLabelText('Ngày diễn ra'), { target: { value: '2026-12-11' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Ngoài khung giờ của Hội đồng')
+    expect(api.updateDefenseSession).not.toHaveBeenCalled()
   })
 
   it('sửa giờ ca chồng ca khác thì chặn; lỗi của BE hiện ngay trong hộp', async () => {
@@ -430,12 +449,29 @@ describe('DefenseScheduleBoard', () => {
     expect(select).toHaveAttribute('title', expect.stringContaining('Không đổi được ca'))
   })
 
+  it('danh sách sinh viên chỉ hiện sinh viên đủ điều kiện bảo vệ', async () => {
+    api.getCouncilDefenseSchedule.mockResolvedValue(
+      schedule([
+        student('b', 'Trần Thị Bình'),
+        student('x', 'Lê Bảo Châu', { canSchedule: false, defenseStatus: 'ASSIGNED_TO_COUNCIL' }),
+        student('y', 'Phạm Minh Đức', { canSchedule: false, defenseStatus: 'FAILED_REVIEW' }),
+        student('a', 'Nguyễn Văn An', inFirstSession(1)),
+      ]),
+    )
+    renderBoard()
+
+    expect(await screen.findByText('Trần Thị Bình')).toBeInTheDocument()
+    expect(screen.queryByText('Lê Bảo Châu')).not.toBeInTheDocument()
+    expect(screen.queryByText('Phạm Minh Đức')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tất cả (2)' })).toBeInTheDocument()
+  })
+
   it('chia tự động chỉ gồm sinh viên chưa có ca và gửi đúng danh sách đã xem trước', async () => {
     api.getCouncilDefenseSchedule.mockResolvedValue({
       ...schedule([
         student('b', 'Trần Thị Bình'),
         student('c', 'Trần Hoàng Lâm'),
-        student('x', 'Lê Bảo Châu', { canSchedule: false }),
+        student('x', 'Lê Bảo Châu', { canSchedule: false, defenseStatus: 'ASSIGNED_TO_COUNCIL' }),
         student('a', 'Nguyễn Văn An', inFirstSession(1)),
       ]),
       sessions: [],

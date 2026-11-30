@@ -63,12 +63,12 @@ describe('examinerReview API endpoints & keys', () => {
     ])
   })
 
-  it('examinerReviewService có đủ 9 hàm API', () => {
+  it('examinerReviewService có đủ 8 hàm API (không còn xếp lịch riêng)', () => {
     expect(typeof examinerReviewService.getMyCouncils).toBe('function')
     expect(typeof examinerReviewService.getCouncilBoard).toBe('function')
     expect(typeof examinerReviewService.assignExaminers).toBe('function')
     expect(typeof examinerReviewService.getMyAssignments).toBe('function')
-    expect(typeof examinerReviewService.scheduleReview).toBe('function')
+    expect('scheduleReview' in examinerReviewService).toBe(false)
     expect(typeof examinerReviewService.getEvaluation).toBe('function')
     expect(typeof examinerReviewService.saveEvaluation).toBe('function')
     expect(typeof examinerReviewService.scheduleReviewBatch).toBe('function')

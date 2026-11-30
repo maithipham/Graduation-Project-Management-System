@@ -9,7 +9,6 @@ import type {
   MyCouncil,
   MyExaminerAssignment,
   ScheduleExaminerReviewBatchRequest,
-  ScheduleExaminerReviewRequest,
 } from '../types'
 
 export const examinerReviewService = {
@@ -98,20 +97,6 @@ export const examinerReviewService = {
     return res.data.data
   },
 
-  // 5. PUT /examiner-assignment/{examinerAssignmentPublicId}/schedule
-  scheduleReview: async (
-    examinerAssignmentPublicId: string,
-    data: ScheduleExaminerReviewRequest,
-  ): Promise<void> => {
-    const res = await apiClient.put<ApiResponse<void>>(
-      API_ENDPOINTS.examinerReview.schedule(examinerAssignmentPublicId),
-      data,
-      {
-        skipErrorToast: true,
-      },
-    )
-    return res.data.data
-  },
 
   // 6. GET /examiner-assignment/{examinerAssignmentPublicId}/evaluation
   getEvaluation: async (

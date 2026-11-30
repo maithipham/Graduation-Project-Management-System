@@ -307,15 +307,16 @@ export default function OutlineReviewPage() {
 
           {deadlineLoading ? (
             <Skeleton className="h-4 w-32 bg-amber-200/70" />
-          ) : !deadlineInfo.endDate ||
-            deadlineInfo.status === "NOT_CONFIGURED" ? (
+          ) : deadlineInfo.status === "NOT_CONFIGURED" ? (
             <span>Hạn review: Chưa có</span>
           ) : (
             <>
               <span>
                 Hạn review:{" "}
                 <span className="font-bold">
-                  {formatDate(deadlineInfo.endDate, "short")}
+                  {deadlineInfo.endDate
+                    ? formatDate(deadlineInfo.endDate, "short")
+                    : "Chưa có hạn cuối"}
                 </span>
               </span>
               <span

@@ -4,7 +4,6 @@ import { ConfirmSaveModal } from '@/features/department/schedule_management/comp
 import { ScheduleTable } from '@/features/department/schedule_management/components/ScheduleTable';
 import { useScheduleManagement } from '@/features/department/schedule_management/hooks/useScheduleManagement';
 import {
-  needsReview,
   planSave,
   suggestedStart,
 } from '@/features/department/schedule_management/utils/scheduleChain';
@@ -62,7 +61,28 @@ describe('planSave', () => {
     expect(planSave(events, 'B', at(5, '07:59'), at(9))).toMatchObject({ error: { kind: 'previous' } });
     expect(changesOf(planSave(events, 'B', at(5), at(9)))).toEqual([['B', at(5), at(9)]]);
     expect(planSave(events, 'B', at(6), at(6))).toMatchObject({ error: { kind: 'order' } });
-    expect(planSave(events, 'B', at(6), '')).toMatchObject({ error: { kind: 'missing' } });
+    expect(planSave(events, 'B', '', at(9))).toMatchObject({ error: { kind: 'missing' } });
+  });
+
+  it('mốc sau chưa từng có giờ kết thúc thì lưu được khi để trống', () => {
+    expect(changesOf(planSave(chain(['', '']), 'B', at(5), ''))).toEqual([['B', at(5), '']]);
+  });
+
+  it('không được để trống ở mốc đầu chuỗi hoặc mốc đã lưu giờ kết thúc', () => {
+    const first = [event('A', 'assignment', 1)];
+    expect(planSave(first, 'A', at(1), '')).toMatchObject({ error: { kind: 'missing' } });
+    expect(planSave(chain([at(5), at(10)]), 'B', at(5), '')).toMatchObject({ error: { kind: 'missing' } });
+  });
+
+  it('mốc bị dời chưa từng có giờ kết thúc thì chỉ dời giờ bắt đầu, không bắt nhập', () => {
+    const result = planSave(chain([at(5), ''], [at(6), at(20)]), 'A', at(1), at(7));
+
+    expect(changesOf(result)).toEqual([
+      ['A', at(1), at(7)],
+      ['B', at(7), ''],
+      ['C', at(7), at(20)],
+    ]);
+    expect(result).toMatchObject({ plan: { complete: true, requiredEnds: [] } });
   });
 
   it('mốc sau chưa sửa tay thì đi theo giờ kết thúc mới, kể cả khi lùi sớm hơn', () => {
@@ -117,11 +137,6 @@ describe('planSave', () => {
   it('không đổi giờ kết thúc thì không kéo theo mốc sau', () => {
     expect(changesOf(planSave(chain([at(5), at(10)]), 'A', at(2), at(5)))).toHaveLength(1);
   });
-
-  it('mốc có mốc trước bị xóa trống giờ kết thúc được đánh dấu cần kiểm tra', () => {
-    expect(needsReview(chain([at(11), ''], [at(10), at(12)]), 'C')).toBe(true);
-    expect(needsReview(chain([at(5), at(10)], [at(10), at(12)]), 'C')).toBe(false);
-  });
 });
 
 const apiItem = (
@@ -159,6 +174,25 @@ describe('useScheduleManagement', () => {
         { deadlineId: 'B', templateId: 't-B', startDate: at(5, '01:09'), endDate: '2026-12-09T23:59:00' },
       ],
     });
+  });
+
+  it('lưu mốc tự điền khi để trống giờ kết thúc thì gửi endDate = null', async () => {
+    api.getSchedule.mockResolvedValue({
+      giaoNhanDeadlines: [apiItem('A', 'GIAO_NHAN', 3, at(1), at(5))],
+      thucHienDeadlines: [apiItem('B', 'THUC_HIEN', 1, null, null)],
+      danhGiaDeadlines: [],
+    });
+    const { result } = renderHook(() => useScheduleManagement('sem-1'));
+    await waitFor(() => expect(result.current.events).toHaveLength(2));
+    act(() => result.current.setCurrentPhase('execution'));
+
+    act(() => result.current.handleOpenConfirm(result.current.currentEvents[0]));
+    expect(result.current.pendingConfirm?.endDisplay).toBe('Chưa có hạn cuối');
+    await act(() => result.current.handleExecuteSave());
+
+    expect(api.updateDeadlines.mock.calls[0][0].deadlines).toEqual([
+      { deadlineId: 'B', templateId: 't-B', startDate: at(5), endDate: null },
+    ]);
   });
 
   it('lưu mốc trước gửi kèm mốc bị ảnh hưởng trong cùng 1 request', async () => {
@@ -200,7 +234,6 @@ describe('mốc ở giữa chưa đặt giờ (V4)', () => {
 
     expect(planSave(events, 'C', at(3), at(9))).toMatchObject({ error: { kind: 'previous' } });
     expect(changesOf(planSave(events, 'C', at(5), at(9)))).toEqual([['C', at(5), at(9)]]);
-    expect(needsReview(gap([at(3), at(9)]), 'C')).toBe(true);
     // Giờ bắt đầu tự điền vẫn chỉ lấy từ mốc liền trước
     expect(suggestedStart(gap(['', '']), 'C')).toBe('');
   });
@@ -288,7 +321,7 @@ describe('mở lại chấm điểm hướng dẫn (V1)', () => {
 });
 
 describe('ScheduleTable', () => {
-  it('hiện ghi chú tự điền và để trống giờ kết thúc', () => {
+  it('dòng có giờ tự điền chưa lưu: không hiện ghi chú, có nút Lưu và không có nút Hủy', () => {
     render(
       <ScheduleTable
         events={[{ ...event('B', 'execution', 1), suggestedStart: at(5), previousEnd: at(5) }]}
@@ -300,7 +333,8 @@ describe('ScheduleTable', () => {
       />,
     );
 
-    expect(screen.getByText('Tự điền từ mốc trước, vẫn sửa được')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Lưu' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Tự điền từ mốc trước, vẫn sửa được')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lưu' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hủy' })).not.toBeInTheDocument();
   });
 });

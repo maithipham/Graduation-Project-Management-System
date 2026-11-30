@@ -364,11 +364,9 @@ const EvaluationForm: React.FC<EvaluationFormProps> = ({ board, item, evaluation
             <span>
               {!evaluation.editable
                 ? 'Sinh viên đã hoàn tất bảo vệ hoặc không còn ở trạng thái được Hội đồng chấm điểm – phiếu chỉ xem.'
-                : `Ngoài thời gian tổ chức Hội đồng bảo vệ${
-                    evaluation.gradingStartAt && evaluation.gradingEndAt
-                      ? ` (${formatDate(evaluation.gradingStartAt, 'full')} – ${formatDate(evaluation.gradingEndAt, 'full')})`
-                      : ''
-                  } – không thể lưu phiếu.`}
+                : evaluation.gradingStartAt
+                  ? `Chưa đến giờ bắt đầu ca bảo vệ – cả ca mở chấm từ ${formatDate(evaluation.gradingStartAt, 'full')} đến khi Chủ tịch / Thư ký hoàn tất bảo vệ.`
+                  : 'Sinh viên chưa thuộc ca bảo vệ nào – chưa thể chấm điểm.'}
             </span>
           </div>
         )}

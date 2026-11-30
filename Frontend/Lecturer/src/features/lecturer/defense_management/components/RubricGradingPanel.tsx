@@ -261,7 +261,7 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
             <span>
               {!evaluation.editable
                 ? 'Sinh viên đã được xếp ca bảo vệ hoặc hoàn tất.'
-                : `Chỉ chấm từ ${evaluation.gradingStartAt ? formatDate(evaluation.gradingStartAt, 'short') : ''} đến ${evaluation.gradingCloseAt ? formatDate(evaluation.gradingCloseAt, 'short') : ''}.`}
+                : `Chỉ chấm từ ${evaluation.gradingStartAt ? formatDate(evaluation.gradingStartAt, 'short') : ''}${evaluation.gradingCloseAt ? ` đến ${formatDate(evaluation.gradingCloseAt, 'short')}` : ''}.`}
             </span>
           </div>
         </div>

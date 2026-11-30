@@ -20,16 +20,7 @@ interface CouncilItem {
   role: 'Chủ tịch' | 'Thư ký' | 'Ủy viên';
   roleKey: CouncilMemberRole;
   studentCount: number;
-  statusLabel: string;
-  isPublished: boolean;
 }
-
-const STATUS_LABEL: Record<string, string> = {
-  DRAFT: 'Bản nháp',
-  PUBLISHED: 'Đã công bố',
-  COMPLETED: 'Đã kết thúc',
-  CANCELLED: 'Đã hủy',
-};
 
 function formatDate(iso: string | null): string {
   if (!iso) return 'Chưa xếp ngày';
@@ -64,8 +55,6 @@ export const DefenseCouncilPage: React.FC = () => {
           sc.myRole === 'CHAIRPERSON' ? 'Chủ tịch' : sc.myRole === 'SECRETARY' ? 'Thư ký' : 'Ủy viên',
         roleKey: sc.myRole,
         studentCount: sc.studentCount,
-        statusLabel: STATUS_LABEL[sc.status] ?? sc.status,
-        isPublished: sc.status === 'PUBLISHED',
       })),
     [serverCouncils],
   );
@@ -187,14 +176,13 @@ export const DefenseCouncilPage: React.FC = () => {
                 <th className="py-3 px-4 min-w-[220px]">Thời gian & Địa điểm</th>
                 <th className="py-3 px-4 min-w-[120px] text-center">Vai trò</th>
                 <th className="py-3 px-4 min-w-[120px]">Quy mô</th>
-                <th className="py-3 px-4 min-w-[140px]">Trạng thái</th>
                 <th className="py-3 px-4 min-w-[110px] text-center">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredCouncils.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-10 px-4 text-center text-slate-500 text-[12.5px]">
+                  <td colSpan={6} className="py-10 px-4 text-center text-slate-500 text-[12.5px]">
                     {councilsLoading ? 'Đang tải danh sách hội đồng...' : 'Bạn chưa được phân công vào hội đồng nào.'}
                   </td>
                 </tr>
@@ -244,19 +232,6 @@ export const DefenseCouncilPage: React.FC = () => {
                   {/* Quy mô */}
                   <td className="py-3.5 px-4">
                     <div className="font-bold text-slate-900">{c.studentCount} sinh viên</div>
-                  </td>
-
-                  {/* Trạng thái */}
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                        c.isPublished
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-slate-50 text-slate-600 border-slate-200'
-                      }`}
-                    >
-                      {c.statusLabel}
-                    </span>
                   </td>
 
                   {/* Thao tác */}

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { ScheduleEventItem, SchedulePhase } from '../types';
 import { scheduleService } from '../services/schedule.service';
 import { toast } from '@/shared/components/feedback/toast.store';
-import { needsReview, planSave, previousEndOf, suggestedStart, toMinute, type SavePlan } from '../utils/scheduleChain';
+import { canLeaveEndBlank, planSave, previousEndOf, suggestedStart, toMinute, type SavePlan } from '../utils/scheduleChain';
 
 /**
  * Định dạng ngày giờ chuẩn: HHhmm dd/mm/yyyy (ví dụ: 14h30 07/11/2026)
@@ -211,11 +211,15 @@ export const useScheduleManagement = (
     const rawStart = edit?.rawStart || item.rawStart || suggestedStart(events, item.id);
     const rawEnd = edit ? edit.rawEnd : item.rawEnd;
 
-    // 1. Không để trống, kết thúc sau bắt đầu, không bắt đầu trước khi mốc trước kết thúc
+    // 1. Có giờ bắt đầu (và giờ kết thúc nếu bắt buộc), kết thúc sau bắt đầu, không bắt đầu trước khi mốc trước kết thúc
     const result = planSave(events, item.id, rawStart, rawEnd);
     if ('error' in result) {
       if (result.error.kind === 'missing') {
-        toast.error('Vui lòng nhập đầy đủ Thời gian bắt đầu và Thời gian kết thúc!');
+        toast.error(
+          canLeaveEndBlank(events, item.id)
+            ? 'Vui lòng nhập Thời gian bắt đầu!'
+            : 'Vui lòng nhập đầy đủ Thời gian bắt đầu và Thời gian kết thúc!'
+        );
       } else if (result.error.kind === 'order') {
         toast.error('Thời gian kết thúc phải diễn ra sau thời gian bắt đầu!');
       } else if (result.error.previous) {
@@ -232,7 +236,10 @@ export const useScheduleManagement = (
     const semEnd = toIsoDay(semesterRange?.endDate);
     const startDay = rawStart.slice(0, 10);
     const endDay = rawEnd.slice(0, 10);
-    if ((semStart && startDay < semStart) || (semEnd && endDay > semEnd)) {
+    if (
+      (semStart && startDay < semStart) ||
+      (semEnd && (startDay > semEnd || endDay > semEnd))
+    ) {
       toast.error(
         `Thời gian của mốc phải nằm trong thời gian học kỳ (${semStart ? toDisplayDay(semStart) : '…'} – ${semEnd ? toDisplayDay(semEnd) : '…'})!`
       );
@@ -244,7 +251,7 @@ export const useScheduleManagement = (
       rawStart,
       rawEnd,
       startDisplay: formatDisplayDate(rawStart),
-      endDisplay: formatDisplayDate(rawEnd),
+      endDisplay: formatDisplayDate(rawEnd) || 'Chưa có hạn cuối',
       plan: result.plan,
       newEnds: {},
     });
@@ -303,7 +310,7 @@ export const useScheduleManagement = (
           deadlineId: change.item.deadlineId,
           templateId: change.item.templateId,
           startDate: formatPayloadDate(change.rawStart),
-          endDate: formatPayloadDate(change.rawEnd),
+          endDate: formatPayloadDate(change.rawEnd) || null,
           // Mốc bị kéo theo đang gia hạn thì giữ nguyên trạng thái gia hạn
           ...(index > 0 && change.item.status === 'EXTENDED'
             ? { status: change.item.status }
@@ -333,7 +340,6 @@ export const useScheduleManagement = (
         ...e,
         suggestedStart: suggestedStart(events, e.id),
         previousEnd: previousEndOf(events, e.id)?.rawEnd ?? '',
-        needsReview: needsReview(events, e.id),
       }));
   }, [events, currentPhase]);
 

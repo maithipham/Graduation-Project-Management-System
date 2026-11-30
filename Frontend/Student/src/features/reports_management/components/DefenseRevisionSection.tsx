@@ -65,10 +65,10 @@ function getLockedReason(revision: DefenseRevisionResponse): string | null {
     case 'OVERDUE':
       return 'Đã hết hạn nộp báo cáo sau bảo vệ.'
     default:
-      if (!revision.deadlineEndAt) return 'Hạn nộp sẽ được thông báo sau.'
       if (revision.deadlineStartAt && new Date(revision.deadlineStartAt) > new Date()) {
         return 'Chưa đến thời gian nộp báo cáo sau bảo vệ.'
       }
+      if (!revision.deadlineEndAt) return 'Hạn nộp sẽ được thông báo sau.'
       return 'Đã hết hạn nộp báo cáo sau bảo vệ.'
   }
 }
@@ -159,7 +159,9 @@ export const DefenseRevisionSection: React.FC = () => {
               <strong className="text-slate-900">
                 {revision.deadlineEndAt
                   ? `${revision.deadlineStartAt ? `${formatDate(revision.deadlineStartAt, 'full')} – ` : ''}${formatDate(revision.deadlineEndAt, 'full')}`
-                  : 'Sẽ được thông báo sau'}
+                  : revision.deadlineStartAt
+                    ? `Từ ${formatDate(revision.deadlineStartAt, 'full')} (chưa có hạn cuối)`
+                    : 'Sẽ được thông báo sau'}
               </strong>
             </span>
           </div>

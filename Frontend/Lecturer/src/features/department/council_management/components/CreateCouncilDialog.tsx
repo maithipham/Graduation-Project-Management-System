@@ -108,7 +108,7 @@ export function CreateCouncilDialog({
               Tạo hội đồng bảo vệ
             </DialogTitle>
             <p className="text-[12.5px] text-slate-500 mt-0.5">
-              Nhập số lượng hội đồng và ngày bảo vệ chung cho bộ môn
+              Nhập số lượng hội đồng và ngày bảo vệ (nằm trong mốc tổ chức bảo vệ)
             </p>
           </div>
         </div>
@@ -155,7 +155,7 @@ export function CreateCouncilDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <FormField
-              label="Từ ngày (Ngày bảo vệ chung)"
+              label="Từ ngày"
               required
               error={errors.startDate?.message}
             >

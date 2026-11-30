@@ -456,7 +456,7 @@ export function formatReportDeadlineForReview(
     !deadlineStatus ||
     deadlineStatus === 'NOT_CONFIGURED' ||
     deadlineStatus === 'INACTIVE' ||
-    !deadlineEndDate
+    (!deadlineEndDate && !deadlineStartDate)
   ) {
     return {
       text: 'Chưa có',
@@ -468,7 +468,7 @@ export function formatReportDeadlineForReview(
     }
   }
 
-  const formattedEndDate = formatDateTime(deadlineEndDate)
+  const formattedEndDate = deadlineEndDate ? formatDateTime(deadlineEndDate) : 'Chưa có hạn cuối'
 
   if (deadlineStatus === 'CLOSED') {
     return {
@@ -517,7 +517,7 @@ export function formatReportDeadlineForReview(
 function mapRawMilestoneStatus(milestone: RawDeadlineMilestone): ReportDeadlineStatus {
   if (milestone.active === false) return 'INACTIVE'
   const rawStatus = milestone.status
-  if (!milestone.endDate) return 'NOT_CONFIGURED'
+  if (!milestone.startDate && !milestone.endDate) return 'NOT_CONFIGURED'
   if (rawStatus === 'COMPLETED') return 'CLOSED'
   if (rawStatus === 'NOT_STARTED') return 'NOT_STARTED'
 

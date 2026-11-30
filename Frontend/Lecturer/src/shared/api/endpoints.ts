@@ -193,8 +193,6 @@ export const API_ENDPOINTS = {
     base: '/defense-council',
     // POST: tạo hàng loạt hội đồng bảo vệ
     batch: '/defense-council/batch',
-    // PATCH: sửa ngày bảo vệ chung cho mọi hội đồng của ngành trong học kỳ
-    defenseDate: '/defense-council/defense-date',
     // GET: danh sách mốc thời hạn (dùng đọc mốc THANH_LAP_HOI_DONG)
     deadlines: '/api/v1/deadlines',
     // PATCH / DELETE: cập nhật hoặc xóa hội đồng (phòng, thời gian bảo vệ)

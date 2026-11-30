@@ -60,18 +60,20 @@ describe('groupReviewSchedules', () => {
 })
 
 describe('ReviewScheduleGroups', () => {
-  it('thẻ lịch chung thu gọn, mở ra thấy sinh viên và đổi lịch riêng được', async () => {
+  it('thẻ lịch chung thu gọn, mở ra thấy sinh viên; không còn xếp / đổi lịch riêng', async () => {
     const user = userEvent.setup()
-    const onOpenSchedule = vi.fn()
-    render(
-      <ReviewScheduleGroups assignments={students} onOpenSchedule={onOpenSchedule} onOpenCommonSchedule={vi.fn()} />,
-    )
+    const onOpenCommonSchedule = vi.fn()
+    render(<ReviewScheduleGroups assignments={students} onOpenCommonSchedule={onOpenCommonSchedule} />)
     expect(screen.queryByText('Nguyễn Văn An')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /08:00–09:00/ }))
-    await user.click(screen.getAllByRole('button', { name: 'Đổi lịch' })[0])
 
-    expect(onOpenSchedule).toHaveBeenCalledWith(students[0])
+    expect(screen.getByText('Nguyễn Văn An')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Đổi lịch' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xếp lịch' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Xếp lịch chung/ }))
+    expect(onOpenCommonSchedule).toHaveBeenCalledTimes(1)
   })
 })
 

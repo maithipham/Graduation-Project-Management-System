@@ -4,9 +4,9 @@ import { defenseCouncilApi } from '../services/defenseCouncilApi'
 import { resolveMilestoneState } from '../utils/councilFormatters'
 import type {
   FormationMilestone,
-  UpdateCommonDefenseDateRequest,
   CreateCouncilBatchRequest,
   UpdateCouncilLocationRequest,
+  UpdateCouncilTimeRequest,
   CandidateTeacherParams,
   UpdateCouncilMembersRequest,
   EligibleStudentParams,
@@ -74,6 +74,20 @@ export function useUpdateCouncilLocation() {
   })
 }
 
+/** Sửa ngày giờ bảo vệ của 1 hội đồng; lỗi do hộp sửa tự hiển thị */
+export function useUpdateCouncilTime() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ councilPublicId, data }: { councilPublicId: string; data: UpdateCouncilTimeRequest }) =>
+      defenseCouncilApi.updateTime(councilPublicId, data),
+    onSuccess: (council) => {
+      toast.success(`Đã cập nhật ngày giờ bảo vệ của ${council.code || 'hội đồng'}!`)
+      queryClient.invalidateQueries({ queryKey: COUNCIL_QUERY_KEYS.all })
+    },
+  })
+}
+
 /** Trạng thái mốc THANH_LAP_HOI_DONG của học kỳ (đang mở / chưa mở / đã đóng / chưa thiết lập) */
 export function useFormationMilestone(
   semesterId: number | string | undefined,
@@ -99,19 +113,6 @@ export function useFormationMilestone(
     startDate: data.startDate,
     endDate: data.endDate,
   }
-}
-
-export function useUpdateCommonDefenseDate() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (data: UpdateCommonDefenseDateRequest) =>
-      defenseCouncilApi.updateCommonDefenseDate(data),
-    onSuccess: () => {
-      toast.success('Đã cập nhật ngày bảo vệ chung của các hội đồng!')
-      queryClient.invalidateQueries({ queryKey: COUNCIL_QUERY_KEYS.all })
-    },
-  })
 }
 
 export function useDeleteCouncil() {

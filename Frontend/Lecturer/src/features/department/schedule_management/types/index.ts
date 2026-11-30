@@ -26,8 +26,6 @@ export interface ScheduleEventItem {
   suggestedStart?: string;
   /** Giờ kết thúc đã lưu gần nhất ở phía trước (giờ bắt đầu không được sớm hơn) */
   previousEnd?: string;
-  /** Đã lưu nhưng không còn khớp mốc trước */
-  needsReview?: boolean;
 }
 
 export interface ScheduleGroupedData {
@@ -40,7 +38,7 @@ export interface DeadlineItemUpdatePayload {
   deadlineId?: string;
   templateId?: string;
   startDate: string;
-  endDate: string;
+  endDate: string | null;  // null = chưa có hạn cuối
   status?: DeadlineStatus;
 }
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { CalendarDays, Plus, ShieldAlert, Info } from 'lucide-react'
+import { Plus, ShieldAlert, Info } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { useMyInfo } from '@/features/auth'
 import { ApiError } from '@/shared/types'
@@ -10,8 +10,8 @@ import { SemesterScopeFilter } from '@/features/department/lecturer_management/c
 import { useDefenseCouncils, useFormationMilestone } from '../hooks/useDefenseCouncils'
 import { MILESTONE_BLOCK_MESSAGE } from '../utils/councilFormatters'
 import { resolveCouncilMajorId } from '../utils/councilMajor'
-import { EditDefenseDateDialog } from '../components/EditDefenseDateDialog'
 import { DeleteCouncilDialog } from '../components/DeleteCouncilDialog'
+import { EditCouncilTimeDialog } from '../components/EditCouncilTimeDialog'
 import type { DefenseCouncil } from '../types'
 import { CouncilTable } from '../components/CouncilTable'
 import { CreateCouncilDialog } from '../components/CreateCouncilDialog'
@@ -36,8 +36,8 @@ export default function DefenseCouncilPage() {
   const [selectedCouncilId, setSelectedCouncilId] = useState<string>('')
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>(false)
   const [detailCouncilId, setDetailCouncilId] = useState<string | null>(null)
-  const [editDateOpen, setEditDateOpen] = useState<boolean>(false)
   const [councilToDelete, setCouncilToDelete] = useState<DefenseCouncil | null>(null)
+  const [councilToEditTime, setCouncilToEditTime] = useState<DefenseCouncil | null>(null)
 
   // Scope: Semester & Major
   const {
@@ -253,18 +253,6 @@ export default function DefenseCouncilPage() {
         </div>
 
         {/* Nút Tạo hội đồng: chỉ hiện ở tab Danh sách */}
-        {activeTab === 'list' && councils.length > 0 && (
-          <Button
-            type="button"
-            onClick={() => setEditDateOpen(true)}
-            disabled={!canEdit}
-            title={canEdit ? undefined : blockMessage}
-            className="h-10 px-4 rounded-xl bg-white text-slate-700 border border-slate-300 text-[13px] font-semibold hover:bg-slate-50 transition shadow-xs inline-flex items-center gap-2 cursor-pointer shrink-0"
-          >
-            <CalendarDays className="w-4 h-4" />
-            <span>Sửa ngày bảo vệ chung</span>
-          </Button>
-        )}
         {activeTab === 'list' && (
           <Button
             type="button"
@@ -288,6 +276,7 @@ export default function DefenseCouncilPage() {
             onViewDetail={(c) => setDetailCouncilId(c.publicId)}
             onCreate={() => setCreateDialogOpen(true)}
             onDelete={setCouncilToDelete}
+            onEditTime={setCouncilToEditTime}
             canEdit={canEdit}
           />
         </section>
@@ -335,13 +324,11 @@ export default function DefenseCouncilPage() {
         onSuccessAndGoToAssign={handleCreateSuccessAndAssign}
       />
 
-      <EditDefenseDateDialog
-        open={editDateOpen}
-        onOpenChange={setEditDateOpen}
-        semesterId={activeSemesterId}
-        majorId={activeMajorId}
-        currentStart={councils[0]?.defenseStartTime}
-        currentEnd={councils[0]?.defenseEndTime}
+      <EditCouncilTimeDialog
+        council={councilToEditTime}
+        onOpenChange={(open) => {
+          if (!open) setCouncilToEditTime(null)
+        }}
       />
 
       <DeleteCouncilDialog

@@ -8,39 +8,19 @@ import type { MyExaminerAssignment } from '../types'
 
 interface ReviewScheduleGroupsProps {
   assignments: MyExaminerAssignment[]
-  /** Đổi lịch riêng 1 sinh viên */
-  onOpenSchedule: (item: MyExaminerAssignment) => void
+  /** Chỉ xếp lịch qua "Xếp lịch chung" (không xếp lịch riêng từng sinh viên) */
   onOpenCommonSchedule: () => void
 }
 
-const StudentRows: React.FC<{
-  students: MyExaminerAssignment[]
-  actionLabel: string
-  onOpenSchedule: (item: MyExaminerAssignment) => void
-}> = ({ students, actionLabel, onOpenSchedule }) => (
+const StudentRows: React.FC<{ students: MyExaminerAssignment[] }> = ({ students }) => (
   <ul className="divide-y divide-slate-100 border-t border-slate-100">
     {students.map((s) => {
       const reason = scheduleBlockedReason(s)
       return (
-        <li
-          key={s.examinerAssignmentPublicId}
-          className="px-4 py-2 flex items-center justify-between gap-3 text-xs"
-        >
-          <div className="min-w-0">
-            <span className="font-bold text-slate-900">{s.studentName}</span>{' '}
-            <span className="font-mono text-slate-500">{s.studentCode}</span>
-            {reason && <div className="text-[11px] text-slate-400">{reason}</div>}
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!canSchedule(s)}
-            onClick={() => onOpenSchedule(s)}
-            className="text-xs shrink-0"
-          >
-            {actionLabel}
-          </Button>
+        <li key={s.examinerAssignmentPublicId} className="px-4 py-2 text-xs">
+          <span className="font-bold text-slate-900">{s.studentName}</span>{' '}
+          <span className="font-mono text-slate-500">{s.studentCode}</span>
+          {reason && <div className="text-[11px] text-slate-400">{reason}</div>}
         </li>
       )
     })}
@@ -50,7 +30,6 @@ const StudentRows: React.FC<{
 /** "Ca hẹn phản biện": mỗi lịch (ngày, giờ, địa điểm) là 1 thẻ, mở ra xem danh sách sinh viên */
 export const ReviewScheduleGroups: React.FC<ReviewScheduleGroupsProps> = ({
   assignments,
-  onOpenSchedule,
   onOpenCommonSchedule,
 }) => {
   const { groups, unscheduled } = groupReviewSchedules(assignments)
@@ -120,7 +99,7 @@ export const ReviewScheduleGroups: React.FC<ReviewScheduleGroupsProps> = ({
               group.students.length,
             )}
             {openKeys.has(group.key) && (
-              <StudentRows students={group.students} actionLabel="Đổi lịch" onOpenSchedule={onOpenSchedule} />
+              <StudentRows students={group.students} />
             )}
           </div>
         ))}
@@ -133,7 +112,7 @@ export const ReviewScheduleGroups: React.FC<ReviewScheduleGroupsProps> = ({
               unscheduled.length,
             )}
             {openKeys.has('unscheduled') && (
-              <StudentRows students={unscheduled} actionLabel="Xếp lịch" onOpenSchedule={onOpenSchedule} />
+              <StudentRows students={unscheduled} />
             )}
           </div>
         )}

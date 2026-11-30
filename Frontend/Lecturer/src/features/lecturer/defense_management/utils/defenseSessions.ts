@@ -76,30 +76,8 @@ export function buildSessionDrafts(
   return drafts
 }
 
-/**
- * Phần chung của khung Hội đồng và mốc tổ chức bảo vệ (ca phải nằm trong cả hai); thiếu bên nào thì lấy bên còn lại.
- * Hai khung không giao nhau thì start >= end, các ca gợi ý sẽ được form báo lỗi.
- */
-export function commonWindow(
-  councilStart: string | null,
-  councilEnd: string | null,
-  deadlineStart: string | null,
-  deadlineEnd: string | null,
-): { start: string | null; end: string | null } {
-  const sortedKeys = (values: Array<string | null>) =>
-    values.map(toMinuteKey).filter((key): key is string => key !== null).sort()
-  const starts = sortedKeys([councilStart, deadlineStart])
-  const ends = sortedKeys([councilEnd, deadlineEnd])
-  return { start: starts[starts.length - 1] ?? null, end: ends[0] ?? null }
-}
-
-/** Lỗi của ca nằm ngoài một khung giờ; '' = nằm trong khung hoặc chưa có khung */
-function windowError(
-  draft: DefenseSessionRequest,
-  start: string | null,
-  end: string | null,
-  windowName: string,
-): string {
+/** Lỗi của ca nằm ngoài khung lịch Hội đồng; '' = nằm trong khung hoặc Hội đồng chưa có khung */
+export function councilWindowError(draft: DefenseSessionRequest, start: string | null, end: string | null): string {
   const from = toMinuteKey(start)
   const to = toMinuteKey(end)
   const isOutside =
@@ -107,14 +85,8 @@ function windowError(
     (to !== null && `${draft.sessionDate}T${draft.endTime}` > to)
   if (!isOutside) return ''
   const label = (key: string | null) => (key ? `${key.slice(11)} ${formatDateSlash(key.slice(0, 10))}` : '…')
-  return `Ngoài ${windowName} (${label(from)} – ${label(to)})`
+  return `Ngoài khung giờ của Hội đồng (${label(from)} – ${label(to)})`
 }
-
-export const councilWindowError = (draft: DefenseSessionRequest, start: string | null, end: string | null) =>
-  windowError(draft, start, end, 'khung giờ của Hội đồng')
-
-export const deadlineWindowError = (draft: DefenseSessionRequest, start: string | null, end: string | null) =>
-  windowError(draft, start, end, 'mốc tổ chức bảo vệ')
 
 /** Lỗi của từng ca sắp tạo (khớp quy tắc BE: tên không trùng, giờ hợp lệ, không chồng giờ); '' = hợp lệ */
 export function validateSessionDrafts(

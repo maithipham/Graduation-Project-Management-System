@@ -404,7 +404,9 @@ export interface CouncilEvaluation {
   defenseStartTime: string | null
   defenseEndTime: string | null
   room: string | null
+  /** Chấm Hội đồng mở từ giờ bắt đầu CA (DefenseSession) chứa sinh viên; null = chưa thuộc ca nào */
   gradingStartAt: string | null
+  /** Luôn null: chấm đóng khi Chủ tịch / Thư ký Hoàn tất bảo vệ */
   gradingEndAt: string | null
   gradingOpen: boolean
   editable: boolean

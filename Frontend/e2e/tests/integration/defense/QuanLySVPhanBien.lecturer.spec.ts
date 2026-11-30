@@ -90,9 +90,9 @@ const ITC318 = defineItc({
 const ITC319 = defineItc({
   id: 'ITC319', feature: FEATURE, module: MODULE, sheet: SHEET, fn: FN_SCHEDULE,
   description: 'Kiểm tra khóa xếp lịch phản biện ngoài khung thời gian xếp lịch',
-  procedure: '1. Đăng nhập vai trò Giảng viên phản biện, mở màn hình "Phản biện".\n2. Bấm "Bảng danh sách", xem nút "Lịch PB" ở dòng một sinh viên.',
+  procedure: '1. Đăng nhập vai trò Giảng viên phản biện, mở màn hình "Phản biện".\n2. Bấm tab "Ca hẹn phản biện", xem nút "Xếp lịch chung".',
   expected:
-    '1. Nút "Lịch PB" bị khóa với chú thích "Ngoài khung thời gian xếp lịch".\n' +
+    '1. Nút "Xếp lịch chung" bị khóa, hiện "Hiện không có sinh viên nào xếp được lịch"; không có nút xếp / đổi lịch riêng từng sinh viên.\n' +
     '2. Không gọi PUT /examiner-assignment/{mã}/schedule; dữ liệu: lịch phản biện không đổi.',
   precondition: PRE_CLOSED,
 });
@@ -336,11 +336,10 @@ test.describe('Quản lý sinh viên phản biện (Giảng viên phản biện)
       const before = await eaRow(a!.examinerAssignmentPublicId);
       await openPage(page);
       const puts = trackRequests(page, ['PUT'], (p) => /\/schedule$/.test(p));
-      await page.getByRole('button', { name: 'Bảng danh sách' }).click();
-      const row = page.getByRole('row').filter({ hasText: a!.studentCode });
-      const btn = row.getByRole('button', { name: 'Lịch PB' });
-      await expect(btn).toBeDisabled();
-      await expect(btn).toHaveAttribute('title', 'Ngoài khung thời gian xếp lịch');
+      await page.getByRole('button', { name: /Ca hẹn phản biện/ }).click();
+      await expect(page.getByRole('button', { name: /Xếp lịch chung/ })).toBeDisabled();
+      await expect(page.getByText('Hiện không có sinh viên nào xếp được lịch')).toBeVisible();
+      await expect(page.getByRole('button', { name: /^(Xếp lịch|Đổi lịch|Lịch PB)$/ })).toHaveCount(0);
       expect(puts.sent).toBe(false);
       expect(await eaRow(a!.examinerAssignmentPublicId)).toEqual(before);
     });

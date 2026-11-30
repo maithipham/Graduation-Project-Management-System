@@ -20,7 +20,7 @@ import {
   useUnscheduleDefenseSlot,
   useDeleteDefenseSession,
 } from '../hooks/useDefenseSchedule'
-import type { DefenseSlot, ScheduleBlockedReason } from '../types'
+import type { DefenseSlot, DefenseStatus, ScheduleBlockedReason } from '../types'
 import {
   formatDateSlash,
   formatDayOfWeekDate,
@@ -40,6 +40,10 @@ const BLOCKED_REASON_MESSAGE: Record<ScheduleBlockedReason, string> = {
   DEADLINE_NOT_CONFIGURED:
     'Ngành chưa thiết lập mốc "Thời gian tổ chức Hội đồng bảo vệ" cho học kỳ này, chưa thể xếp ca bảo vệ. Vui lòng liên hệ Trưởng ngành.',
 }
+
+// Trạng thái của sinh viên đủ điều kiện bảo vệ (đã đạt phản biện): chờ xếp ca, đã xếp ca, đã bảo vệ xong.
+// ASSIGNED_TO_COUNCIL (chưa có kết quả phản biện) và FAILED_REVIEW (không đạt) bị ẩn khỏi màn hình xếp ca
+const ELIGIBLE_DEFENSE_STATUSES = new Set<DefenseStatus>(['READY_FOR_DEFENSE', 'SCHEDULED', 'COMPLETED'])
 
 // Ca bảo vệ hiển thị trên bảng: map từ DefenseSession của BE (id = sessionPublicId)
 export interface DefenseShift {
@@ -127,7 +131,10 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
       : null
 
   // Thống kê sinh viên
-  const allStudents = scheduleData?.students ?? []
+  // Chỉ giữ sinh viên đủ điều kiện bảo vệ (đã đạt phản biện); bỏ SV chưa có kết quả / không đạt phản biện
+  const allStudents = (scheduleData?.students ?? []).filter((s) =>
+    ELIGIBLE_DEFENSE_STATUSES.has(s.defenseStatus),
+  )
   const unassignedStudents = allStudents.filter((s) => !s.defenseStartTime)
   const assignedStudents = allStudents.filter((s) => Boolean(s.defenseStartTime))
 
@@ -671,8 +678,6 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
           existingSessions={shifts.map(toSessionRequest)}
           councilStartTime={scheduleData.defenseStartTime}
           councilEndTime={scheduleData.defenseEndTime}
-          deadlineStartTime={scheduleData.deadlineStartAt}
-          deadlineEndTime={scheduleData.deadlineEndAt}
           defaultDate={defaultCouncilDate}
           onClose={() => setIsCreateOpen(false)}
         />
@@ -684,6 +689,8 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
           sessionPublicId={editingShift.id}
           initial={toSessionRequest(editingShift)}
           otherSessions={shifts.filter((shift) => shift.id !== editingShift.id).map(toSessionRequest)}
+          councilStartTime={scheduleData.defenseStartTime}
+          councilEndTime={scheduleData.defenseEndTime}
           studentCount={allStudents.filter((s) => s.sessionPublicId === editingShift.id).length}
           onClose={() => setEditingShift(null)}
         />

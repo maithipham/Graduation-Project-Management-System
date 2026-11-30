@@ -88,7 +88,9 @@ export function getReportDeadlineBoxDisplay(
       ? `${startText} – ${endText}`
       : endText
         ? `Đến ${endText}`
-        : 'Chưa thiết lập'
+        : startText
+          ? `Từ ${startText} (chưa có hạn cuối)`
+          : 'Chưa thiết lập'
 
   const status = report?.deadlineStatus
   if (!report || !status || status === 'NOT_CONFIGURED') {
@@ -199,7 +201,7 @@ export function getReportDeadlineDisplay(
   const start = formatDate(report?.deadlineStartDate, 'full')
   const end = formatDate(report?.deadlineEndDate, 'full')
 
-  if (!report || !status || status === 'NOT_CONFIGURED' || status === 'INACTIVE' || !end) {
+  if (!report || !status || status === 'NOT_CONFIGURED' || status === 'INACTIVE' || (!start && !end)) {
     return {
       text: 'Chưa có',
       badgeText: null,
@@ -213,7 +215,11 @@ export function getReportDeadlineDisplay(
   switch (status) {
     case 'OPEN':
       return {
-        text: start ? `Từ ${start} đến ${end}` : `Hạn chót: ${end}`,
+        text: !end
+          ? `Từ ${start} (chưa có hạn cuối)`
+          : start
+            ? `Từ ${start} đến ${end}`
+            : `Hạn chót: ${end}`,
         badgeText: 'Đang mở',
         badgeClassName: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         toneClassName: 'text-slate-900',
@@ -222,7 +228,7 @@ export function getReportDeadlineDisplay(
       }
     case 'NOT_STARTED':
       return {
-        text: start ? `Mở từ ${start} – Đóng lúc ${end}` : `Đóng lúc ${end}`,
+        text: !end ? `Mở từ ${start}` : start ? `Mở từ ${start} – Đóng lúc ${end}` : `Đóng lúc ${end}`,
         badgeText: 'Chưa mở',
         badgeClassName: 'bg-amber-50 text-amber-700 border-amber-200',
         toneClassName: 'text-slate-700',
@@ -233,7 +239,7 @@ export function getReportDeadlineDisplay(
       }
     case 'EXTENDED':
       return {
-        text: end,
+        text: end || 'Đã hết hạn',
         badgeText: 'Đã hết hạn',
         badgeClassName: 'bg-rose-50 text-rose-700 border-rose-200',
         toneClassName: 'text-rose-700',
@@ -244,12 +250,14 @@ export function getReportDeadlineDisplay(
     case 'CLOSED':
     default:
       return {
-        text: end,
+        text: end || 'Đã hết hạn',
         badgeText: 'Đã hết hạn',
         badgeClassName: 'bg-rose-50 text-rose-700 border-rose-200',
         toneClassName: 'text-rose-700',
         isOpenForStudent: false,
-        lockedReason: `Thời hạn nộp báo cáo Final đã kết thúc (${end}).`,
+        lockedReason: end
+          ? `Thời hạn nộp báo cáo Final đã kết thúc (${end}).`
+          : 'Thời hạn nộp báo cáo Final đã kết thúc.',
       }
   }
 }

@@ -10,7 +10,6 @@ import type {
   AssignExaminersRequest,
   ExaminerEvaluationRequest,
   ScheduleExaminerReviewBatchRequest,
-  ScheduleExaminerReviewRequest,
 } from '../types'
 
 export const examinerReviewKeys = {
@@ -88,36 +87,6 @@ export function useMyCouncilExaminerAssignments(councilPublicId: string) {
   return useQuery({
     queryKey: examinerReviewKeys.councilAssignments(councilPublicId),
     queryFn: () => examinerReviewService.getMyCouncilAssignments(councilPublicId),
-  })
-}
-
-// 5. Hook tạo / cập nhật lịch phản biện
-export function useScheduleExaminerReview() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({
-      examinerAssignmentPublicId,
-      data,
-    }: {
-      examinerAssignmentPublicId: string
-      data: ScheduleExaminerReviewRequest
-    }) =>
-      examinerReviewService.scheduleReview(examinerAssignmentPublicId, data),
-    onSuccess: (_, variables) => {
-      toast.success('Đã cập nhật lịch phản biện')
-      void queryClient.invalidateQueries({
-        queryKey: examinerReviewKeys.allAssignments(),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: examinerReviewKeys.evaluation(
-          variables.examinerAssignmentPublicId,
-        ),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: examinerReviewKeys.allBoards(),
-      })
-    },
   })
 }
 

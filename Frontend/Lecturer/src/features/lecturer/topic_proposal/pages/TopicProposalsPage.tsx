@@ -158,14 +158,16 @@ export default function TopicProposalsPage() {
 
             {deadlineLoading ? (
               <Skeleton className="h-4 w-32 bg-amber-200/70" />
-            ) : !deadlineInfo.endDate || deadlineInfo.status === 'NOT_CONFIGURED' ? (
+            ) : deadlineInfo.status === 'NOT_CONFIGURED' ? (
               <span>Hạn duyệt đề tài: Chưa có</span>
             ) : (
               <>
                 <span>
                   Hạn duyệt đề tài:{' '}
                   <span className="font-bold">
-                    {formatDate(deadlineInfo.endDate, 'short')}
+                    {deadlineInfo.endDate
+                      ? formatDate(deadlineInfo.endDate, 'short')
+                      : 'Chưa có hạn cuối'}
                   </span>
                 </span>
                 <span
