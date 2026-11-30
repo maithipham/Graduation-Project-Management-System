@@ -13,7 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { Skeleton } from '@/shared/components/ui'
+import { ConfirmDialog, Skeleton } from '@/shared/components/ui'
 import {
   useCouncilDefenseSchedule,
   useScheduleDefenseSlot,
@@ -92,6 +92,13 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
   const [editingShift, setEditingShift] = useState<DefenseShift | null>(null)
   // Ca đang mở chi tiết (mặc định thu gọn)
   const [expandedShiftIds, setExpandedShiftIds] = useState<Set<string>>(new Set())
+  // Popup xác nhận gỡ sinh viên / xóa ca (thay cho confirm() của trình duyệt)
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string
+    description: string
+    confirmLabel: string
+    onConfirm: () => void
+  } | null>(null)
 
   // Xác định ngày mặc định của Hội đồng
   const defaultCouncilDate = useMemo(() => {
@@ -181,24 +188,30 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
   // Gỡ 1 sinh viên khỏi ca
   const handleRemoveStudentFromShift = (student: DefenseSlot) => {
     if (!scheduleData?.canSchedule || !student.canUnschedule) return
-    if (
-      confirm(
-        `Xác nhận gỡ ca bảo vệ của sinh viên ${student.studentName} (${student.studentCode})?`,
-      )
-    ) {
-      unscheduleMutation.mutate(student.defenseAssignmentPublicId)
-    }
+    setPendingConfirm({
+      title: 'Gỡ ca bảo vệ',
+      description: `Xác nhận gỡ ca bảo vệ của sinh viên ${student.studentName} (${student.studentCode})?`,
+      confirmLabel: 'Gỡ ca',
+      onConfirm: () =>
+        unscheduleMutation.mutate(student.defenseAssignmentPublicId, {
+          onSettled: () => setPendingConfirm(null),
+        }),
+    })
   }
 
   // Xóa ca (BE gỡ sinh viên trong ca về Chưa xếp ca rồi xóa ca)
   const handleDeleteShift = (shift: DefenseShift) => {
     const studentCount = allStudents.filter((s) => getStudentShiftId(s) === shift.id).length
-    const message =
-      studentCount > 0
-        ? `Ca "${shift.name}" đang có ${studentCount} sinh viên. Xóa ca sẽ gỡ các sinh viên này về Chưa xếp ca. Tiếp tục?`
-        : `Xóa ca "${shift.name}"?`
-    if (!confirm(message)) return
-    deleteSessionMutation.mutate(shift.id)
+    setPendingConfirm({
+      title: 'Xóa ca bảo vệ',
+      description:
+        studentCount > 0
+          ? `Ca "${shift.name}" đang có ${studentCount} sinh viên. Xóa ca sẽ gỡ các sinh viên này về Chưa xếp ca. Tiếp tục?`
+          : `Xóa ca "${shift.name}"?`,
+      confirmLabel: 'Xóa ca',
+      onConfirm: () =>
+        deleteSessionMutation.mutate(shift.id, { onSettled: () => setPendingConfirm(null) }),
+    })
   }
 
   // Loading skeleton
@@ -660,6 +673,16 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={pendingConfirm !== null}
+        title={pendingConfirm?.title ?? ''}
+        description={pendingConfirm?.description ?? ''}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        isPending={unscheduleMutation.isPending || deleteSessionMutation.isPending}
+        onConfirm={() => pendingConfirm?.onConfirm()}
+        onCancel={() => setPendingConfirm(null)}
+      />
 
       {/* Modal Sửa ca bảo vệ cho sinh viên */}
       <ScheduleDefenseSlotDialog

@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   scheduleDefenseSlot: vi.fn(),
   autoCreateSessions: vi.fn(),
   updateDefenseSession: vi.fn(),
+  deleteDefenseSession: vi.fn(),
 }))
 vi.mock('@/features/lecturer/defense_management/services/defenseSchedule.service', () => ({
   defenseScheduleService: api,
@@ -400,6 +401,25 @@ describe('DefenseScheduleBoard', () => {
       },
     ])
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('xóa ca hiện popup xác nhận (không dùng confirm của trình duyệt); Hủy thì không xóa, xác nhận mới gọi API', async () => {
+    const browserConfirm = vi.spyOn(window, 'confirm')
+    api.deleteDefenseSession.mockReset().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderBoard()
+
+    const deleteButtons = await screen.findAllByTitle('Xóa ca này')
+    await user.click(deleteButtons[0])
+    expect(screen.getByRole('dialog')).toHaveTextContent('Xóa ca bảo vệ')
+    await user.click(screen.getByRole('button', { name: 'Hủy' }))
+    expect(api.deleteDefenseSession).not.toHaveBeenCalled()
+
+    await user.click(deleteButtons[0])
+    await user.click(screen.getByRole('button', { name: 'Xóa ca' }))
+    await waitFor(() => expect(api.deleteDefenseSession).toHaveBeenCalledWith('s1'))
+    expect(browserConfirm).not.toHaveBeenCalled()
+    browserConfirm.mockRestore()
   })
 
   it('sửa giờ ca ra ngoài khung lịch Hội đồng thì chặn ngay trên form', async () => {

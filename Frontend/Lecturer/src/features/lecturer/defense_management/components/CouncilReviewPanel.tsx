@@ -300,11 +300,7 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
       {!isPending && !loadFailed && activeMainTab === 'grading' && (
         <div className="space-y-4">
           {/* Sub-toolbar: Switch between Split View and Table View */}
-          <div className="flex items-center justify-between">
-            <div className="text-xs text-slate-500 font-medium">
-              Hiển thị <strong className="text-slate-800 font-bold">{filteredAssignments.length}</strong> / {totalCount} sinh viên
-            </div>
-
+          <div className="flex items-center justify-end">
             <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs">
               <button
                 type="button"
