@@ -39,6 +39,13 @@ const REPORT_STAGE_ORDER: Record<string, number> = {
   STAGE_6_DEFENSE_COMPLETED: 6,
 }
 
+export function isOutlineApprovedForFinalReport(
+  report?: Pick<ThesisFinalReportResponse, 'currentStage'> | null,
+): boolean {
+  const stageRank = REPORT_STAGE_ORDER[report?.currentStage ?? ''] ?? -1
+  return stageRank >= REPORT_STAGE_ORDER.STAGE_3_OUTLINE_APPROVED
+}
+
 export function formatReportDeadlineName(
   deadlineName?: string | null,
   fallbackName: string = 'Thời hạn nộp báo cáo Final',
@@ -290,8 +297,7 @@ export function getFinalReportSubmitState(
     }
   }
 
-  const stageRank = REPORT_STAGE_ORDER[report.currentStage ?? ''] ?? -1
-  if (stageRank < REPORT_STAGE_ORDER.STAGE_3_OUTLINE_APPROVED) {
+  if (!isOutlineApprovedForFinalReport(report)) {
     return {
       canSubmit: false,
       reason: 'Đề tài chưa hoàn thành phê duyệt đề cương, chưa thể nộp báo cáo Final.',

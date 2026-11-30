@@ -11,7 +11,6 @@ import { useLogout, useMyInfo } from '@/features/auth'
 import { NotificationBell } from '@/features/notification'
 import { STUDENT_PROFILE_MOCK } from '@/shared/constants/studentProfile.mock'
 import { getInitials, getNavBreadcrumbs, type BreadcrumbNavItem } from '@/shared/utils'
-import { useStudentSemester, type SemesterCode } from '@/shared/contexts'
 import { studentNavItems } from './studentNav.config'
 import { StudentProgressStepper } from './StudentProgressStepper'
 
@@ -74,7 +73,6 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const { year, semester, years, semesters, setYear, setSemester } = useStudentSemester()
   const pageTitle = resolvePageTitle(location.pathname)
   const displayName = user?.name?.trim() || STUDENT_PROFILE_MOCK.name
   const initials = getInitials(displayName) || STUDENT_PROFILE_MOCK.avatar
@@ -89,7 +87,7 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
         }}
       >
         {/* ========================================================
-            1. BÊN TRÁI: TOGGLE SIDEBAR, PAGE TITLE & BỘ LỌC NĂM HỌC / HỌC KỲ
+            1. BÊN TRÁI: TOGGLE SIDEBAR & PAGE TITLE
             ======================================================== */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
@@ -120,54 +118,6 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
               {pageTitle}
             </span>
           </nav>
-
-          {/* Đường phân cách nhỏ */}
-          <div className="h-4 w-px bg-slate-200 mx-0.5 sm:mx-1 hidden xs:block" />
-
-          {/* Bộ lọc Năm học & Học kỳ ngay sau tiêu đề góc trái (chuẩn text-[12.5px] gv_ui) */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Dropdown Năm học */}
-            <div className="relative inline-flex items-center">
-              <select
-                aria-label="Chọn năm học"
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                className="h-8.5 pl-2.5 sm:pl-3 pr-7 sm:pr-8 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-[12.5px] font-semibold text-slate-700 outline-none focus:border-[#1565C0] focus:ring-2 focus:ring-blue-100 transition appearance-none cursor-pointer shadow-2xs"
-              >
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={14}
-                strokeWidth={2.3}
-                className="text-slate-500 absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              />
-            </div>
-
-            {/* Dropdown Học kỳ */}
-            <div className="relative inline-flex items-center">
-              <select
-                aria-label="Chọn học kỳ"
-                value={semester}
-                onChange={(e) => setSemester(e.target.value as SemesterCode)}
-                className="h-8.5 pl-2.5 sm:pl-3 pr-7 sm:pr-8 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-[12.5px] font-semibold text-slate-700 outline-none focus:border-[#1565C0] focus:ring-2 focus:ring-blue-100 transition appearance-none cursor-pointer shadow-2xs"
-              >
-                {semesters.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={14}
-                strokeWidth={2.3}
-                className="text-slate-500 absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              />
-            </div>
-          </div>
         </div>
 
         {/* ========================================================
@@ -197,9 +147,8 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
 
               <ChevronDown
                 size={14}
-                className={`text-slate-400 group-hover:text-slate-600 transition-transform duration-200 shrink-0 ${
-                  profileOpen ? 'rotate-180' : ''
-                }`}
+                className={`text-slate-400 group-hover:text-slate-600 transition-transform duration-200 shrink-0 ${profileOpen ? 'rotate-180' : ''
+                  }`}
               />
             </button>
 

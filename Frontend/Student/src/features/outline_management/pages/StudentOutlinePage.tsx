@@ -4,7 +4,6 @@ import {
   Award,
   ChevronDown,
   Clock,
-  Eye,
   FileUp,
   FileX,
   Send,
@@ -14,7 +13,7 @@ import { useMyInfo } from '@/features/auth'
 import { useCurrentSemester, useSemesters } from '@/features/registration_management'
 import { toast } from '@/shared/components/feedback/toast.store'
 import { Skeleton } from '@/shared/components/ui'
-import { cn, formatDate } from '@/shared/utils'
+import { cn, formatDate, formatStudentSubmittedFileName } from '@/shared/utils'
 import { OnlineOutlineEditorModal } from '../components/OnlineOutlineEditorModal'
 import { SubmitOutlineFileModal } from '../components/SubmitOutlineFileModal'
 import { useMyOutline, useSubmitOutline } from '../hooks/useOutlineManagement'
@@ -836,7 +835,10 @@ export default function StudentOutlinePage() {
               ) : (
                 outlineHistories.map((row) => {
                   const canOpenFile = isSafeFileUrl(row.outlineHistoryFile)
-                  const displayFileName = extractOutlineFileName(row.outlineHistoryFile)
+                  const displayFileName = formatStudentSubmittedFileName(
+                    studentMeta.name,
+                    extractOutlineFileName(row.outlineHistoryFile),
+                  )
                   const rowAdvisorFeedback = row.advisorFeedback?.trim() || null
 
                   const reviewerFeedbackText = row.reviewFeedback?.trim() || '—'
@@ -847,27 +849,17 @@ export default function StudentOutlinePage() {
                         {formatDate(row.submittedAt, 'full') || '—'}
                       </td>
                       <td className="py-3.5 px-5 font-normal text-slate-900">
-                        <div className="inline-flex items-center gap-2 flex-wrap">
+                        <div>
                           {canOpenFile ? (
-                            <>
-                              <a
-                                href={row.outlineHistoryFile}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="hover:text-[#1565C0] hover:underline font-medium break-all"
-                              >
-                                {displayFileName}
-                              </a>
-                              <a
-                                href={`/student/outline/preview?url=${encodeURIComponent(row.outlineHistoryFile)}&file=${encodeURIComponent(displayFileName)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-1 rounded text-slate-400 hover:text-[#1565C0] hover:bg-blue-50 transition"
-                                title="Xem đề cương"
-                              >
-                                <Eye size={15} />
-                              </a>
-                            </>
+                            <a
+                              href={row.outlineHistoryFile}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Xem đề cương"
+                              className="hover:text-[#1565C0] hover:underline font-medium break-all"
+                            >
+                              {displayFileName}
+                            </a>
                           ) : (
                             <span className="font-medium break-all">{displayFileName}</span>
                           )}

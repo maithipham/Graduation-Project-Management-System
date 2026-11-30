@@ -14,21 +14,7 @@ export const OUTLINE_MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024 // Nhỏ hơn 10 MB
 export const OUTLINE_ALLOWED_EXTENSIONS = ['doc', 'docx', 'pdf'] as const
 export const OUTLINE_MAX_TITLE_LENGTH = 500
 
-/** Validate định dạng tên file chung: Tenlop_MaSV_HoVaTen.<ext> */
-export function isValidDocumentFileName(fileName: string): boolean {
-  const trimmed = fileName.trim()
-  const slashIndex = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'))
-  const fileNameOnly = slashIndex >= 0 ? trimmed.slice(slashIndex + 1).trim() : trimmed
-  const dotIndex = fileNameOnly.lastIndexOf('.')
-  if (dotIndex <= 0 || dotIndex >= fileNameOnly.length - 1) {
-    return false
-  }
-  const baseName = fileNameOnly.slice(0, dotIndex).trim()
-  const parts = baseName.split('_')
-  return parts.length === 3 && parts.every((part) => part.trim().length > 0)
-}
-
-/** Kiểm tra file đề cương theo quy định Backend (.doc, .docx, .pdf, < 10 MB và Tenlop_MaSV_HoVaTen). */
+/** Kiểm tra file đề cương theo quy định Backend (.doc, .docx, .pdf và < 10 MB). */
 export function validateOutlineFile(file: File | null | undefined): string | null {
   if (!file || file.size === 0 || !file.name.trim()) {
     return 'Vui lòng chọn file đề cương cần tải lên.'
@@ -44,9 +30,6 @@ export function validateOutlineFile(file: File | null | undefined): string | nul
   }
   if (file.size >= OUTLINE_MAX_FILE_SIZE_BYTES) {
     return 'Dung lượng file đề cương phải nhỏ hơn 10 MB.'
-  }
-  if (!isValidDocumentFileName(file.name)) {
-    return 'Tên file không đúng định dạng! Vui lòng đổi tên file theo định dạng Tenlop_MaSV_HoVaTen (VD: DHKTPM17A_22110001_NguyenVanAn.pdf)'
   }
   return null
 }

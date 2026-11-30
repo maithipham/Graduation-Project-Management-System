@@ -448,11 +448,11 @@ const FinalReportReviewModalContent: React.FC<{
                 />
               </FormField>
               <p className="text-[11.5px] text-slate-500 leading-relaxed">
-                Lưu ý: Bắt buộc tải lên file PDF kết quả quét đạo văn chuẩn (Turnitin / KiểmTraTàiLiệu / DoIT). Tên file/tài liệu khi quét nên theo chuẩn{' '}
-                <code className="px-1 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">
-                  Lop_MSV_HoTen
-                </code>{' '}
-                để hệ thống tự động nhận diện và đối chiếu Mã sinh viên.
+                Lưu ý: Bắt buộc tải lên file PDF kết quả quét đạo văn chuẩn (Turnitin / KiểmTraTàiLiệu / DoIT). Không bắt buộc đặt tên file theo quy chuẩn, nhưng mục{' '}
+                <strong className="font-semibold text-slate-700">
+                  Tên tài liệu
+                </strong>{' '}
+                bên trong nội dung trang 1 của file PDF phải chứa Mã sinh viên để hệ thống tự động nhận diện và đối chiếu.
               </p>
             </div>
 

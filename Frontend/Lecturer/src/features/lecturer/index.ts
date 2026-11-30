@@ -5,7 +5,6 @@ export * from './supervisor_registration'
 export * from './topic_proposal'
 export * from './outline_review'
 export * from './report_check'
-export { isValidDocumentFileName } from './report_check'
 export * from './guiding_evaluation'
 export * from './defense_management'
 // outline_review và defense_management cùng khai báo ThesisStage → chỉ định rõ bản dùng ở public API

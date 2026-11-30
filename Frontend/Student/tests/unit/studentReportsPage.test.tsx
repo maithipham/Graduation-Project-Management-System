@@ -190,4 +190,119 @@ describe('StudentReportsPage', () => {
       screen.queryByText(/không thể nộp báo cáo Final\./),
     ).not.toBeInTheDocument()
   })
+
+  it('hiển thị tên tệp báo cáo SV nộp theo tên không dấu, giữ nguyên file của GVHD, bỏ icon mắt và mở tab mới', () => {
+    mockGetMyFinalReport.mockReturnValue({
+      publicId: 'rep-1',
+      topicPublicId: 'top-1',
+      topicName: 'Hệ thống Quản lý Đồ án TLU',
+      currentStage: 'STAGE_3_OUTLINE_APPROVED',
+      topicStatus: 'IN_PROGRESS',
+      disqualificationReason: null,
+      studentPublicId: 'stu-1',
+      studentCode: '2051060001',
+      studentName: 'Phạm Thái An',
+      lecturerPublicId: 'lec-1',
+      lecturerName: 'TS. Trần Văn Bình',
+      coLecturerPublicId: null,
+      coLecturerName: null,
+      finalReportFile: 'https://res.cloudinary.com/demo/raw/upload/bao_cao_bat_ky.pdf',
+      plagiarismRate: 12,
+      plagiarismFile: 'https://res.cloudinary.com/demo/raw/upload/minh_chung_dao_van.pdf',
+      supervisorFeedback: 'Đạt yêu cầu',
+      status: 'APPROVED',
+      statusDescription: 'Đã duyệt đạt',
+      submittedAt: '2026-11-12T15:30:00',
+      reviewedAt: '2026-11-13T10:00:00',
+      progressReport: {
+        publicId: 'prog-1',
+        topicPublicId: 'top-1',
+        progressFile: 'https://res.cloudinary.com/demo/raw/upload/Phieu_theo_doi_2051060001.pdf',
+        supervisorNote: null,
+        submittedAt: '2026-11-10T09:00:00',
+        supervisorPublicId: 'lec-1',
+        supervisorName: 'TS. Trần Văn Bình',
+      },
+      canSubmitProgressReport: false,
+      canReview: false,
+      deadlineName: 'Hạn nộp báo cáo',
+      deadlineStartDate: '2026-11-01T00:00:00',
+      deadlineEndDate: '2026-11-29T16:30:00',
+      deadlineActive: true,
+      deadlineStatus: 'OPEN',
+      histories: [
+        {
+          publicId: 'hist-1',
+          finalHistoryFile: 'https://res.cloudinary.com/demo/raw/upload/bao_cao_bat_ky.pdf',
+          plagiarismRate: 12,
+          plagiarismHistoryFile: 'https://res.cloudinary.com/demo/raw/upload/minh_chung_dao_van.pdf',
+          status: 'APPROVED',
+          statusDescription: 'Đã duyệt đạt',
+          supervisorFeedback: 'Đạt yêu cầu',
+          submittedAt: '2026-11-12T15:30:00',
+          reviewedAt: '2026-11-13T10:00:00',
+        },
+      ],
+    })
+
+    const { container } = renderPage()
+
+    const reportLink = screen.getByRole('link', { name: 'Pham Thai An' })
+    expect(reportLink).toHaveAttribute(
+      'href',
+      'https://res.cloudinary.com/demo/raw/upload/bao_cao_bat_ky.pdf',
+    )
+    expect(reportLink).toHaveAttribute('target', '_blank')
+
+    const progressLink = screen.getByRole('link', { name: 'Phieu_theo_doi_2051060001.pdf' })
+    expect(progressLink).toHaveAttribute('target', '_blank')
+
+    const plagiarismLink = screen.getByRole('link', { name: 'minh_chung_dao_van.pdf' })
+    expect(plagiarismLink).toHaveAttribute('target', '_blank')
+
+    // Chỉ có 3 link (phiếu theo dõi, báo cáo SV nộp, minh chứng trùng lặp) — không còn link icon mắt
+    expect(container.querySelectorAll('a')).toHaveLength(3)
+  })
+
+  it('không hiển thị thông báo chưa hoàn thành phê duyệt đề cương khi đề tài chưa duyệt đề cương', () => {
+    mockGetMyFinalReport.mockReturnValue({
+      publicId: null,
+      topicPublicId: 'top-1',
+      topicName: 'Hệ thống Quản lý Đồ án TLU',
+      currentStage: 'STAGE_2_TOPIC_CONFIRMED',
+      topicStatus: 'IN_PROGRESS',
+      disqualificationReason: null,
+      studentPublicId: 'stu-1',
+      studentCode: '2051060001',
+      studentName: 'Nguyễn Văn An',
+      lecturerPublicId: 'lec-1',
+      lecturerName: 'TS. Trần Văn Bình',
+      coLecturerPublicId: null,
+      coLecturerName: null,
+      finalReportFile: null,
+      plagiarismRate: null,
+      plagiarismFile: null,
+      supervisorFeedback: null,
+      status: null,
+      statusDescription: null,
+      submittedAt: null,
+      reviewedAt: null,
+      progressReport: null,
+      canSubmitProgressReport: false,
+      canReview: false,
+      deadlineName: 'Hạn nộp báo cáo',
+      deadlineStartDate: '2026-11-01T00:00:00',
+      deadlineEndDate: '2026-11-29T16:30:00',
+      deadlineActive: true,
+      deadlineStatus: 'OPEN',
+      histories: [],
+    })
+
+    renderPage()
+
+    expect(
+      screen.queryByText('Đề tài chưa hoàn thành phê duyệt đề cương, chưa thể nộp báo cáo Final.'),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /NỘP BÁO CÁO/i })).toBeDisabled()
+  })
 })

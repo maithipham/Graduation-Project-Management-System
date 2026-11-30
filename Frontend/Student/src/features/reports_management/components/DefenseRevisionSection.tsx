@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
-import { AlertTriangle, Clock, Eye, FilePen, History, Upload } from 'lucide-react'
+import { AlertTriangle, Clock, FilePen, History, Upload } from 'lucide-react'
+import { useMyInfo } from '@/features/auth'
 import { Skeleton } from '@/shared/components/ui'
-import { cn, formatDate } from '@/shared/utils'
+import { cn, formatDate, formatStudentSubmittedFileName } from '@/shared/utils'
 import { useMyDefenseRevision, useSubmitDefenseRevision } from '../hooks/useDefenseRevision'
 import { isSafeReportFileUrl } from '../services/reports.service'
 import type {
@@ -46,10 +47,9 @@ function FileLink({ url, name, fallback }: { url: string | null; name: string | 
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 font-medium text-slate-800 hover:text-[#1565C0] hover:underline break-all"
+      className="font-medium text-slate-800 hover:text-[#1565C0] hover:underline break-all"
     >
       {label}
-      <Eye className="w-3.5 h-3.5 shrink-0 text-slate-400" />
     </a>
   )
 }
@@ -78,6 +78,7 @@ function getLockedReason(revision: DefenseRevisionResponse): string | null {
  * Chỉ hiện khi Thư ký đánh dấu sinh viên phải nộp lại trong biên bản và Hội đồng đã hoàn tất bảo vệ.
  */
 export const DefenseRevisionSection: React.FC = () => {
+  const { data: user } = useMyInfo({ enabled: false })
   const { data: revision, isPending, isError } = useMyDefenseRevision()
   const submitMutation = useSubmitDefenseRevision()
   const [modalOpen, setModalOpen] = useState(false)
@@ -99,6 +100,7 @@ export const DefenseRevisionSection: React.FC = () => {
   const histories = revision.histories ?? []
   const lockedReason = getLockedReason(revision)
   const isResubmit = histories.length > 0
+  const studentDisplayName = revision.studentName || user?.name?.trim()
 
   const handleSubmit = async (values: SubmitRevisionValues) => {
     await submitMutation.mutateAsync({ revisionPublicId: revision.revisionPublicId, ...values })
@@ -186,7 +188,10 @@ export const DefenseRevisionSection: React.FC = () => {
                 <span className="text-slate-500 shrink-0">Báo cáo đã sửa:</span>
                 <FileLink
                   url={revision.revisedReportFile}
-                  name={revision.revisedReportFileName}
+                  name={formatStudentSubmittedFileName(
+                    studentDisplayName,
+                    revision.revisedReportFileName || 'Báo cáo',
+                  )}
                   fallback="Báo cáo"
                 />
               </div>
@@ -252,7 +257,14 @@ export const DefenseRevisionSection: React.FC = () => {
                     </td>
                     <td className="py-3 px-5 space-y-1">
                       <div>
-                        <FileLink url={h.revisedReportFile} name={h.revisedReportFileName} fallback="Báo cáo" />
+                        <FileLink
+                          url={h.revisedReportFile}
+                          name={formatStudentSubmittedFileName(
+                            studentDisplayName,
+                            h.revisedReportFileName || 'Báo cáo',
+                          )}
+                          fallback="Báo cáo"
+                        />
                       </div>
                       {h.explanationFile && (
                         <div>

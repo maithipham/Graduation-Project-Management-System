@@ -5,13 +5,13 @@ import {
   ChevronDown,
   ClipboardCheck,
   Clock,
-  Eye,
   FileX,
   Upload,
 } from 'lucide-react'
+import { useMyInfo } from '@/features/auth'
 import { useCurrentSemester, useSemesters } from '@/features/registration_management'
 import { Skeleton } from '@/shared/components/ui'
-import { cn, formatDate } from '@/shared/utils'
+import { cn, formatDate, formatStudentSubmittedFileName } from '@/shared/utils'
 import { DefenseRevisionSection } from '../components/DefenseRevisionSection'
 import { SubmitReportModal } from '../components/SubmitReportModal'
 import { useMyFinalReport, useSubmitFinalReport } from '../hooks/useReportsManagement'
@@ -21,6 +21,7 @@ import {
   formatReportDeadlineName,
   getFinalReportSubmitState,
   getReportDeadlineBoxDisplay,
+  isOutlineApprovedForFinalReport,
 } from '../utils/reportDeadline'
 
 const selectClass =
@@ -76,38 +77,32 @@ function renderStatusBadge(
   )
 }
 
-function renderFileLink(fileUrl: string | null | undefined, fallbackName: string, title: string) {
+function renderFileLink(
+  fileUrl: string | null | undefined,
+  fallbackName: string,
+  title: string,
+  displayNameOverride?: string | null,
+) {
   if (!fileUrl) return <span className="text-slate-400">Chưa có</span>
-  const fileName = extractReportFileName(fileUrl, fallbackName)
+  const fileName = displayNameOverride?.trim() || extractReportFileName(fileUrl, fallbackName)
   if (!isSafeReportFileUrl(fileUrl)) {
     return <span className="font-medium text-slate-800 break-all">{fileName}</span>
   }
   return (
-    <div className="inline-flex items-center gap-1.5 flex-wrap">
-      <a
-        href={fileUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="hover:text-[#1565C0] hover:underline font-medium text-slate-800 break-all"
-        title={title}
-      >
-        {fileName}
-      </a>
-      <a
-        href={fileUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="p-0.5 rounded text-slate-400 hover:text-[#1565C0] hover:bg-blue-50 transition shrink-0"
-        title={title}
-        aria-label={title}
-      >
-        <Eye className="w-4 h-4" />
-      </a>
-    </div>
+    <a
+      href={fileUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="hover:text-[#1565C0] hover:underline font-medium text-slate-800 break-all"
+      title={title}
+    >
+      {fileName}
+    </a>
   )
 }
 
 export default function StudentReportsPage() {
+  const { data: user } = useMyInfo({ enabled: false })
   // 0. Bộ lọc Năm học & Học kỳ (giống màn hình đăng ký GVHD & đề cương)
   const { data: semester } = useCurrentSemester()
   const { data: semesters = [], isLoading: isLoadingSemesters } = useSemesters()
@@ -178,9 +173,16 @@ export default function StudentReportsPage() {
 
   const hasTopic = Boolean(reportData?.topicPublicId)
   const isDisqualified = reportData?.topicStatus === 'DISQUALIFIED'
+  const isOutlinePending =
+    hasTopic &&
+    reportData?.topicStatus === 'IN_PROGRESS' &&
+    !isOutlineApprovedForFinalReport(reportData)
   const histories = reportData?.histories ?? []
   const hasSubmittedBefore = Boolean(reportData?.publicId) || histories.length > 0
   const progressReport = reportData?.progressReport ?? null
+  const studentSubmittedFileName = formatStudentSubmittedFileName(
+    reportData?.studentName || user?.name?.trim(),
+  )
 
   const handleAcademicYearChange = (nextAcademicYear: string) => {
     if (nextAcademicYear === selectedAcademicYear) return
@@ -377,6 +379,7 @@ export default function StudentReportsPage() {
                   </p>
                 ) : (
                   !isDisqualified &&
+                  !isOutlinePending &&
                   !submitState.canSubmit &&
                   submitState.reason && (
                     <p
@@ -523,6 +526,7 @@ export default function StudentReportsPage() {
                         row.finalHistoryFile,
                         'Bao_cao_Final',
                         'Xem tệp báo cáo',
+                        studentSubmittedFileName,
                       )}
                     </td>
 
