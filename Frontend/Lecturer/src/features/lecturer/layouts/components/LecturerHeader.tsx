@@ -65,7 +65,7 @@ export const LecturerHeader: React.FC<LecturerHeaderProps> = ({
 
 
   const displayName = user?.name || 'Giảng viên'
-  const displayTitle = 'Giảng viên hướng dẫn'
+  const displayTitle = 'Giảng viên'
   const initials = displayName
     .replace(/^(PGS\.TS\.|TS\.|ThS\.|GS\.TS\.)\s*/, '')
     .trim()

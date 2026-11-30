@@ -2,8 +2,6 @@ import { useMemo, useState } from 'react'
 import {
   ChevronDown,
   Clock,
-  Download,
-  Eye,
   FileQuestion,
   FileText,
   History,
@@ -36,6 +34,10 @@ import {
   hasTrackingFile,
   isEvaluationCompleted,
 } from '../utils/guidingEvaluation.utils'
+import {
+  downloadProgressFileAs,
+  getCleanProgressFileName,
+} from '../utils/progressFileName.utils'
 
 export default function GuidingEvaluationPage() {
   const [pickedSemesterPublicId, setPickedSemesterPublicId] = useState<
@@ -381,19 +383,19 @@ export default function GuidingEvaluationPage() {
                 <th className="py-3.5 px-5 text-slate-600 font-bold uppercase tracking-wider text-[11.5px] bg-slate-50 w-16 text-center">
                   STT
                 </th>
-                <th className="py-3.5 px-5 bg-slate-50 min-w-[220px]">
+                <th className="py-3.5 px-5 bg-slate-50 min-w-[180px]">
                   SINH VIÊN HƯỚNG DẪN
                 </th>
-                <th className="py-3.5 px-5 bg-slate-50 min-w-[300px]">
+                <th className="py-3.5 px-5 bg-slate-50 min-w-[220px]">
                   ĐỀ TÀI & BÁO CÁO FINAL
                 </th>
-                <th className="py-3.5 px-5 bg-slate-50 min-w-[250px]">
+                <th className="py-3.5 px-5 bg-slate-50 min-w-[220px]">
                   PHIẾU THEO DÕI TIẾN ĐỘ
                 </th>
-                <th className="py-3.5 px-5 bg-slate-50 min-w-[160px]">
+                <th className="py-3.5 px-5 bg-slate-50 min-w-[140px]">
                   ĐIỂM HƯỚNG DẪN
                 </th>
-                <th className="py-3.5 px-5 bg-slate-50 min-w-[150px]">
+                <th className="py-3.5 px-5 bg-slate-50 min-w-[120px]">
                   TRẠNG THÁI
                 </th>
               </tr>
@@ -495,8 +497,8 @@ export default function GuidingEvaluationPage() {
                         >
                           {item.topic}
                         </div>
+                        {item.publicId && (
                         <div className="mt-1.5 flex items-center gap-2 flex-wrap">
-                          {item.publicId ? (
                             <button
                               type="button"
                               onClick={() => setDetailTarget(item)}
@@ -507,12 +509,8 @@ export default function GuidingEvaluationPage() {
                                 {item.finalReportStatusDescription || 'Xem báo cáo Final'}
                               </span>
                             </button>
-                          ) : (
-                            <span className="text-[11.5px] text-slate-400 italic">
-                              Sinh viên chưa nộp báo cáo Final
-                            </span>
-                          )}
                         </div>
+                        )}
                       </td>
 
                       {/* 4. PHIẾU THEO DÕI TIẾN ĐỘ */}
@@ -552,34 +550,31 @@ export default function GuidingEvaluationPage() {
                           <div className="space-y-1">
                             <div className="inline-flex items-center gap-1.5 max-w-[280px]">
                               <FileText className="w-4 h-4 text-blue-600 shrink-0" />
-                              <button
-                                type="button"
-                                onClick={() => setPreviewTarget(item)}
-                                className="text-blue-600 hover:text-blue-800 hover:underline font-medium text-[12.5px] truncate cursor-pointer"
-                                title="Nhấp để xem trước phiếu theo dõi"
-                              >
-                                {item.fileName}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setPreviewTarget(item)}
-                                className="text-slate-400 hover:text-blue-600 p-1 rounded-md hover:bg-blue-50 transition cursor-pointer shrink-0"
-                                title="Xem trước phiếu theo dõi"
-                                aria-label="Xem trước phiếu theo dõi"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                              </button>
-                              {isSafeProgressFileUrl(item.progressFileUrl) && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDownloadTrackingFile(item)}
-                                  className="text-slate-400 hover:text-blue-600 p-1 rounded-md hover:bg-blue-50 transition cursor-pointer shrink-0"
-                                  title="Tải xuống phiếu theo dõi"
-                                  aria-label="Tải xuống phiếu theo dõi"
-                                >
-                                  <Download className="w-3.5 h-3.5" />
-                                </button>
-                              )}
+                              {(() => {
+                                // Tên gốc của phiếu (bỏ tiền tố uuid BE thêm vào); bấm tên để tải về máy
+                                const cleanName = getCleanProgressFileName(
+                                  item.progressFileUrl,
+                                  `phieu-tien-do-${item.mssv}`,
+                                )
+                                const fileUrl = item.progressFileUrl
+                                if (!fileUrl || !isSafeProgressFileUrl(fileUrl)) {
+                                  return (
+                                    <span className="min-w-0 font-medium text-[12.5px] text-slate-700 truncate">
+                                      {cleanName}
+                                    </span>
+                                  )
+                                }
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => void downloadProgressFileAs(fileUrl, cleanName)}
+                                    className="min-w-0 text-blue-600 hover:text-blue-800 hover:underline font-medium text-[12.5px] truncate cursor-pointer"
+                                    title={`Tải xuống ${cleanName}`}
+                                  >
+                                    {cleanName}
+                                  </button>
+                                )
+                              })()}
                             </div>
                             <div className="flex items-center gap-2 text-[11px] text-slate-400 font-normal flex-wrap">
                               {item.submittedAt && (
@@ -602,14 +597,6 @@ export default function GuidingEvaluationPage() {
                                 </>
                               )}
                             </div>
-                            {item.supervisorNote && (
-                              <div
-                                className="text-[11px] text-slate-500 line-clamp-1 max-w-[280px]"
-                                title={item.supervisorNote}
-                              >
-                                Ghi chú: {item.supervisorNote}
-                              </div>
-                            )}
                           </div>
                         )}
                       </td>

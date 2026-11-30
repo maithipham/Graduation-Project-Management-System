@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import React, { useEffect, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -13,8 +13,8 @@ import {
   FileUp,
   History,
   X,
-} from 'lucide-react'
-import { toast } from '@/shared/components/feedback/toast.store'
+} from "lucide-react";
+import { toast } from "@/shared/components/feedback/toast.store";
 import {
   Button,
   FileDropZone,
@@ -22,10 +22,10 @@ import {
   Input,
   Skeleton,
   Textarea,
-} from '@/shared/components/ui'
-import { isApiError } from '@/shared/types'
-import { cn, formatDate } from '@/shared/utils'
-import { useFinalReportDetail } from '../hooks/useReportCheck'
+} from "@/shared/components/ui";
+import { isApiError } from "@/shared/types";
+import { cn, formatDate } from "@/shared/utils";
+import { useFinalReportDetail } from "../hooks/useReportCheck";
 import {
   canReviewFinalReport,
   extractReportFileName,
@@ -37,131 +37,134 @@ import {
   isSafeReportFileUrl,
   resolvePlagiarismReviewError,
   validatePlagiarismFile,
-} from '../services/reportCheck.service'
+} from "../services/reportCheck.service";
 import {
   type FinalReportDecision,
   type FinalReportStatus,
   type ReportCheckItem,
   type ReviewFinalReportPayload,
-} from '../types/reportCheck.types'
+} from "../types/reportCheck.types";
 
 const DECISION_META: Record<
   FinalReportDecision,
   { label: string; description: string; activeClass: string }
 > = {
   APPROVED: {
-    label: 'Duyệt đạt (APPROVED)',
-    description: 'Báo cáo đạt yêu cầu, đủ điều kiện chuyển sang bước phản biện.',
-    activeClass: 'border-emerald-500 bg-emerald-50/70 text-emerald-900',
+    label: "Duyệt đạt",
+    description:
+      "Báo cáo đạt yêu cầu, đủ điều kiện chuyển sang bước phản biện.",
+    activeClass: "border-emerald-500 bg-emerald-50/70 text-emerald-900",
   },
   REQUEST_CHANGES: {
-    label: 'Yêu cầu chỉnh sửa (REQUEST_CHANGES)',
-    description: 'Sinh viên xem kết quả đạo văn, nhận xét và nộp lại khi còn hạn OPEN.',
-    activeClass: 'border-amber-500 bg-amber-50/70 text-amber-900',
+    label: "Yêu cầu chỉnh sửa",
+    description:
+      "Sinh viên xem kết quả đạo văn, nhận xét và nộp lại khi còn hạn OPEN.",
+    activeClass: "border-amber-500 bg-amber-50/70 text-amber-900",
   },
   REJECTED: {
-    label: 'Không đạt (REJECTED)',
-    description: 'Đề tài sẽ chuyển sang trạng thái DISQUALIFIED trong học kỳ này.',
-    activeClass: 'border-rose-500 bg-rose-50/70 text-rose-900',
+    label: "Không đạt (REJECTED)",
+    description:
+      "Đề tài sẽ chuyển sang trạng thái DISQUALIFIED trong học kỳ này.",
+    activeClass: "border-rose-500 bg-rose-50/70 text-rose-900",
   },
-}
+};
 
 const HISTORY_STATUS_BADGE: Record<
   FinalReportStatus,
   { label: string; className: string }
 > = {
   APPROVED: {
-    label: 'Đã duyệt đạt',
-    className: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    label: "Đã duyệt đạt",
+    className: "bg-emerald-50 text-emerald-700 border border-emerald-200",
   },
   REQUEST_CHANGES: {
-    label: 'Yêu cầu chỉnh sửa',
-    className: 'bg-amber-50 text-amber-700 border border-amber-200',
+    label: "Yêu cầu chỉnh sửa",
+    className: "bg-amber-50 text-amber-700 border border-amber-200",
   },
   REJECTED: {
-    label: 'Không đạt',
-    className: 'bg-rose-50 text-rose-700 border border-rose-200',
+    label: "Không đạt",
+    className: "bg-rose-50 text-rose-700 border border-rose-200",
   },
   PENDING: {
-    label: 'Đã nộp, chờ nhận xét',
-    className: 'bg-blue-50 text-[#1565C0] border border-blue-200',
+    label: "Đã nộp, chờ nhận xét",
+    className: "bg-blue-50 text-[#1565C0] border border-blue-200",
   },
-}
+};
 
 // ==========================================
 // 1. MODAL THẨM ĐỊNH & NỘP FILE KIỂM TRA TRÙNG LẶP
 // ==========================================
 interface FinalReportReviewModalProps {
-  item: ReportCheckItem | null
-  initialDecision?: FinalReportDecision
-  isSubmitting?: boolean
-  onClose: () => void
-  onSubmitReview: (payload: ReviewFinalReportPayload) => Promise<void>
+  item: ReportCheckItem | null;
+  initialDecision?: FinalReportDecision;
+  isSubmitting?: boolean;
+  onClose: () => void;
+  onSubmitReview: (payload: ReviewFinalReportPayload) => Promise<void>;
 }
 
 function createReviewSchema(allowedDecisions: FinalReportDecision[]) {
   return z
     .object({
       decision: z
-        .enum(['APPROVED', 'REQUEST_CHANGES', 'REJECTED'], {
-          error: 'Vui lòng chọn kết quả thẩm định báo cáo',
+        .enum(["APPROVED", "REQUEST_CHANGES", "REJECTED"], {
+          error: "Vui lòng chọn kết quả thẩm định báo cáo",
         })
         .refine((val) => allowedDecisions.includes(val), {
-          message: 'Quyết định không hợp lệ với trạng thái thời hạn hiện tại',
+          message: "Quyết định không hợp lệ với trạng thái thời hạn hiện tại",
         }),
       plagiarismRate: z
-        .number({ error: 'Vui lòng nhập tỷ lệ đạo văn' })
-        .min(0, 'Tỷ lệ đạo văn phải nằm trong khoảng 0% đến 100%')
-        .max(100, 'Tỷ lệ đạo văn phải nằm trong khoảng 0% đến 100%'),
+        .number({ error: "Vui lòng nhập tỷ lệ đạo văn" })
+        .min(0, "Tỷ lệ đạo văn phải nằm trong khoảng 0% đến 100%")
+        .max(100, "Tỷ lệ đạo văn phải nằm trong khoảng 0% đến 100%"),
       plagiarismFile: z
         .custom<File | null>((val) => val === null || val instanceof File)
         .superRefine((file, ctx) => {
-          const error = validatePlagiarismFile(file)
+          const error = validatePlagiarismFile(file);
           if (error) {
-            ctx.addIssue({ code: 'custom', message: error })
+            ctx.addIssue({ code: "custom", message: error });
           }
         }),
-      feedback: z.string().trim().max(2000, 'Nhận xét tối đa 2000 ký tự'),
+      feedback: z.string().trim().max(2000, "Nhận xét tối đa 2000 ký tự"),
     })
     .refine(
-      (data) => !(data.decision === 'APPROVED' && data.plagiarismRate > 35),
+      (data) => !(data.decision === "APPROVED" && data.plagiarismRate > 35),
       {
-        message: 'Tỷ lệ đạo văn vượt quá 35%, không đủ điều kiện phê duyệt Đạt',
-        path: ['plagiarismRate'],
+        message: "Tỷ lệ đạo văn vượt quá 35%, không đủ điều kiện phê duyệt Đạt",
+        path: ["plagiarismRate"],
       },
-    )
+    );
 }
 
-type ReviewFormValues = z.infer<ReturnType<typeof createReviewSchema>>
+type ReviewFormValues = z.infer<ReturnType<typeof createReviewSchema>>;
 
 const FinalReportReviewModalContent: React.FC<{
-  item: ReportCheckItem
-  initialDecision?: FinalReportDecision
-  isSubmitting: boolean
-  onClose: () => void
-  onSubmitReview: (payload: ReviewFinalReportPayload) => Promise<void>
+  item: ReportCheckItem;
+  initialDecision?: FinalReportDecision;
+  isSubmitting: boolean;
+  onClose: () => void;
+  onSubmitReview: (payload: ReviewFinalReportPayload) => Promise<void>;
 }> = ({ item, initialDecision, isSubmitting, onClose, onSubmitReview }) => {
-  const allowedDecisions = getAllowedReviewDecisions(item.deadlineStatus)
+  const allowedDecisions = getAllowedReviewDecisions(item.deadlineStatus);
   const deadlineInfo = formatReportDeadlineForReview(
     item.deadlineEndDate,
     item.deadlineStatus,
-    (iso) => formatDate(iso, 'full'),
+    (iso) => formatDate(iso, "full"),
     item.deadlineStartDate,
-  )
+  );
 
   const isInitialRateOverLimit =
-    typeof item.plagiarismRate === 'number' && item.plagiarismRate > 35
+    typeof item.plagiarismRate === "number" && item.plagiarismRate > 35;
 
   const defaultDecision =
     initialDecision &&
     allowedDecisions.includes(initialDecision) &&
-    !(initialDecision === 'APPROVED' && isInitialRateOverLimit)
+    !(initialDecision === "APPROVED" && isInitialRateOverLimit)
       ? initialDecision
       : isInitialRateOverLimit
-        ? (allowedDecisions.find((d) => d !== 'APPROVED') ?? 'REQUEST_CHANGES')
-        : (allowedDecisions[0] ?? 'APPROVED')
+        ? (allowedDecisions.find((d) => d !== "APPROVED") ?? "REQUEST_CHANGES")
+        : (allowedDecisions[0] ?? "APPROVED");
 
-  const reviewSchema = createReviewSchema(allowedDecisions)
+  const reviewSchema = createReviewSchema(allowedDecisions);
 
   const {
     register,
@@ -180,35 +183,35 @@ const FinalReportReviewModalContent: React.FC<{
           ? item.plagiarismRate
           : (undefined as unknown as number),
       plagiarismFile: null,
-      feedback: item.comment ?? '',
+      feedback: item.comment ?? "",
     },
-  })
+  });
 
-  const selectedDecision = useWatch({ control, name: 'decision' })
-  const selectedFile = useWatch({ control, name: 'plagiarismFile' })
-  const watchedPlagiarismRate = useWatch({ control, name: 'plagiarismRate' })
+  const selectedDecision = useWatch({ control, name: "decision" });
+  const selectedFile = useWatch({ control, name: "plagiarismFile" });
+  const watchedPlagiarismRate = useWatch({ control, name: "plagiarismRate" });
 
   const isPlagiarismOverLimit =
-    typeof watchedPlagiarismRate === 'number' &&
+    typeof watchedPlagiarismRate === "number" &&
     !Number.isNaN(watchedPlagiarismRate) &&
-    watchedPlagiarismRate > 35
+    watchedPlagiarismRate > 35;
 
   const [missingProgressReportError, setMissingProgressReportError] =
-    useState(false)
+    useState(false);
 
   useEffect(() => {
-    if (isPlagiarismOverLimit && selectedDecision === 'APPROVED') {
-      const fallbackDecision = allowedDecisions.find((d) => d !== 'APPROVED')
+    if (isPlagiarismOverLimit && selectedDecision === "APPROVED") {
+      const fallbackDecision = allowedDecisions.find((d) => d !== "APPROVED");
       if (fallbackDecision) {
-        setValue('decision', fallbackDecision, { shouldValidate: true })
+        setValue("decision", fallbackDecision, { shouldValidate: true });
       }
     }
-  }, [isPlagiarismOverLimit, selectedDecision, allowedDecisions, setValue])
+  }, [isPlagiarismOverLimit, selectedDecision, allowedDecisions, setValue]);
 
   const onSubmit = async (values: ReviewFormValues) => {
-    if (!item.publicId || !values.plagiarismFile) return
-    clearErrors('root.server')
-    setMissingProgressReportError(false)
+    if (!item.publicId || !values.plagiarismFile) return;
+    clearErrors("root.server");
+    setMissingProgressReportError(false);
 
     try {
       await onSubmitReview({
@@ -217,49 +220,52 @@ const FinalReportReviewModalContent: React.FC<{
         plagiarismFile: values.plagiarismFile,
         decision: values.decision,
         feedback: values.feedback || undefined,
-      })
+      });
     } catch (error) {
       if (isApiError(error)) {
-        const resolved = resolvePlagiarismReviewError(error.code, error.message)
+        const resolved = resolvePlagiarismReviewError(
+          error.code,
+          error.message,
+        );
 
         if (resolved.isStudentMismatch) {
-          toast.error(resolved.message)
+          toast.error(resolved.message);
         }
         if (resolved.isMissingProgressReport) {
-          setMissingProgressReportError(true)
+          setMissingProgressReportError(true);
         }
 
-        if (resolved.field === 'plagiarismRate') {
+        if (resolved.field === "plagiarismRate") {
           setError(
-            'plagiarismRate',
+            "plagiarismRate",
             { message: resolved.message },
             { shouldFocus: true },
-          )
-          return
+          );
+          return;
         }
-        if (resolved.field === 'plagiarismFile') {
-          setError('plagiarismFile', { message: resolved.message })
-          return
+        if (resolved.field === "plagiarismFile") {
+          setError("plagiarismFile", { message: resolved.message });
+          return;
         }
-        if (resolved.field === 'decision') {
-          setError('decision', { message: resolved.message })
-          return
+        if (resolved.field === "decision") {
+          setError("decision", { message: resolved.message });
+          return;
         }
-        setError('root.server', { message: resolved.message })
-        return
+        setError("root.server", { message: resolved.message });
+        return;
       }
-      setError('root.server', {
-        message: 'Không thể gửi kết quả thẩm định. Vui lòng thử lại.',
-      })
+      setError("root.server", {
+        message: "Không thể gửi kết quả thẩm định. Vui lòng thử lại.",
+      });
     }
-  }
+  };
 
   return (
     <div
       id="finalReportReviewModal"
       className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting) onClose()
+        if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
       <div className="bg-white rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
@@ -287,26 +293,33 @@ const FinalReportReviewModalContent: React.FC<{
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
                 <div>
-                  <span className="text-[11.5px] text-slate-500">Sinh viên: </span>
-                  <span className="font-bold text-slate-900">{item.name}</span>{' '}
-                  <span className="font-mono text-xs text-slate-600">({item.mssv})</span>
+                  <span className="text-[11.5px] text-slate-500">
+                    Sinh viên:{" "}
+                  </span>
+                  <span className="font-bold text-slate-900">{item.name}</span>{" "}
+                  <span className="font-mono text-xs text-slate-600">
+                    ({item.mssv})
+                  </span>
                 </div>
                 {deadlineInfo.badgeText && (
                   <span
                     className={cn(
-                      'px-2 py-0.5 rounded-full text-[11px] font-bold border',
-                      item.deadlineStatus === 'EXTENDED'
-                        ? 'bg-amber-50 text-amber-800 border-amber-200'
-                        : 'bg-blue-50 text-[#1565C0] border-blue-200',
+                      "px-2 py-0.5 rounded-full text-[11px] font-bold border",
+                      item.deadlineStatus === "EXTENDED"
+                        ? "bg-amber-50 text-amber-800 border-amber-200"
+                        : "bg-blue-50 text-[#1565C0] border-blue-200",
                     )}
                   >
-                    {deadlineInfo.badgeText}: {formatDate(item.deadlineEndDate, 'full')}
+                    {deadlineInfo.badgeText}:{" "}
+                    {formatDate(item.deadlineEndDate, "full")}
                   </span>
                 )}
               </div>
               <div className="text-[12.5px] text-slate-700">
                 <span className="text-slate-500">Đề tài: </span>
-                <span className="font-semibold text-slate-900">{item.topic}</span>
+                <span className="font-semibold text-slate-900">
+                  {item.topic}
+                </span>
               </div>
               {item.progressReport ? (
                 <div className="text-[12px] text-emerald-700 flex items-center gap-1.5 flex-wrap">
@@ -348,30 +361,30 @@ const FinalReportReviewModalContent: React.FC<{
               </span>
               <div className="grid grid-cols-1 gap-2">
                 {allowedDecisions.map((decision) => {
-                  const meta = DECISION_META[decision]
-                  const isChecked = selectedDecision === decision
+                  const meta = DECISION_META[decision];
+                  const isChecked = selectedDecision === decision;
                   const isApprovedDisabled =
-                    decision === 'APPROVED' && isPlagiarismOverLimit
-                  const isDisabled = isSubmitting || isApprovedDisabled
+                    decision === "APPROVED" && isPlagiarismOverLimit;
+                  const isDisabled = isSubmitting || isApprovedDisabled;
 
                   return (
                     <label
                       key={decision}
                       className={cn(
-                        'flex items-start gap-2.5 p-3 rounded-xl border transition',
+                        "flex items-start gap-2.5 p-3 rounded-xl border transition",
                         isApprovedDisabled
-                          ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
+                          ? "border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed"
                           : isChecked
                             ? meta.activeClass
-                            : 'border-slate-200 bg-white hover:border-slate-300 cursor-pointer',
-                        isSubmitting && 'opacity-60 cursor-not-allowed',
+                            : "border-slate-200 bg-white hover:border-slate-300 cursor-pointer",
+                        isSubmitting && "opacity-60 cursor-not-allowed",
                       )}
                     >
                       <input
                         type="radio"
                         value={decision}
                         disabled={isDisabled}
-                        {...register('decision')}
+                        {...register("decision")}
                         className="mt-0.5 accent-[#1565C0]"
                       />
                       <div className="min-w-0 flex-1">
@@ -383,14 +396,19 @@ const FinalReportReviewModalContent: React.FC<{
                             </span>
                           )}
                         </div>
-                        <div className="text-[11.5px] opacity-85 mt-0.5">{meta.description}</div>
+                        <div className="text-[11.5px] opacity-85 mt-0.5">
+                          {meta.description}
+                        </div>
                       </div>
                     </label>
-                  )
+                  );
                 })}
               </div>
               {errors.decision?.message && (
-                <p role="alert" className="text-xs font-semibold text-[#DC2626]">
+                <p
+                  role="alert"
+                  className="text-xs font-semibold text-[#DC2626]"
+                >
                   {errors.decision.message}
                 </p>
               )}
@@ -410,7 +428,7 @@ const FinalReportReviewModalContent: React.FC<{
                 max={100}
                 disabled={isSubmitting}
                 placeholder="Nhập chính xác tỷ lệ % hiển thị trên file PDF (VD: 12.5)"
-                {...register('plagiarismRate', { valueAsNumber: true })}
+                {...register("plagiarismRate", { valueAsNumber: true })}
               />
             </FormField>
 
@@ -421,8 +439,10 @@ const FinalReportReviewModalContent: React.FC<{
               >
                 <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                 <span>
-                  Tỷ lệ đạo văn vượt quá 35% (tối đa cho phép: 35.0%). Không thể phê duyệt Đạt.
-                  Vui lòng chọn &apos;Yêu cầu chỉnh sửa&apos; (khi đang mở nộp) hoặc &apos;Không đạt&apos; (khi gia hạn chấm).
+                  Tỷ lệ đạo văn vượt quá 35% (tối đa cho phép: 35.0%). Không thể
+                  phê duyệt Đạt. Vui lòng chọn &apos;Yêu cầu chỉnh sửa&apos;
+                  (khi đang mở nộp) hoặc &apos;Không đạt&apos; (khi gia hạn
+                  chấm).
                 </span>
               </div>
             )}
@@ -439,20 +459,23 @@ const FinalReportReviewModalContent: React.FC<{
                   accept=".pdf,application/pdf"
                   hint="Bắt buộc định dạng .pdf (nhỏ hơn 10 MB)"
                   onSelect={(file) => {
-                    clearErrors('root.server')
-                    setValue('plagiarismFile', file, { shouldValidate: true })
+                    clearErrors("root.server");
+                    setValue("plagiarismFile", file, { shouldValidate: true });
                   }}
                   onClear={() => {
-                    setValue('plagiarismFile', null, { shouldValidate: true })
+                    setValue("plagiarismFile", null, { shouldValidate: true });
                   }}
                 />
               </FormField>
               <p className="text-[11.5px] text-slate-500 leading-relaxed">
-                Lưu ý: Bắt buộc tải lên file PDF kết quả quét đạo văn chuẩn (Turnitin / KiểmTraTàiLiệu / DoIT). Không bắt buộc đặt tên file theo quy chuẩn, nhưng mục{' '}
+                Lưu ý: Bắt buộc tải lên file PDF kết quả quét đạo văn chuẩn
+                (Turnitin / KiểmTraTàiLiệu / DoIT). Không bắt buộc đặt tên file
+                theo quy chuẩn, nhưng mục{" "}
                 <strong className="font-semibold text-slate-700">
                   Tên tài liệu
-                </strong>{' '}
-                bên trong nội dung trang 1 của file PDF phải chứa Mã sinh viên để hệ thống tự động nhận diện và đối chiếu.
+                </strong>{" "}
+                bên trong nội dung trang 1 của file PDF phải chứa Mã sinh viên
+                để hệ thống tự động nhận diện và đối chiếu.
               </p>
             </div>
 
@@ -460,9 +483,10 @@ const FinalReportReviewModalContent: React.FC<{
             <FormField
               label="Ý kiến nhận xét của GVHD"
               hint={
-                selectedDecision === 'REQUEST_CHANGES' || selectedDecision === 'REJECTED'
-                  ? 'Nên ghi rõ các nội dung cần chỉnh sửa hoặc lý do chưa đạt để sinh viên nắm được.'
-                  : 'Không bắt buộc.'
+                selectedDecision === "REQUEST_CHANGES" ||
+                selectedDecision === "REJECTED"
+                  ? "Nên ghi rõ các nội dung cần chỉnh sửa hoặc lý do chưa đạt để sinh viên nắm được."
+                  : "Không bắt buộc."
               }
               error={errors.feedback?.message}
             >
@@ -470,7 +494,7 @@ const FinalReportReviewModalContent: React.FC<{
                 rows={3}
                 disabled={isSubmitting}
                 placeholder="Nhập nhận xét về nội dung báo cáo và kết quả kiểm tra trùng lặp..."
-                {...register('feedback')}
+                {...register("feedback")}
               />
             </FormField>
 
@@ -507,25 +531,25 @@ const FinalReportReviewModalContent: React.FC<{
               disabled={
                 isSubmitting ||
                 allowedDecisions.length === 0 ||
-                (selectedDecision === 'APPROVED' && isPlagiarismOverLimit)
+                (selectedDecision === "APPROVED" && isPlagiarismOverLimit)
               }
               className="bg-[#1565C0] hover:bg-[#0D47A1] text-white"
             >
-              {isSubmitting ? 'Đang gửi...' : 'Xác nhận thẩm định'}
+              {isSubmitting ? "Đang gửi..." : "Xác nhận thẩm định"}
             </Button>
           </div>
         </form>
       </div>
     </div>
-  )
-}
+  );
+};
 
 export const FinalReportReviewModal: React.FC<FinalReportReviewModalProps> = ({
   item,
   isSubmitting = false,
   ...props
 }) => {
-  if (!item) return null
+  if (!item) return null;
   return (
     <FinalReportReviewModalContent
       key={item.id}
@@ -533,33 +557,33 @@ export const FinalReportReviewModal: React.FC<FinalReportReviewModalProps> = ({
       isSubmitting={isSubmitting}
       {...props}
     />
-  )
-}
+  );
+};
 
 // ==========================================
 // 2. MODAL XEM LỊCH SỬ NỘP BÁO CÁO (GET /report/{publicId})
 // ==========================================
 interface ReportHistoryModalProps {
-  item: ReportCheckItem | null
-  onClose: () => void
+  item: ReportCheckItem | null;
+  onClose: () => void;
 }
 
 export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
   item,
   onClose,
 }) => {
-  const detailQuery = useFinalReportDetail(item?.publicId ?? undefined)
+  const detailQuery = useFinalReportDetail(item?.publicId ?? undefined);
 
-  if (!item) return null
+  if (!item) return null;
 
-  const histories = detailQuery.data?.histories ?? []
+  const histories = detailQuery.data?.histories ?? [];
 
   return (
     <div
       id="reportHistoryModal"
       className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (e.target === e.currentTarget) onClose();
       }}
     >
       <div className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
@@ -655,12 +679,24 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
               <table className="w-full text-left text-[12.5px]">
                 <thead className="sticky top-0 z-10 bg-slate-100/90 text-slate-600 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
                   <tr>
-                    <th className="px-4 py-3 w-[96px] whitespace-nowrap text-center">Lần nộp</th>
-                    <th className="px-4 py-3 w-[160px] whitespace-nowrap">Thời gian nộp</th>
-                    <th className="px-4 py-3 whitespace-nowrap">File báo cáo</th>
-                    <th className="px-4 py-3 w-[170px] whitespace-nowrap">Kiểm tra trùng lặp</th>
-                    <th className="px-4 py-3 w-[190px] whitespace-nowrap text-center">Trạng thái</th>
-                    <th className="px-4 py-3 w-[200px] whitespace-nowrap">Nhận xét GVHD</th>
+                    <th className="px-4 py-3 w-[96px] whitespace-nowrap text-center">
+                      Lần nộp
+                    </th>
+                    <th className="px-4 py-3 w-[160px] whitespace-nowrap">
+                      Thời gian nộp
+                    </th>
+                    <th className="px-4 py-3 whitespace-nowrap">
+                      File báo cáo
+                    </th>
+                    <th className="px-4 py-3 w-[170px] whitespace-nowrap">
+                      Kiểm tra trùng lặp
+                    </th>
+                    <th className="px-4 py-3 w-[190px] whitespace-nowrap text-center">
+                      Trạng thái
+                    </th>
+                    <th className="px-4 py-3 w-[200px] whitespace-nowrap">
+                      Nhận xét GVHD
+                    </th>
                   </tr>
                 </thead>
                 <tbody
@@ -668,27 +704,27 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
                   className="divide-y divide-slate-100 bg-white"
                 >
                   {histories.map((hist, idx) => {
-                    const submitNumber = histories.length - idx
+                    const submitNumber = histories.length - idx;
                     const badge =
                       HISTORY_STATUS_BADGE[hist.status] ??
-                      HISTORY_STATUS_BADGE.PENDING
+                      HISTORY_STATUS_BADGE.PENDING;
                     const reportFileName = extractReportFileName(
                       hist.finalHistoryFile,
                       `Báo cáo lần ${submitNumber}`,
-                    )
+                    );
                     const plagFileName = hist.plagiarismHistoryFile
                       ? extractReportFileName(
                           hist.plagiarismHistoryFile,
-                          'File check trùng',
+                          "File check trùng",
                         )
-                      : null
+                      : null;
 
                     return (
                       <tr
                         key={hist.publicId}
                         className={cn(
-                          'align-middle hover:bg-slate-50/70 transition-colors',
-                          idx === 0 && 'bg-blue-50/30',
+                          "align-middle hover:bg-slate-50/70 transition-colors",
+                          idx === 0 && "bg-blue-50/30",
                         )}
                       >
                         <td className="px-4 py-3 text-center">
@@ -704,7 +740,7 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
                         <td className="px-4 py-3 whitespace-nowrap text-slate-600 font-medium">
                           <div className="flex items-center gap-1.5">
                             <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            <span>{formatDate(hist.submittedAt, 'full')}</span>
+                            <span>{formatDate(hist.submittedAt, "full")}</span>
                           </div>
                         </td>
                         <td className="px-4 py-3">
@@ -731,7 +767,9 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
                                 {hist.plagiarismRate}%
                               </span>
                               {hist.plagiarismHistoryFile &&
-                                isSafeReportFileUrl(hist.plagiarismHistoryFile) && (
+                                isSafeReportFileUrl(
+                                  hist.plagiarismHistoryFile,
+                                ) && (
                                   <div>
                                     <a
                                       href={hist.plagiarismHistoryFile}
@@ -754,7 +792,7 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
                         <td className="px-4 py-3 text-center">
                           <span
                             className={cn(
-                              'inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold',
+                              "inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold",
                               badge.className,
                             )}
                           >
@@ -762,7 +800,7 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
                           </span>
                           {hist.reviewedAt && (
                             <div className="text-[10.5px] text-slate-400 mt-1">
-                              {formatDate(hist.reviewedAt, 'full')}
+                              {formatDate(hist.reviewedAt, "full")}
                             </div>
                           )}
                         </td>
@@ -774,7 +812,7 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
                           )}
                         </td>
                       </tr>
-                    )
+                    );
                   })}
                 </tbody>
               </table>
@@ -789,61 +827,62 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
 // ====================================================================
 // 3. MODAL XEM CHI TIẾT & XEM TỆP BÁO CÁO FINAL THẬT TỪ BACKEND
 // ====================================================================
 interface ReportClassroomPreviewModalProps {
-  item: ReportCheckItem | null
-  onClose: () => void
-  onOpenReview: (item: ReportCheckItem) => void
-  onDownloadReport: (item: ReportCheckItem) => void
+  item: ReportCheckItem | null;
+  onClose: () => void;
+  onOpenReview: (item: ReportCheckItem) => void;
+  onDownloadReport: (item: ReportCheckItem) => void;
 }
 
 export const ReportClassroomPreviewModal: React.FC<
   ReportClassroomPreviewModalProps
 > = ({ item, onClose, onOpenReview, onDownloadReport }) => {
-  const detailQuery = useFinalReportDetail(item?.publicId ?? undefined)
+  const detailQuery = useFinalReportDetail(item?.publicId ?? undefined);
 
   useEffect(() => {
-    if (!item) return
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    if (!item) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose()
+      if (e.key === "Escape") {
+        onClose();
       }
-    }
+    };
 
-    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [item, onClose])
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [item, onClose]);
 
-  if (!item) return null
+  if (!item) return null;
 
-  const detail = detailQuery.data
-  const reportUrl = detail?.finalReportFile ?? item.reportFileUrl
+  const detail = detailQuery.data;
+  const reportUrl = detail?.finalReportFile ?? item.reportFileUrl;
   const docTitle =
     (reportUrl
-      ? extractReportFileName(reportUrl, item.reportFileName || 'Báo cáo Final')
-      : item.reportFileName) || 'Báo cáo Final'
-  const extLabel = getFileExtensionLabel(reportUrl)
-  const canPreviewPdf = isSafeReportFileUrl(reportUrl) && isPdfFileUrl(reportUrl)
+      ? extractReportFileName(reportUrl, item.reportFileName || "Báo cáo Final")
+      : item.reportFileName) || "Báo cáo Final";
+  const extLabel = getFileExtensionLabel(reportUrl);
+  const canPreviewPdf =
+    isSafeReportFileUrl(reportUrl) && isPdfFileUrl(reportUrl);
 
-  const progressReport = detail?.progressReport ?? item.progressReport
-  const plagiarismRate = detail?.plagiarismRate ?? item.plagiarismRate
-  const plagiarismFile = detail?.plagiarismFile ?? item.plagiarismFileUrl
-  const supervisorFeedback = detail?.supervisorFeedback ?? item.comment
-  const lecturerName = detail?.lecturerName ?? item.lecturerName
-  const coLecturerName = detail?.coLecturerName ?? item.coLecturerName
-  const submittedAt = detail?.submittedAt ?? item.reportSubmittedAt
-  const statusDescription = detail?.statusDescription ?? item.statusDescription
+  const progressReport = detail?.progressReport ?? item.progressReport;
+  const plagiarismRate = detail?.plagiarismRate ?? item.plagiarismRate;
+  const plagiarismFile = detail?.plagiarismFile ?? item.plagiarismFileUrl;
+  const supervisorFeedback = detail?.supervisorFeedback ?? item.comment;
+  const lecturerName = detail?.lecturerName ?? item.lecturerName;
+  const coLecturerName = detail?.coLecturerName ?? item.coLecturerName;
+  const submittedAt = detail?.submittedAt ?? item.reportSubmittedAt;
+  const statusDescription = detail?.statusDescription ?? item.statusDescription;
 
   const canReview = detail
     ? canReviewFinalReport({
@@ -854,9 +893,9 @@ export const ReportClassroomPreviewModal: React.FC<
         progressReport: detail.progressReport,
         deadlineStatus: detail.deadlineStatus,
       })
-    : canReviewFinalReport(item)
+    : canReviewFinalReport(item);
 
-  const blockedReason = getReviewBlockedReason(item)
+  const blockedReason = getReviewBlockedReason(item);
 
   return (
     <div
@@ -959,20 +998,24 @@ export const ReportClassroomPreviewModal: React.FC<
               {lecturerName && (
                 <div className="flex justify-between gap-2">
                   <span className="text-slate-400">GVHD chính</span>
-                  <span className="text-slate-100 text-right">{lecturerName}</span>
+                  <span className="text-slate-100 text-right">
+                    {lecturerName}
+                  </span>
                 </div>
               )}
               {coLecturerName && (
                 <div className="flex justify-between gap-2">
                   <span className="text-slate-400">Đồng hướng dẫn</span>
-                  <span className="text-slate-100 text-right">{coLecturerName}</span>
+                  <span className="text-slate-100 text-right">
+                    {coLecturerName}
+                  </span>
                 </div>
               )}
               {submittedAt && (
                 <div className="flex justify-between gap-2">
                   <span className="text-slate-400">Thời gian nộp</span>
                   <span className="text-slate-100 text-right">
-                    {formatDate(submittedAt, 'full')}
+                    {formatDate(submittedAt, "full")}
                   </span>
                 </div>
               )}
@@ -1000,7 +1043,7 @@ export const ReportClassroomPreviewModal: React.FC<
                   </div>
                   {progressReport.submittedAt && (
                     <div className="text-slate-400">
-                      Ngày nộp: {formatDate(progressReport.submittedAt, 'full')}
+                      Ngày nộp: {formatDate(progressReport.submittedAt, "full")}
                     </div>
                   )}
                   {progressReport.supervisorNote && (
@@ -1024,7 +1067,10 @@ export const ReportClassroomPreviewModal: React.FC<
                 <div className="space-y-2">
                   <div className="text-amber-300 flex items-start gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                    <span>Chưa có phiếu theo dõi tiến độ (bắt buộc nộp trước khi thẩm định).</span>
+                    <span>
+                      Chưa có phiếu theo dõi tiến độ (bắt buộc nộp trước khi
+                      thẩm định).
+                    </span>
                   </div>
                   {(detail?.canReview ?? item.canReview) && (
                     <a
@@ -1049,7 +1095,9 @@ export const ReportClassroomPreviewModal: React.FC<
                 <>
                   <div>
                     <span className="text-slate-400">Tỷ lệ trùng lặp: </span>
-                    <span className="font-bold text-white">{plagiarismRate}%</span>
+                    <span className="font-bold text-white">
+                      {plagiarismRate}%
+                    </span>
                   </div>
                   {plagiarismFile && isSafeReportFileUrl(plagiarismFile) && (
                     <div>
@@ -1059,7 +1107,12 @@ export const ReportClassroomPreviewModal: React.FC<
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-blue-400 hover:underline font-semibold break-all"
                       >
-                        <span>{extractReportFileName(plagiarismFile, 'File kết quả')}</span>
+                        <span>
+                          {extractReportFileName(
+                            plagiarismFile,
+                            "File kết quả",
+                          )}
+                        </span>
                         <ExternalLink className="w-3 h-3 shrink-0" />
                       </a>
                     </div>
@@ -1072,7 +1125,9 @@ export const ReportClassroomPreviewModal: React.FC<
                   )}
                 </>
               ) : (
-                <span className="text-slate-400 italic">Chưa có kết quả kiểm tra trùng lặp.</span>
+                <span className="text-slate-400 italic">
+                  Chưa có kết quả kiểm tra trùng lặp.
+                </span>
               )}
             </div>
           </div>
@@ -1103,9 +1158,12 @@ export const ReportClassroomPreviewModal: React.FC<
                 <FileText className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-bold text-white break-all">{docTitle}</p>
+                <p className="text-sm font-bold text-white break-all">
+                  {docTitle}
+                </p>
                 <p className="text-xs text-slate-400">
-                  Trình duyệt không hỗ trợ xem trực tiếp định dạng {extLabel}. Vui lòng tải xuống hoặc mở trong tab mới.
+                  Trình duyệt không hỗ trợ xem trực tiếp định dạng {extLabel}.
+                  Vui lòng tải xuống hoặc mở trong tab mới.
                 </p>
               </div>
               <div className="flex items-center justify-center gap-2.5 flex-wrap">
@@ -1134,5 +1192,5 @@ export const ReportClassroomPreviewModal: React.FC<
         </main>
       </div>
     </div>
-  )
-}
+  );
+};

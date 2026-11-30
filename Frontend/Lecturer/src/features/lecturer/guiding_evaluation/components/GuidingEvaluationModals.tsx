@@ -278,9 +278,10 @@ const UploadTrackingModalContent: React.FC<{
                 error={errors.supervisorNote?.message}
                 hint="Không bắt buộc. Ghi chú sẽ được lưu cùng phiếu theo dõi tiến độ."
               >
+                {/* Cao bằng khung chọn file bên trái (FileDropZone ~156px) */}
                 <Textarea
                   rows={6}
-                  className="resize-none"
+                  className="h-[156px] resize-none"
                   placeholder="VD: Sinh viên hoàn thành đúng tiến độ các tuần, đủ điều kiện xét duyệt..."
                   {...register("supervisorNote")}
                 />

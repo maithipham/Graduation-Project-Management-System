@@ -284,7 +284,9 @@ export const RejectOutlineModal: React.FC<RejectOutlineModalProps> = ({
             <label className="block text-slate-700 font-semibold mb-1.5">
               Kết quả đánh giá:
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div
+              className={`grid grid-cols-1 gap-2.5 ${isExtendedPeriod ? "sm:grid-cols-2" : ""}`}
+            >
               <label
                 className={`p-3 border rounded-xl flex items-start gap-2.5 cursor-pointer transition ${
                   decision === "REQUEST_CHANGES"
@@ -309,6 +311,8 @@ export const RejectOutlineModal: React.FC<RejectOutlineModalProps> = ({
                 </div>
               </label>
 
+              {/* Thẻ "Không đạt" chỉ hiện trong thời gian gia hạn chấm */}
+              {isExtendedPeriod && (
               <label
                 className={`p-3 border rounded-xl flex items-start gap-2.5 cursor-pointer transition ${
                   decision === "REJECTED"
@@ -333,6 +337,7 @@ export const RejectOutlineModal: React.FC<RejectOutlineModalProps> = ({
                   </div>
                 </div>
               </label>
+              )}
             </div>
             {isExtendedPeriod ? (
               <p className="text-[11.5px] text-amber-700 mt-1.5 flex items-center gap-1 font-medium">

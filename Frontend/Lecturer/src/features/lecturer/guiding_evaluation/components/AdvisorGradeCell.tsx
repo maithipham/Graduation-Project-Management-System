@@ -1,4 +1,5 @@
-import { CheckSquare, Eye, Lock, PencilLine } from 'lucide-react'
+import { CheckSquare, Eye, PencilLine } from 'lucide-react'
+import { toast } from '@/shared/components/feedback'
 import { Skeleton } from '@/shared/components/ui'
 import { cn } from '@/shared/utils/cn'
 import type { AdvisorGradeTopic } from '../types/advisorGrade.types'
@@ -45,21 +46,17 @@ export function AdvisorGradeCell({ topic, isLoading = false, onOpen }: AdvisorGr
 
   const reason = getAdvisorGradeReadonlyMessage(topic.readonlyReason, topic.lockAt)
 
-  // Chưa có phiếu và không chấm được → không mở (gọi C2 chắc chắn lỗi)
+  // Chưa có phiếu và không chấm được → không mở popup (gọi C2 chắc chắn lỗi), bấm vào chỉ báo lý do
   if (!canOpenAdvisorGradeSheet(topic)) {
     return (
-      <div className="flex max-w-[200px] flex-col items-start gap-1">
-        <button
-          type="button"
-          disabled
-          title={reason ?? undefined}
-          className="inline-flex h-8 cursor-not-allowed items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-[12px] font-bold text-slate-400"
-        >
-          <Lock className="h-3.5 w-3.5" />
-          <span>Chấm điểm</span>
-        </button>
-        {reason && <span className="whitespace-normal text-[11px] leading-snug text-slate-500">{reason}</span>}
-      </div>
+      <button
+        type="button"
+        onClick={() => toast.warning(reason ?? 'Không thể chấm phiếu này.')}
+        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#1565C0] px-3.5 text-[12px] font-bold text-white shadow-xs transition hover:bg-blue-700"
+      >
+        <CheckSquare className="h-3.5 w-3.5" />
+        <span>Chấm điểm</span>
+      </button>
     )
   }
 
