@@ -114,7 +114,7 @@ export interface EligibleStudent {
   thesisTopicPublicId: string
   studentCode: string
   studentName: string
-  topicTitle: string
+  topicName: string
   councilName?: string
 }
 
