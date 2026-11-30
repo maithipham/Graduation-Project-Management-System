@@ -15,6 +15,7 @@ import {
   getSubmitBlockers,
   isAdvisorGradeAlreadySubmittedError,
   isAdvisorGradeLockingError,
+  isBelowAdvisorPassScore,
   parseScoreInput,
   toAdvisorGradeSheetBody,
 } from '@/features/lecturer/guiding_evaluation/utils/advisorGrade.utils'
@@ -204,6 +205,25 @@ describe('thời điểm khóa chấm và lý do chỉ xem', () => {
       'Đã qua thời gian tổ chức hội đồng bảo vệ, không thể chấm hoặc sửa điểm.',
     )
     expect(getAdvisorGradeReadonlyMessage('TOPIC_CANCELLED', '2026-11-30T23:59:59')).toBe('Đề tài đã hủy.')
+  })
+})
+
+describe('isBelowAdvisorPassScore', () => {
+  it('dưới ngưỡng 5.5 → true, từ 5.5 trở lên → false', () => {
+    expect(isBelowAdvisorPassScore(5.4)).toBe(true)
+    expect(isBelowAdvisorPassScore(0)).toBe(true)
+    expect(isBelowAdvisorPassScore(5.5)).toBe(false)
+    expect(isBelowAdvisorPassScore(9)).toBe(false)
+  })
+
+  it('chưa có điểm → false', () => {
+    expect(isBelowAdvisorPassScore(null)).toBe(false)
+    expect(isBelowAdvisorPassScore(undefined)).toBe(false)
+  })
+
+  it('dùng ngưỡng BE trả về, thiếu thì mặc định 5.5', () => {
+    expect(isBelowAdvisorPassScore(5.8, 6)).toBe(true)
+    expect(isBelowAdvisorPassScore(5.4, null)).toBe(true)
   })
 })
 

@@ -73,6 +73,7 @@ const sheet = (over: Partial<AdvisorGradeSheet> = {}): AdvisorGradeSheet => ({
   totalCriteria: 2,
   totalScore: null,
   advisorScore: null,
+  passScore: 5.5,
   submittedAt: null,
   updatedAt: '2026-11-17T10:00:00',
   deadline,
@@ -195,6 +196,36 @@ describe('AdvisorGradingDialog', () => {
     expect(screen.queryByRole('button', { name: 'Lưu nháp' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nộp lại' })).toBeInTheDocument()
     expect(screen.getByText('Điểm chính thức')).toBeInTheDocument()
+  })
+
+  it('điểm tạm tính dưới 5.5 → cảnh báo đỏ, vẫn lưu nháp được; xác nhận nộp báo trượt đồ án', async () => {
+    serviceMock.getSheet.mockResolvedValue(sheet())
+    serviceMock.saveDraft.mockResolvedValue(undefined)
+    renderDialog()
+    // 8 * 40% + 1 * 60% = 3.8 < 5.5
+    await userEvent.type(await screen.findByLabelText('Điểm Nội dung'), '1')
+    expect(screen.getByRole('alert')).toHaveTextContent(/Điểm hướng dẫn dưới 5\.5/)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(serviceMock.saveDraft).toHaveBeenCalledTimes(1))
+
+    await userEvent.type(screen.getByLabelText(/Nhận xét chung/), 'Chưa đạt')
+    await userEvent.click(screen.getByRole('button', { name: 'Nộp phiếu' }))
+    expect(screen.getAllByText(/sinh viên sẽ bị trượt đồ án/).length).toBeGreaterThanOrEqual(2)
+    expect(screen.queryByText(/Bạn vẫn sửa được đến/)).not.toBeInTheDocument()
+    expect(serviceMock.submit).not.toHaveBeenCalled()
+  })
+
+  it('điểm tạm tính từ 5.5 trở lên hoặc chưa chấm đủ tiêu chí → không cảnh báo', async () => {
+    serviceMock.getSheet.mockResolvedValue(sheet())
+    renderDialog()
+    // Mới chấm 1/2 tiêu chí: chưa cảnh báo dù điểm tạm tính 3.2
+    await screen.findByLabelText('Điểm Chuyên cần')
+    expect(screen.queryByText(/Điểm hướng dẫn dưới 5\.5/)).not.toBeInTheDocument()
+    // 3.2 + 4 * 60% = 5.6
+    await userEvent.type(screen.getByLabelText('Điểm Nội dung'), '4')
+    expect(screen.getByTestId('advisor-grade-score')).toHaveTextContent('5.6')
+    expect(screen.queryByText(/Điểm hướng dẫn dưới 5\.5/)).not.toBeInTheDocument()
   })
 
   it('phiếu đã nộp chưa khóa → sửa điểm rồi "Nộp lại"', async () => {

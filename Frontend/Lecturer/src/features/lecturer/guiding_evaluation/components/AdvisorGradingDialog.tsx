@@ -23,6 +23,7 @@ import {
   getSubmitBlockers,
   isAdvisorGradeAlreadySubmittedError,
   isAdvisorGradeLockingError,
+  isBelowAdvisorPassScore,
   parseScoreInput,
   toAdvisorGradeSheetBody,
   type AdvisorGradeScores,
@@ -196,6 +197,14 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
   // Phiếu đã nộp và chưa sửa gì → điểm chính thức BE trả; đang sửa để nộp lại → điểm tạm tính
   const showOfficialScore = isSubmitted && !dirty
   const headerScore = showOfficialScore ? sheet?.advisorScore ?? null : preview.advisorScore
+  // Đang chấm, đã nhập đủ tiêu chí mà điểm dưới ngưỡng đạt → cảnh báo SV sẽ trượt, không được phản biện
+  const passScore = sheet?.passScore
+  const belowPassScore =
+    canEdit &&
+    preview.totalCriteria > 0 &&
+    preview.gradedCount === preview.totalCriteria &&
+    isBelowAdvisorPassScore(preview.advisorScore, passScore)
+  const belowPassMessage = `Điểm hướng dẫn dưới ${passScore ?? 5.5}: khi nộp, sinh viên sẽ bị trượt đồ án, không được tham gia phản biện và bạn không thể sửa lại điểm.`
   const studentName = sheet?.student?.fullName ?? topic.studentName
   const studentCode = sheet?.student?.studentCode ?? topic.studentCode
 
@@ -364,6 +373,16 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
                 </tbody>
               </table>
 
+              {belowPassScore && (
+                <div
+                  role="alert"
+                  className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12.5px] font-semibold text-[#DC2626]"
+                >
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                  <span>{belowPassMessage}</span>
+                </div>
+              )}
+
               <div className="mt-4">
                 <label htmlFor="advisor-grade-comment" className="mb-1.5 block text-[13px] font-semibold text-slate-700">
                   Nhận xét chung {canEdit && <span className="text-[#DC2626]">*</span>}
@@ -432,7 +451,12 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
             <>
               <span className="mr-auto text-[12.5px] font-semibold text-amber-700">
                 {isSubmitted ? 'Nộp lại sẽ thay điểm hướng dẫn đã nộp.' : 'Nộp phiếu sẽ ghi nhận điểm hướng dẫn.'}
-                {lockAt && ` Bạn vẫn sửa được đến ${formatAdvisorGradeDateTime(lockAt)}.`} Xác nhận{' '}
+                {belowPassScore ? (
+                  <span className="text-[#DC2626]"> {belowPassMessage}</span>
+                ) : (
+                  lockAt && ` Bạn vẫn sửa được đến ${formatAdvisorGradeDateTime(lockAt)}.`
+                )}{' '}
+                Xác nhận{' '}
                 {isSubmitted ? 'nộp lại' : 'nộp'}?
               </span>
               <Button variant="outline" disabled={submitSheet.isPending} onClick={() => setConfirmSubmit(false)}>
