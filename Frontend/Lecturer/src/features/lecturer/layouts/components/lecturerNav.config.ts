@@ -53,7 +53,7 @@ export const lecturerNavItems: LecturerNavItem[] = [
     children: [
       {
         to: '/lecturer/supervisor-requests',
-        label: 'Đăng ký GVHD',
+        label: 'Duyệt đơn đăng ký HD',
         icon: UserPlus,
         badgeKey: 'supervisorRequests',
       },
