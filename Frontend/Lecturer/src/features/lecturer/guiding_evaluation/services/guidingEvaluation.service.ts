@@ -1,6 +1,11 @@
 import { apiClient, API_ENDPOINTS } from '@/shared/api'
 import type { ApiResponse } from '@/shared/types'
-import { formatDate, parseDate, saveBlob } from '@/shared/utils'
+import {
+  formatDate,
+  formatStudentDocumentDisplayName,
+  parseDate,
+  saveBlob,
+} from '@/shared/utils'
 import type {
   GuidingDeadlineStatus,
   GuidingEvaluationCounts,
@@ -104,7 +109,7 @@ export function mapFinalReportToGuidingItem(
     coLecturerName: dto.coLecturerName,
     finalReportFile: dto.finalReportFile,
     finalReportFileName: dto.finalReportFile
-      ? extractProgressFileName(dto.finalReportFile, 'Báo cáo Final')
+      ? formatStudentDocumentDisplayName(dto.studentName, 'report')
       : '',
     finalReportStatus: dto.status,
     finalReportStatusDescription: dto.statusDescription,
@@ -115,7 +120,7 @@ export function mapFinalReportToGuidingItem(
     reviewedAt: dto.reviewedAt,
     progressReport: dto.progressReport,
     fileName: progressFileUrl
-      ? extractProgressFileName(progressFileUrl, 'Phiếu theo dõi tiến độ')
+      ? formatStudentDocumentDisplayName(dto.studentName, 'tracking')
       : '',
     progressFileUrl,
     submittedAt: dto.progressReport?.submittedAt ?? null,
@@ -251,16 +256,18 @@ function mapRawMilestoneStatus(milestone: RawDeadlineMilestone): GuidingDeadline
 
 export async function downloadProgressFile(
   fileUrl: string,
-  fallbackFilename: string,
+  filename?: string,
 ): Promise<void> {
   if (!isSafeProgressFileUrl(fileUrl)) return
+  const resolvedFilename =
+    filename?.trim() || extractProgressFileName(fileUrl, 'Phieu_theo_doi')
   try {
     const res = await fetch(fileUrl)
     if (!res.ok) throw new Error('Download failed')
     const blob = await res.blob()
     saveBlob({
       blob,
-      filename: extractProgressFileName(fileUrl, fallbackFilename),
+      filename: resolvedFilename,
     })
   } catch {
     window.open(fileUrl, '_blank', 'noopener,noreferrer')

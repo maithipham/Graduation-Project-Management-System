@@ -10,7 +10,11 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
-import { formatDate } from "@/shared/utils";
+import {
+  formatDate,
+  formatStudentDocumentDisplayName,
+  formatStudentDocumentDownloadName,
+} from "@/shared/utils";
 import { useOutlineDetail } from "../hooks/useOutlineReview";
 import { downloadOutlineFile } from "../services/outlineReview.service";
 import type {
@@ -18,10 +22,6 @@ import type {
   ThesisOutlineHistoryResponse,
   ThesisOutlineResponse,
 } from "../types/outlineReview.types";
-import {
-  getFileNameFromUrl,
-  toOutlineDisplayFileName,
-} from "../utils/outlineReview.utils";
 
 // ============================================================================
 // 1. MODAL PHÊ DUYỆT ĐỀ CƯƠNG (GVNX)
@@ -698,8 +698,14 @@ export const OutlineHistoryModal: React.FC<OutlineHistoryModalProps> = ({
                       const isApproved = h.status === "APPROVED";
                       const isChanges = h.status === "REQUEST_CHANGES";
                       const isRejected = h.status === "REJECTED";
-                      const fileName = toOutlineDisplayFileName(
-                        getFileNameFromUrl(h.outlineHistoryFile),
+                      const fileName = formatStudentDocumentDisplayName(
+                        item.studentName,
+                        "outline",
+                      );
+                      const downloadFileName = formatStudentDocumentDownloadName(
+                        item.studentName,
+                        "outline",
+                        h.outlineHistoryFile,
                       );
                       const submitNumber = histories.length - i;
                       const rowAdvisorFeedback =
@@ -731,7 +737,7 @@ export const OutlineHistoryModal: React.FC<OutlineHistoryModalProps> = ({
                                   onClick={() =>
                                     void downloadOutlineFile(
                                       h.outlineHistoryFile,
-                                      fileName,
+                                      downloadFileName,
                                     )
                                   }
                                   className="inline-flex min-w-0 cursor-pointer items-center gap-1 text-left text-[12px] font-bold text-blue-600 hover:text-blue-800 hover:underline"

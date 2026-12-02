@@ -216,16 +216,18 @@ export const outlineReviewService = {
 /** Tải file đề cương về máy (Blob / forced attachment download) */
 export async function downloadOutlineFile(
   fileUrl: string,
-  fallbackFilename: string,
+  filename?: string,
 ): Promise<void> {
   if (!isSafeOutlineFileUrl(fileUrl)) return
+  const resolvedFilename =
+    filename?.trim() || getFileNameFromUrl(fileUrl, 'De_cuong')
   try {
     const res = await fetch(fileUrl)
     if (!res.ok) throw new Error('Download failed')
     const blob = await res.blob()
     saveBlob({
       blob,
-      filename: getFileNameFromUrl(fileUrl, fallbackFilename),
+      filename: resolvedFilename,
     })
   } catch {
     // Nếu fetch trực tiếp bị CORS chặn -> thử tạo link với fl_attachment nếu là Cloudinary
@@ -235,7 +237,7 @@ export async function downloadOutlineFile(
     }
     const link = document.createElement('a')
     link.href = downloadUrl
-    link.download = getFileNameFromUrl(fileUrl, fallbackFilename)
+    link.download = resolvedFilename
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
     document.body.appendChild(link)

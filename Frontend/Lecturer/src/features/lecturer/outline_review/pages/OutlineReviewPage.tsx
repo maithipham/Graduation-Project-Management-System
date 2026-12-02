@@ -11,7 +11,11 @@ import {
   UserCheck,
 } from "lucide-react";
 import { Button, Input, Select, Skeleton } from "@/shared/components/ui";
-import { formatDate, parseDate } from "@/shared/utils";
+import {
+  formatDate,
+  formatStudentDocumentDisplayName,
+  parseDate,
+} from "@/shared/utils";
 import { OutlineClassroomPreviewModal } from "../components/OutlineClassroomPreviewModal";
 import {
   ApproveOutlineModal,
@@ -26,8 +30,6 @@ import type {
   ThesisOutlineResponse,
 } from "../types/outlineReview.types";
 import {
-  getFileNameFromUrl,
-  toOutlineDisplayFileName,
   getOutlineStatusBadgeClass,
   getOutlineStatusLabel,
 } from "../utils/outlineReview.utils";
@@ -435,8 +437,9 @@ export default function OutlineReviewPage() {
               pageData.map((item: ThesisOutlineResponse, idx) => {
                 const rowNumber = (currentPage - 1) * 15 + idx + 1;
                 const isPending = item.status === "PENDING";
-                const fileName = toOutlineDisplayFileName(
-                  getFileNameFromUrl(item.outlineFile),
+                const fileName = formatStudentDocumentDisplayName(
+                  item.studentName,
+                  "outline",
                 );
 
                 const isMainSupervisor = item.canWriteAdvisorFeedback === true;

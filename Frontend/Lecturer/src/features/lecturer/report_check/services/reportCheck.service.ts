@@ -1,6 +1,11 @@
 import { apiClient, API_ENDPOINTS } from '@/shared/api'
 import type { ApiResponse } from '@/shared/types'
-import { formatDate, parseDate, saveBlob } from '@/shared/utils'
+import {
+  formatDate,
+  formatStudentDocumentDisplayName,
+  parseDate,
+  saveBlob,
+} from '@/shared/utils'
 import type {
   FinalReportDecision,
   FinalReportStatus,
@@ -358,7 +363,7 @@ export function mapFinalReportToCheckItem(
     lecturerName: dto.lecturerName,
     coLecturerName: dto.coLecturerName,
     reportFileName: dto.finalReportFile
-      ? extractReportFileName(dto.finalReportFile, 'Báo cáo Final')
+      ? formatStudentDocumentDisplayName(dto.studentName, 'report')
       : '',
     reportFileUrl: dto.finalReportFile,
     reportSubmittedAt: dto.submittedAt,
@@ -367,7 +372,7 @@ export function mapFinalReportToCheckItem(
     apiStatus: dto.status,
     statusDescription: dto.statusDescription,
     plagiarismFile: dto.plagiarismFile
-      ? extractReportFileName(dto.plagiarismFile, 'Kết quả kiểm tra trùng lặp')
+      ? formatStudentDocumentDisplayName(dto.studentName, 'plagiarism')
       : '',
     plagiarismFileUrl: dto.plagiarismFile,
     plagiarismRate: dto.plagiarismRate,
@@ -533,16 +538,18 @@ function mapRawMilestoneStatus(milestone: RawDeadlineMilestone): ReportDeadlineS
 
 export async function downloadReportFile(
   fileUrl: string,
-  fallbackFilename: string,
+  filename?: string,
 ): Promise<void> {
   if (!isSafeReportFileUrl(fileUrl)) return
+  const resolvedFilename =
+    filename?.trim() || extractReportFileName(fileUrl, 'Bao_cao')
   try {
     const res = await fetch(fileUrl)
     if (!res.ok) throw new Error('Download failed')
     const blob = await res.blob()
     saveBlob({
       blob,
-      filename: extractReportFileName(fileUrl, fallbackFilename),
+      filename: resolvedFilename,
     })
   } catch {
     // Nếu Cloudinary/CDN chặn fetch trực tiếp theo CORS → mở tab mới để trình duyệt tải/xem

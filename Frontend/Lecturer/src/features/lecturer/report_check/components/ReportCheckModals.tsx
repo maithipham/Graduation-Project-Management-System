@@ -24,11 +24,10 @@ import {
   Textarea,
 } from "@/shared/components/ui";
 import { isApiError } from "@/shared/types";
-import { cn, formatDate } from "@/shared/utils";
+import { cn, formatDate, formatStudentDocumentDisplayName } from "@/shared/utils";
 import { useFinalReportDetail } from "../hooks/useReportCheck";
 import {
   canReviewFinalReport,
-  extractReportFileName,
   formatReportDeadlineForReview,
   getAllowedReviewDecisions,
   getFileExtensionLabel,
@@ -708,14 +707,14 @@ export const ReportHistoryModal: React.FC<ReportHistoryModalProps> = ({
                     const badge =
                       HISTORY_STATUS_BADGE[hist.status] ??
                       HISTORY_STATUS_BADGE.PENDING;
-                    const reportFileName = extractReportFileName(
-                      hist.finalHistoryFile,
-                      `Báo cáo lần ${submitNumber}`,
+                    const reportFileName = formatStudentDocumentDisplayName(
+                      item.name,
+                      "report",
                     );
                     const plagFileName = hist.plagiarismHistoryFile
-                      ? extractReportFileName(
-                          hist.plagiarismHistoryFile,
-                          "File check trùng",
+                      ? formatStudentDocumentDisplayName(
+                          item.name,
+                          "plagiarism",
                         )
                       : null;
 
@@ -867,10 +866,7 @@ export const ReportClassroomPreviewModal: React.FC<
 
   const detail = detailQuery.data;
   const reportUrl = detail?.finalReportFile ?? item.reportFileUrl;
-  const docTitle =
-    (reportUrl
-      ? extractReportFileName(reportUrl, item.reportFileName || "Báo cáo Final")
-      : item.reportFileName) || "Báo cáo Final";
+  const docTitle = formatStudentDocumentDisplayName(item.name, "report");
   const extLabel = getFileExtensionLabel(reportUrl);
   const canPreviewPdf =
     isSafeReportFileUrl(reportUrl) && isPdfFileUrl(reportUrl);
@@ -1108,9 +1104,9 @@ export const ReportClassroomPreviewModal: React.FC<
                         className="inline-flex items-center gap-1 text-blue-400 hover:underline font-semibold break-all"
                       >
                         <span>
-                          {extractReportFileName(
-                            plagiarismFile,
-                            "File kết quả",
+                          {formatStudentDocumentDisplayName(
+                            item.name,
+                            "plagiarism",
                           )}
                         </span>
                         <ExternalLink className="w-3 h-3 shrink-0" />

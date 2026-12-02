@@ -9,7 +9,12 @@ import {
   Search,
 } from 'lucide-react'
 import { Button, Input, Select, Skeleton } from '@/shared/components/ui'
-import { cn, formatDate } from '@/shared/utils'
+import {
+  cn,
+  formatDate,
+  formatStudentDocumentDisplayName,
+  formatStudentDocumentDownloadName,
+} from '@/shared/utils'
 import {
   PreviewTrackingModal,
   StudentReportDetailModal,
@@ -34,10 +39,7 @@ import {
   hasTrackingFile,
   isEvaluationCompleted,
 } from '../utils/guidingEvaluation.utils'
-import {
-  downloadProgressFileAs,
-  getCleanProgressFileName,
-} from '../utils/progressFileName.utils'
+import { downloadProgressFileAs } from '../utils/progressFileName.utils'
 
 export default function GuidingEvaluationPage() {
   const [pickedSemesterPublicId, setPickedSemesterPublicId] = useState<
@@ -551,27 +553,31 @@ export default function GuidingEvaluationPage() {
                             <div className="inline-flex items-center gap-1.5 max-w-[280px]">
                               <FileText className="w-4 h-4 text-blue-600 shrink-0" />
                               {(() => {
-                                // Tên gốc của phiếu (bỏ tiền tố uuid BE thêm vào); bấm tên để tải về máy
-                                const cleanName = getCleanProgressFileName(
+                                const displayName = formatStudentDocumentDisplayName(
+                                  item.name,
+                                  'tracking',
+                                )
+                                const downloadName = formatStudentDocumentDownloadName(
+                                  item.name,
+                                  'tracking',
                                   item.progressFileUrl,
-                                  `phieu-tien-do-${item.mssv}`,
                                 )
                                 const fileUrl = item.progressFileUrl
                                 if (!fileUrl || !isSafeProgressFileUrl(fileUrl)) {
                                   return (
                                     <span className="min-w-0 font-medium text-[12.5px] text-slate-700 truncate">
-                                      {cleanName}
+                                      {displayName}
                                     </span>
                                   )
                                 }
                                 return (
                                   <button
                                     type="button"
-                                    onClick={() => void downloadProgressFileAs(fileUrl, cleanName)}
+                                    onClick={() => void downloadProgressFileAs(fileUrl, downloadName)}
                                     className="min-w-0 text-blue-600 hover:text-blue-800 hover:underline font-medium text-[12.5px] truncate cursor-pointer"
-                                    title={`Tải xuống ${cleanName}`}
+                                    title={`Tải xuống ${displayName}`}
                                   >
-                                    {cleanName}
+                                    {displayName}
                                   </button>
                                 )
                               })()}
