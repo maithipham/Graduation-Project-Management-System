@@ -199,6 +199,7 @@ export default function StudentOutlinePage() {
     !isTopicLoading &&
     !isTopicError &&
     hasTopic &&
+    !isDisqualified &&
     !isTopicLockedStatus &&
     !hasPendingRequest &&
     (isInitial || isChange)
@@ -552,20 +553,6 @@ export default function StudentOutlinePage() {
               <div className="rounded-lg bg-rose-50 border border-rose-200 p-2.5 text-xs text-rose-700">
                 Không tải được thông tin đề tài từ máy chủ. Vui lòng thử lại sau.
               </div>
-            ) : isDisqualified ? (
-              <div
-                role="alert"
-                className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1"
-              >
-                <p className="font-bold flex items-center gap-1.5">
-                  <AlertTriangle size={14} className="text-rose-600 shrink-0" />
-                  <span>Đề tài đã bị đình chỉ (DISQUALIFIED)</span>
-                </p>
-                <p className="text-[11px] text-rose-700">
-                  Bạn đã bị dừng thực hiện đồ án trong học kỳ này. Lý do:{' '}
-                  {disqualificationReason || 'Không xác định'}
-                </p>
-              </div>
             ) : !hasTopic ? (
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
                 Bạn chưa nằm trong danh sách sinh viên thực hiện đồ án của học kỳ này.
@@ -579,6 +566,7 @@ export default function StudentOutlinePage() {
                   value={topic}
                   aria-invalid={Boolean(topicValidationError)}
                   disabled={
+                    isDisqualified ||
                     hasPendingRequest ||
                     isMutating ||
                     isTopicLockedStatus ||
@@ -616,7 +604,7 @@ export default function StudentOutlinePage() {
                   </p>
                 )}
 
-                {isBlockedByDeadline && deadlineDisplay.lockedReason && (
+                {!isDisqualified && isBlockedByDeadline && deadlineDisplay.lockedReason && (
                   <p className="text-xs font-medium text-rose-700">
                     {deadlineDisplay.lockedReason}
                   </p>
@@ -719,6 +707,7 @@ export default function StudentOutlinePage() {
                     Chỉ có thể chốt tên hoặc nộp đề cương trong học kỳ hiện tại.
                   </p>
                 ) : (
+                  !isDisqualified &&
                   !isOutlineLoading &&
                   !isOutlineError &&
                   !outlineSubmitState.canSubmit &&
