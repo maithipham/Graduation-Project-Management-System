@@ -12,7 +12,6 @@ import {
   LayoutGrid,
   List,
   MapPin,
-  Search,
   XCircle,
 } from 'lucide-react'
 import { Skeleton } from '@/shared/components/ui'
@@ -25,6 +24,10 @@ import { UnsavedChangesDialog } from './UnsavedChangesDialog'
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard'
 import { useMyCouncilExaminerAssignments } from '../hooks/useExaminerReview'
 import type { EvaluationSheetStatus, ExaminerDecision } from '../types'
+import { matchesStudentSearch } from '../utils/scoreFormat'
+import { SheetStatusBadge, StudentListBody, StudentListCard, StudentListFilter } from './StudentListPanel'
+
+type ReviewFilter = 'all' | 'unsubmitted' | 'submitted'
 
 function renderDecisionBadge(decision: ExaminerDecision | null) {
   if (decision === 'APPROVED') {
@@ -112,7 +115,7 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
   const [gradingLayoutMode, setGradingLayoutMode] = useState<'split' | 'table'>('split')
 
   // Left List Filter: 'all' | 'unsubmitted' | 'submitted'
-  const [filterStatus, setFilterStatus] = useState<'all' | 'unsubmitted' | 'submitted'>('all')
+  const [filterStatus, setFilterStatus] = useState<ReviewFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
 
   // Currently selected assignment for grading in split view
@@ -137,8 +140,6 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
   // Filtered students
   const filteredAssignments = useMemo(() => {
     if (!assignments) return []
-    const q = searchQuery.trim().toLowerCase()
-
     return assignments.filter((item) => {
       // Lọc trạng thái chấm
       if (filterStatus === 'unsubmitted' && item.sheetStatus === 'SUBMITTED') {
@@ -148,13 +149,7 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
         return false
       }
 
-      // Tìm kiếm từ khóa
-      if (!q) return true
-      return (
-        item.studentName.toLowerCase().includes(q) ||
-        item.studentCode.toLowerCase().includes(q) ||
-        (item.topicName && item.topicName.toLowerCase().includes(q))
-      )
+      return matchesStudentSearch(searchQuery, item)
     })
   }, [assignments, filterStatus, searchQuery])
 
@@ -195,8 +190,8 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
 
   return (
     <div className="space-y-4 w-full">
-      {/* Thông tin Hội đồng */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl px-4 py-3 shadow-2xs flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs">
+      {/* Hàng 1: thông tin Hội đồng + khung chấm + lịch tổng hợp */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl px-4 py-3 shadow-2xs flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
         <span className="font-extrabold text-slate-900">
           {councilCode} — {councilName}
         </span>
@@ -211,6 +206,19 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
           <MapPin className="w-3.5 h-3.5 text-slate-400" />
           Địa điểm: <b className="text-slate-800">{location || 'Chưa cập nhật'}</b>
         </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 font-semibold">
+            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+            {gradingWindowText}
+          </span>
+          <Link
+            to="/lecturer/defense"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-blue-200 bg-white text-[#1565C0] hover:bg-blue-50/60 transition font-semibold shadow-2xs"
+          >
+            Xem lịch tổng hợp
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </div>
 
       {!isPending && !loadFailed && totalCount === 0 ? (
@@ -232,7 +240,7 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
               }`}
           >
             <FileCheck2 className="w-4 h-4 text-blue-600" />
-            <span>Chấm điểm & Phê duyệt</span>
+            <span>Chấm điểm phản biện</span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${activeMainTab === 'grading'
                   ? 'bg-rose-50 text-rose-600 border border-rose-200'
@@ -264,21 +272,36 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
           </button>
         </div>
 
-        {/* Right Action Button: Link to General Defense Schedule */}
-        <div className="flex items-center gap-2 self-start sm:self-center">
-          <div className="hidden xl:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-semibold shrink-0">
-            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>{gradingWindowText}</span>
-          </div>
-
-          <Link
-            to="/lecturer/defense"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-blue-200 bg-white text-[#1565C0] hover:bg-blue-50/60 transition text-xs font-semibold shadow-2xs shrink-0 cursor-pointer"
+        {/* Đổi kiểu xem: chi tiết Rubric / bảng danh sách */}
+        {activeMainTab === 'grading' && !isPending && !loadFailed && (
+        <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs">
+          <button
+            type="button"
+            onClick={() => setGradingLayoutMode('split')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer select-none ${gradingLayoutMode === 'split'
+                ? 'bg-white text-[#1565C0] shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+              }`}
+            title="Giao diện chi tiết chấm Rubric"
           >
-            <span>Xem Lịch bảo vệ & phản biện tổng hợp</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Chi tiết Rubric</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => guard.confirmLeave(() => setGradingLayoutMode('table'))}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer select-none ${gradingLayoutMode === 'table'
+                ? 'bg-white text-[#1565C0] shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+              }`}
+            title="Bảng danh sách tổng hợp"
+          >
+            <List className="w-3.5 h-3.5" />
+            <span>Bảng danh sách</span>
+          </button>
         </div>
+        )}
       </div>
 
       {/* 2. LOADING STATE */}
@@ -299,161 +322,51 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
       {/* 4. TAB 1: CHẤM ĐIỂM & PHÊ DUYỆT */}
       {!isPending && !loadFailed && activeMainTab === 'grading' && (
         <div className="space-y-4">
-          {/* Sub-toolbar: Switch between Split View and Table View */}
-          <div className="flex items-center justify-end">
-            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs">
-              <button
-                type="button"
-                onClick={() => setGradingLayoutMode('split')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer select-none ${gradingLayoutMode === 'split'
-                    ? 'bg-white text-[#1565C0] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                title="Giao diện chi tiết chấm Rubric"
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>Chi tiết Rubric</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => guard.confirmLeave(() => setGradingLayoutMode('table'))}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer select-none ${gradingLayoutMode === 'table'
-                    ? 'bg-white text-[#1565C0] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                title="Bảng danh sách tổng hợp"
-              >
-                <List className="w-3.5 h-3.5" />
-                <span>Bảng danh sách</span>
-              </button>
-            </div>
-          </div>
-
           {/* VIEW 1: Split View matching Image 1 & 2 */}
           {gradingLayoutMode === 'split' ? (
             <div className="flex flex-col lg:flex-row gap-5 items-start">
-              {/* A. LEFT COLUMN: Student List (~360px - 380px) */}
-              <div className="w-full lg:w-[360px] xl:w-[390px] shrink-0 bg-white border border-slate-200/90 rounded-2xl shadow-xs p-4 flex flex-col space-y-3.5">
-                {/* Filter Pills */}
-                <div className="flex items-center gap-1.5 border-b border-slate-100 pb-3">
-                  <button
-                    type="button"
-                    onClick={() => setFilterStatus('all')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${filterStatus === 'all'
-                        ? 'bg-blue-50 text-[#1565C0] border border-blue-200'
-                        : 'text-slate-600 hover:bg-slate-100'
-                      }`}
-                  >
-                    Tất cả <span className="ml-0.5">{totalCount}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setFilterStatus('unsubmitted')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${filterStatus === 'unsubmitted'
-                        ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                        : 'text-slate-600 hover:bg-slate-100'
-                      }`}
-                  >
-                    Chưa chấm <span className="ml-0.5">{unsubmittedCount}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setFilterStatus('submitted')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${filterStatus === 'submitted'
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                        : 'text-slate-600 hover:bg-slate-100'
-                      }`}
-                  >
-                    Đã chấm <span className="ml-0.5">{submittedCount}</span>
-                  </button>
-                </div>
-
-                {/* Quick Search Input */}
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Tìm tên SV, MSSV, đề tài..."
-                    className="w-full text-xs pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1565C0]/20 focus:border-[#1565C0] transition"
-                  />
-                </div>
-
-                {/* Scrollable Student Cards List */}
-                <div className="space-y-2.5 overflow-y-auto max-h-[720px] pr-1">
-                  {filteredAssignments.length === 0 ? (
-                    <div className="py-12 text-center text-xs text-slate-400 italic">
-                      Không tìm thấy sinh viên nào phù hợp.
-                    </div>
-                  ) : (
-                    filteredAssignments.map((st) => {
-                      const isSelected =
-                        activeAssignment?.examinerAssignmentPublicId ===
-                        st.examinerAssignmentPublicId
-                      const isSubmitted = st.sheetStatus === 'SUBMITTED'
-                      const isDraft = st.sheetStatus === 'DRAFT'
-
-                      return (
-                        <div
-                          key={st.examinerAssignmentPublicId}
-                          onClick={() => selectStudent(st.examinerAssignmentPublicId)}
-                          className={`p-3.5 rounded-2xl border transition-all cursor-pointer shadow-2xs relative group select-none ${isSelected
-                              ? 'border-[#1565C0] bg-blue-50/25 ring-2 ring-[#1565C0]/20 shadow-xs'
-                              : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/50'
-                            }`}
-                        >
-                          {/* Name & Badge */}
-                          <div className="flex items-start justify-between gap-2">
-                            <div
-                              className={`font-bold text-xs ${isSelected ? 'text-[#1565C0]' : 'text-slate-900'
-                                }`}
-                            >
-                              {st.studentName}
-                            </div>
-
-                            {/* Status Badge */}
-                            {isSubmitted ? (
-                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                                {st.sheetScore !== null
-                                  ? st.sheetScore.toFixed(1)
-                                  : 'Đã nộp'}
-                              </span>
-                            ) : isDraft ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                                Nháp
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                                Chưa chấm
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Code & Council */}
-                          <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                            {st.studentCode} · {st.councilCode}
-                          </div>
-
-                          {/* Topic Name */}
-                          <div
-                            className="text-xs text-slate-600 line-clamp-2 leading-relaxed mt-1"
-                            title={st.topicName || ''}
-                          >
-                            {st.topicName || 'Chưa có tên đề tài'}
-                          </div>
-
-                          <div className="mt-2.5 pt-2 border-t border-slate-100/80 text-[11px] text-slate-400">
+              {/* A. CỘT TRÁI: danh sách sinh viên (dùng chung kiểu với tab Lịch bảo vệ / Chấm điểm) */}
+              <div className="w-full lg:w-[360px] xl:w-[390px] shrink-0 bg-white border border-slate-200/90 rounded-2xl shadow-xs flex flex-col overflow-hidden">
+                <StudentListFilter<ReviewFilter>
+                  options={[
+                    { value: 'all', label: 'Tất cả', count: totalCount },
+                    { value: 'unsubmitted', label: 'Chưa chấm', count: unsubmittedCount },
+                    { value: 'submitted', label: 'Đã chấm', count: submittedCount },
+                  ]}
+                  value={filterStatus}
+                  onChange={setFilterStatus}
+                  search={searchQuery}
+                  onSearchChange={setSearchQuery}
+                />
+                <StudentListBody
+                  isEmpty={filteredAssignments.length === 0}
+                  emptyText="Không tìm thấy sinh viên nào phù hợp."
+                >
+                  {filteredAssignments.map((st) => (
+                    <StudentListCard
+                      key={st.examinerAssignmentPublicId}
+                      studentName={st.studentName}
+                      studentCode={st.studentCode}
+                      meta={st.councilCode}
+                      topicName={st.topicName}
+                      selected={
+                        activeAssignment?.examinerAssignmentPublicId === st.examinerAssignmentPublicId
+                      }
+                      onClick={() => selectStudent(st.examinerAssignmentPublicId)}
+                      badge={<SheetStatusBadge status={st.sheetStatus} score={st.sheetScore} />}
+                      footer={
+                        <>
+                          <span className="text-slate-500 truncate">
+                            GVHD: <b className="text-slate-700">{st.supervisorName || '—'}</b>
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold border shrink-0 bg-blue-50 text-[#1565C0] border-blue-200">
                             PB {st.examinerOrder}
-                          </div>
-                        </div>
-                      )
-                    })
-                  )}
-                </div>
+                          </span>
+                        </>
+                      }
+                    />
+                  ))}
+                </StudentListBody>
               </div>
 
               {/* B. RIGHT COLUMN: Rubric & Form Panel matching Image 1 & 2 */}

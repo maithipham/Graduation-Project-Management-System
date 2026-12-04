@@ -483,7 +483,7 @@ describe('DefenseScheduleBoard', () => {
     expect(await screen.findByText('Trần Thị Bình')).toBeInTheDocument()
     expect(screen.queryByText('Lê Bảo Châu')).not.toBeInTheDocument()
     expect(screen.queryByText('Phạm Minh Đức')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Tất cả (2)' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Tất cả\s*2/ })).toBeInTheDocument()
   })
 
   it('chia tự động chỉ gồm sinh viên chưa có ca và gửi đúng danh sách đã xem trước', async () => {

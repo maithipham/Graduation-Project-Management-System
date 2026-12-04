@@ -6,8 +6,9 @@ import {
   FileSignature,
   Users,
 } from 'lucide-react';
-import { useLecturerCurrentSemester } from '@/features/lecturer/supervisor_registration';
+import { DefenseSemesterFilter } from '../components/DefenseSemesterFilter';
 import { useMyCouncils } from '../hooks/useExaminerReview';
+import { useDefenseSemesterFilter } from '../hooks/useDefenseSemesterFilter';
 import type { CouncilMemberRole } from '../types';
 
 interface CouncilItem {
@@ -34,10 +35,13 @@ function formatTimeRange(start: string | null, end: string | null): string {
 
 export const DefenseCouncilPage: React.FC = () => {
   const navigate = useNavigate();
-  const currentSemesterQuery = useLecturerCurrentSemester();
-  const semesterId = currentSemesterQuery.data?.publicId;
+  const semesterFilter = useDefenseSemesterFilter();
+  const semesterId = semesterFilter.selectedSemesterId || undefined;
 
-  const { data: serverCouncils, isPending: councilsLoading } = useMyCouncils(semesterId);
+  const { data: serverCouncils, isPending: councilsLoading } = useMyCouncils(
+    semesterId,
+    !semesterFilter.semestersLoading,
+  );
 
   const [roleFilter, setRoleFilter] = useState<'all' | 'Chủ tịch' | 'Thư ký' | 'Ủy viên'>('all');
 
@@ -76,6 +80,9 @@ export const DefenseCouncilPage: React.FC = () => {
         {/* Top Filter Pills Toolbar */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col gap-2">
           <div className="flex items-center gap-2 flex-wrap">
+            <DefenseSemesterFilter filter={semesterFilter} />
+            <div className="hidden sm:block h-6 w-px bg-slate-200 mx-1" />
+
             {/* Tất cả */}
             <button
               type="button"
@@ -162,7 +169,8 @@ export const DefenseCouncilPage: React.FC = () => {
           </div>
 
           <p className="text-[11.5px] text-slate-500 mt-1">
-            Hiển thị toàn bộ {filteredCouncils.length} hội đồng được phân công
+            Hiển thị {filteredCouncils.length} hội đồng được phân công
+            {semesterFilter.selectedSemester ? ` trong ${semesterFilter.selectedSemester.name}` : ''}
           </p>
         </div>
 
@@ -183,7 +191,9 @@ export const DefenseCouncilPage: React.FC = () => {
               {filteredCouncils.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-10 px-4 text-center text-slate-500 text-[12.5px]">
-                    {councilsLoading ? 'Đang tải danh sách hội đồng...' : 'Bạn chưa được phân công vào hội đồng nào.'}
+                    {councilsLoading
+                      ? 'Đang tải danh sách hội đồng...'
+                      : 'Bạn chưa được phân công vào hội đồng nào trong học kỳ này.'}
                   </td>
                 </tr>
               )}

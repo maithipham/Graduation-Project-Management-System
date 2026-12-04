@@ -341,7 +341,8 @@ export const CouncilExaminerPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {board.members.map((member, idx) => {
                     const roleInfo = ROLE_DISPLAY[member.role] ?? ROLE_DISPLAY.COUNCIL_MEMBER
-                    const isCurrentUser = member.role === board.myRole
+                    // So theo ID thành viên, không so vai trò (nhiều người cùng là Ủy viên)
+                    const isCurrentUser = member.memberPublicId === board.myMemberPublicId
 
                     return (
                       <tr key={member.memberPublicId} className="hover:bg-slate-50/70 transition">

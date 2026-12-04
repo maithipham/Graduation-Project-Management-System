@@ -184,6 +184,12 @@ export function AssignTeachersWorkspace({
 
   const updateDraft = (fn: (d: MemberDraft) => MemberDraft) => setDraftState(fn(draft))
 
+  // Tên giảng viên để hiện trong thông báo (thành viên đã lưu hoặc ứng viên)
+  const teacherNameOf = (id: number) =>
+    activeCouncil?.members?.find((m) => m.teacherId === id)?.fullName ??
+    teachers.find((t) => t.teacherId === id)?.fullName ??
+    'Giảng viên'
+
   const saveSlots = (slots: MemberSlots, onDone?: () => void) => {
     if (!activeCouncil) return
     updateMembersMutation.mutate(
@@ -230,6 +236,14 @@ export function AssignTeachersWorkspace({
     if (role === 'chair' || role === 'secretary') {
       const target: MemberSlotKey = role === 'chair' ? 'chair' : 'secretary'
       const prev = slots[target]
+      // Vai trò đã có người được lưu trong hội đồng: không tự gạt người đó ra, báo rõ ai đang giữ
+      if (prev !== null && prev !== id && savedSlots[target] === prev) {
+        toast.warning(
+          `Hội đồng ${activeCouncil?.name || activeCouncil?.code || ''} đã có ${slotLabel(target)} là ${teacherNameOf(prev)}. ` +
+            `Muốn đổi, vào tab "Đã gán HĐ" và bấm Thay thế ở vị trí ${slotLabel(target)}.`,
+        )
+        return
+      }
       if (existingSlot) slots[existingSlot] = null
       // Người đang giữ vai trò này chuyển về trạng thái "đã tích, chưa chọn vai trò"
       if (prev !== null && prev !== id) pending = [...pending, prev]
@@ -275,7 +289,8 @@ export function AssignTeachersWorkspace({
     if (!activeCouncil) return
     if (draft.pending.length > 0) {
       toast.warning(
-        'Vui lòng chọn vai trò (Chủ tịch / Thư ký / Ủy viên) cho tất cả giảng viên đã tích trước khi gán!',
+        `Chưa chọn vai trò (Chủ tịch / Thư ký / Ủy viên) cho: ${draft.pending.map(teacherNameOf).join(', ')}. ` +
+          'Hãy chọn vai trò hoặc bỏ tích trước khi gán!',
       )
       return
     }
