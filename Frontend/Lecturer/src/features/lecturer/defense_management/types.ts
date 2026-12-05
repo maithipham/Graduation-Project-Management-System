@@ -101,6 +101,7 @@ export interface CouncilExaminerBoard {
   defenseEndTime: string | null
   status: CouncilStatus
   myRole: CouncilMemberRole
+  myMemberPublicId: string // thành viên Hội đồng ứng với giảng viên đang đăng nhập
   canAssignExaminers: boolean
   members: CouncilMember[]
   students: CouncilStudentExaminer[]
@@ -124,6 +125,7 @@ export interface MyExaminerAssignment {
   studentCode: string
   studentName: string
   className: string | null
+  majorName?: string | null // ngành học (ngành của Hội đồng)
   topicName: string | null
   examinerOrganization: string | null // đơn vị công tác của GVPB đang đăng nhập
   supervisorName: string | null

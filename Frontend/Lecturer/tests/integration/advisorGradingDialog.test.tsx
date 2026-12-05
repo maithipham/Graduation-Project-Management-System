@@ -110,7 +110,7 @@ describe('AdvisorGradingDialog', () => {
     renderDialog()
 
     const c1 = await screen.findByLabelText('Điểm Chuyên cần')
-    expect(c1).toHaveValue('8')
+    expect(c1).toHaveValue(8) // ô điểm là input number (bảng điểm dùng chung)
     // 8 * 40% = 3.2
     expect(screen.getByTestId('advisor-grade-score')).toHaveTextContent('3.2')
 

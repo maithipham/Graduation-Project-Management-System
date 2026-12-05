@@ -30,6 +30,10 @@ import {
 import { ScheduleDefenseSlotDialog } from './ScheduleDefenseSlotDialog'
 import { AutoSessionDialog } from './AutoSessionDialog'
 import { EditSessionDialog } from './EditSessionDialog'
+import { ShiftBadge, StudentListBody, StudentListCard, StudentListFilter } from './StudentListPanel'
+import { matchesStudentSearch } from '../utils/scoreFormat'
+
+type ScheduleFilter = 'all' | 'unassigned' | 'assigned'
 
 // Câu thông báo cho từng lý do không xếp được ca (scheduleBlockedReason từ backend)
 const BLOCKED_REASON_MESSAGE: Record<ScheduleBlockedReason, string> = {
@@ -83,7 +87,8 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
   const deleteSessionMutation = useDeleteDefenseSession(councilPublicId)
 
   // State
-  const [filterType, setFilterType] = useState<'all' | 'unassigned' | 'assigned'>('all')
+  const [filterType, setFilterType] = useState<ScheduleFilter>('all')
+  const [search, setSearch] = useState('')
 
   // Dialog state
   const [editingStudent, setEditingStudent] = useState<DefenseSlot | null>(null)
@@ -150,7 +155,7 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
     if (filterType === 'unassigned') return unassignedStudents
     if (filterType === 'assigned') return assignedStudents
     return [...unassignedStudents, ...assignedStudents]
-  })()
+  })().filter((s) => matchesStudentSearch(search, s))
 
   // Sinh viên đã có giờ nhưng chưa gắn với ca nào đang có (dữ liệu cũ)
   const orphanStudents = assignedStudents.filter((s) => getStudentShiftId(s) === null)
@@ -307,109 +312,54 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
         {/* CỘT TRÁI: Danh sách sinh viên & Bộ lọc     */}
         {/* ========================================== */}
         <div className="lg:col-span-4 xl:col-span-3.5 bg-white border border-slate-200/90 rounded-2xl shadow-xs flex flex-col overflow-hidden min-h-[560px]">
-          {/* Thanh lọc */}
-          <div className="px-3.5 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2 shrink-0">
-            {/* 3 Tab Lọc */}
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setFilterType('all')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                  filterType === 'all'
-                    ? 'bg-[#1565C0] text-white shadow-2xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Tất cả ({allStudents.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterType('unassigned')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                  filterType === 'unassigned'
-                    ? 'bg-[#1565C0] text-white shadow-2xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Chưa xếp ({unassignedStudents.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterType('assigned')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                  filterType === 'assigned'
-                    ? 'bg-[#1565C0] text-white shadow-2xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Đã xếp ({assignedStudents.length})
-              </button>
-            </div>
+          <StudentListFilter<ScheduleFilter>
+            options={[
+              { value: 'all', label: 'Tất cả', count: allStudents.length },
+              { value: 'unassigned', label: 'Chưa xếp', count: unassignedStudents.length },
+              { value: 'assigned', label: 'Đã xếp', count: assignedStudents.length },
+            ]}
+            value={filterType}
+            onChange={setFilterType}
+            search={search}
+            onSearchChange={setSearch}
+          />
 
-          </div>
-
-          {/* Danh sách thẻ Sinh viên (Scrollable) */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2.5 divide-y-0 min-h-0 max-h-[720px] scrollbar-thin scrollbar-thumb-slate-200">
-            {filteredStudents.length === 0 ? (
-              <div className="p-8 text-center text-slate-400 text-xs italic">
-                Không có sinh viên nào trong mục này.
-              </div>
-            ) : (
-              filteredStudents.map((sv) => {
-                const isAssigned = Boolean(sv.defenseStartTime)
-                const timeParts = parseIsoParts(sv.defenseStartTime)
-
-                return (
-                  <div
-                    key={sv.defenseAssignmentPublicId}
-                    className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs transition space-y-1.5 relative group hover:border-[#1565C0]/70"
-                  >
-                    {/* Dòng 1: Tên SV, MSSV */}
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-extrabold text-[13px] text-slate-900 truncate">
-                        {sv.studentName}
+          <StudentListBody
+            isEmpty={filteredStudents.length === 0}
+            emptyText={
+              search.trim() ? 'Không tìm thấy sinh viên nào phù hợp.' : 'Không có sinh viên nào trong mục này.'
+            }
+          >
+            {filteredStudents.map((sv) => {
+              const isAssigned = Boolean(sv.defenseStartTime)
+              const timeParts = parseIsoParts(sv.defenseStartTime)
+              const shiftLabel = isAssigned
+                ? (shifts.find((shift) => shift.id === getStudentShiftId(sv))?.name ??
+                  (timeParts ? `Chưa thuộc ca · ${formatTimeSlot(timeParts.time)}` : 'Đã xếp ca'))
+                : null
+              return (
+                <StudentListCard
+                  key={sv.defenseAssignmentPublicId}
+                  studentName={sv.studentName}
+                  studentCode={sv.studentCode}
+                  meta={scheduleData.code}
+                  topicName={sv.topicName}
+                  footer={
+                    <>
+                      <span className="text-slate-500 truncate">
+                        GVHD: <b className="text-slate-700">{sv.supervisorName || '—'}</b>
                       </span>
-                      <span className="font-mono text-[11px] text-slate-400 font-semibold shrink-0">
-                        {sv.studentCode}
-                      </span>
-                    </div>
-
-                    {/* Dòng 2: Tên đề tài */}
-                    <div
-                      className="text-[11.5px] text-slate-600 font-medium line-clamp-1 leading-snug"
-                      title={sv.topicName ?? ''}
-                    >
-                      {sv.topicName || 'Chưa có tên đề tài'}
-                    </div>
-
-                    {/* Dòng 3: GVHD và Badge Trạng thái ca */}
-                    <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
-                      <div className="text-slate-500 truncate">
-                        GVHD:{' '}
-                        <b className="text-slate-700">
-                          {sv.supervisorName || '—'}
-                        </b>
-                      </div>
-                      <div>
-                        {isAssigned ? (
-                          <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
-                            {shifts.find((shift) => shift.id === getStudentShiftId(sv))?.name ??
-                              (timeParts ? `Chưa thuộc ca · ${formatTimeSlot(timeParts.time)}` : 'Đã xếp ca')}
-                          </span>
-                        ) : canEdit ? (
-                          renderSessionSelect(sv, null, 'Xếp vào ca')
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-[10.5px] font-medium bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
-                            Chưa xếp ca
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )
-              })
-            )}
-          </div>
+                      {!isAssigned && canEdit ? (
+                        renderSessionSelect(sv, null, 'Xếp vào ca')
+                      ) : (
+                        <ShiftBadge label={shiftLabel} />
+                      )}
+                    </>
+                  }
+                />
+              )
+            })}
+          </StudentListBody>
         </div>
 
         {/* ========================================== */}

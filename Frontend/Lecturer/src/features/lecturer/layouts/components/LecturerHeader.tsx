@@ -11,7 +11,6 @@ import {
 } from 'lucide-react'
 import { useLogout, useMyInfo } from '@/features/auth'
 import { NotificationBell } from '@/features/notification'
-import { useLecturerCurrentSemester } from '@/features/lecturer/supervisor_registration'
 import { getNavBreadcrumbs } from '@/shared/utils'
 import { lecturerNavItems } from './lecturerNav.config'
 
@@ -43,8 +42,6 @@ export const LecturerHeader: React.FC<LecturerHeaderProps> = ({
   const location = useLocation()
   const { data: user } = useMyInfo()
   const logout = useLogout()
-
-  const { data: currentSemester } = useLecturerCurrentSemester()
 
   const [profileOpen, setProfileOpen] = useState(false)
   const profileRef = useRef<HTMLDivElement>(null)
@@ -126,16 +123,10 @@ export const LecturerHeader: React.FC<LecturerHeaderProps> = ({
       </div>
 
       {/* ========================================================
-          2. BÊN PHẢI: NĂM HỌC, HỌC KỲ, THÔNG BÁO & USER PROFILE
+          2. BÊN PHẢI: THÔNG BÁO & USER PROFILE
+          (không hiện học kỳ ở header: từng màn có bộ lọc Năm học / Học kỳ riêng)
           ======================================================== */}
       <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-        {/* Học kỳ hiện tại (lấy từ server) */}
-        {currentSemester && (
-          <div className="hidden sm:flex items-center h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-[12.5px] font-semibold text-slate-700">
-            {currentSemester.name}
-          </div>
-        )}
-
         {/* Chuông thông báo */}
         <NotificationBell fallbackCount={3} />
 

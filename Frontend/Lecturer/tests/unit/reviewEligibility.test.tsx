@@ -103,10 +103,27 @@ describe('RubricGradingPanel - điều kiện bảo vệ', () => {
     await user.type(first, '8')
     await user.type(second, '7')
 
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(screen.getByRole('button', { name: 'Nộp phiếu chính thức' }))
+    // Bấm nộp chỉ mở hộp xác nhận, chưa gửi request
+    expect(mocks.mutate).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Xác nhận nộp phiếu' }))
 
     expect(mocks.mutate).toHaveBeenCalledTimes(1)
     expect(mocks.mutate.mock.calls[0][0]).not.toHaveProperty('decision')
+  })
+
+  it('bấm Xem lại trong hộp xác nhận thì không nộp phiếu', async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    const [first, second] = screen.getAllByPlaceholderText('0')
+    await user.type(first, '8')
+    await user.type(second, '7')
+
+    await user.click(screen.getByRole('button', { name: 'Nộp phiếu chính thức' }))
+    expect(screen.getByText('Xác nhận nộp phiếu phản biện')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Xem lại' }))
+
+    expect(mocks.mutate).not.toHaveBeenCalled()
   })
 
   it('V6: trong buổi bảo vệ, điểm dưới 5.5 bị chặn kèm lý do; từ 5.5 thì lưu được', async () => {
@@ -118,15 +135,17 @@ describe('RubricGradingPanel - điều kiện bảo vệ', () => {
     await user.type(second, '5')
 
     expect(screen.getByText(/không thể lưu điểm 5\.0/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(screen.getByRole('button', { name: 'Nộp phiếu chính thức' }))
     expect(mocks.mutate).not.toHaveBeenCalled()
+    expect(screen.queryByText('Xác nhận nộp phiếu phản biện')).not.toBeInTheDocument()
 
     await user.clear(first)
     await user.type(first, '6')
     await user.clear(second)
     await user.type(second, '5')
     expect(screen.queryByText(/không thể lưu điểm/)).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(screen.getByRole('button', { name: 'Nộp phiếu chính thức' }))
+    await user.click(screen.getByRole('button', { name: 'Xác nhận nộp phiếu' }))
     expect(mocks.mutate).toHaveBeenCalledTimes(1)
   })
 

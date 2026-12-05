@@ -865,7 +865,7 @@ export function SupervisorWorkspaceView({
                   Trạng thái: Đã khóa {lockedByName ? `(${lockedByName})` : ''}
                 </div>
                 <div className="text-[10.5px] text-slate-500 font-medium">
-                  {lockedAt || '20:15 26/10/2026'}
+                  {lockedAt || ''}
                 </div>
               </div>
               <button

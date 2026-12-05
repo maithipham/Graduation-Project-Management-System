@@ -34,7 +34,16 @@ import type {
 } from '../types'
 import { defenseEvaluationService } from '../services/defenseEvaluation.service'
 import { RubricSheetExportActions } from './RubricSheetExportActions'
+import { RubricScoreTable } from './RubricScoreTable'
 import { StudentMinutesDialog } from './StudentMinutesDialog'
+import {
+  SheetStatusBadge,
+  ShiftBadge,
+  StudentListBody,
+  StudentListCard,
+  StudentListFilter,
+} from './StudentListPanel'
+import { matchesStudentSearch } from '../utils/scoreFormat'
 
 interface DefenseGradingPanelProps {
   councilPublicId: string
@@ -62,13 +71,16 @@ export const DefenseGradingPanel: React.FC<DefenseGradingPanelProps> = ({
 }) => {
   const { data: board, isPending, isError } = useCouncilGradingBoard(councilPublicId)
   const [filter, setFilter] = useState<GradingFilter>('all')
+  const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [minutesTarget, setMinutesTarget] = useState<string | null>(null)
 
   const students = useMemo(() => board?.students ?? [], [board])
   const isGraded = (s: CouncilGradingItem) => s.mySheetStatus === 'SUBMITTED'
-  const filtered = students.filter((s) =>
-    filter === 'graded' ? isGraded(s) : filter === 'ungraded' ? !isGraded(s) : true,
+  const filtered = students.filter(
+    (s) =>
+      (filter === 'graded' ? isGraded(s) : filter === 'ungraded' ? !isGraded(s) : true) &&
+      matchesStudentSearch(search, s),
   )
   const active =
     students.find((s) => s.defenseAssignmentPublicId === selectedId) ?? filtered[0] ?? students[0]
@@ -97,78 +109,52 @@ export const DefenseGradingPanel: React.FC<DefenseGradingPanelProps> = ({
   }
 
   const countGraded = students.filter(isGraded).length
-  const filterButton = (value: GradingFilter, label: string, count: number, activeClass: string) => (
-    <button
-      type="button"
-      onClick={() => setFilter(value)}
-      className={`h-8 rounded-lg transition cursor-pointer text-xs ${
-        filter === value ? `bg-white shadow-2xs font-extrabold ${activeClass}` : 'text-slate-600 hover:text-slate-900 font-bold'
-      }`}
-    >
-      {label}{' '}
-      <span className="ml-0.5 px-1.5 rounded-full text-[10.5px] bg-slate-200 text-slate-600">{count}</span>
-    </button>
-  )
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full min-h-0">
-      {/* CỘT TRÁI: Lọc & danh sách sinh viên */}
+      {/* CỘT TRÁI: Lọc & danh sách sinh viên (dùng chung kiểu với tab Phản biện / Lịch bảo vệ) */}
       <div className="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl shadow-xs flex flex-col overflow-hidden min-h-[580px]">
-        <div className="p-2 border-b border-slate-100 bg-slate-50/70">
-          <div className="grid grid-cols-3 gap-1 bg-slate-200/60 p-1 rounded-xl">
-            {filterButton('all', 'Tất cả', students.length, 'text-[#1565C0]')}
-            {filterButton('ungraded', 'Chưa chấm', students.length - countGraded, 'text-amber-700')}
-            {filterButton('graded', 'Đã chấm', countGraded, 'text-emerald-700')}
-          </div>
-        </div>
+        <StudentListFilter<GradingFilter>
+          options={[
+            { value: 'all', label: 'Tất cả', count: students.length },
+            { value: 'ungraded', label: 'Chưa chấm', count: students.length - countGraded },
+            { value: 'graded', label: 'Đã chấm', count: countGraded },
+          ]}
+          value={filter}
+          onChange={setFilter}
+          search={search}
+          onSearchChange={setSearch}
+        />
 
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-          {filtered.length === 0 ? (
-            <div className="p-8 text-center text-slate-400 text-xs">
-              {students.length === 0
-                ? 'Hội đồng chưa có sinh viên đạt phản biện để chấm bảo vệ.'
-                : 'Không có sinh viên nào trong mục này.'}
-            </div>
-          ) : (
-            filtered.map((sv) => {
-              const isSel = sv.defenseAssignmentPublicId === active?.defenseAssignmentPublicId
-              return (
-                <button
-                  key={sv.defenseAssignmentPublicId}
-                  type="button"
-                  onClick={() => setSelectedId(sv.defenseAssignmentPublicId)}
-                  className={`w-full text-left px-4 py-3 transition cursor-pointer ${
-                    isSel ? 'bg-blue-50/70 border-l-4 border-l-[#1565C0]' : 'hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-extrabold text-[13px] text-slate-900 truncate">{sv.studentName}</span>
-                    {sv.mySheetStatus === 'SUBMITTED' ? (
-                      <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                        Đã chấm · {sv.myScore?.toFixed(1)}
-                      </span>
-                    ) : sv.mySheetStatus === 'DRAFT' ? (
-                      <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                        Lưu nháp
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-                        Chưa chấm
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                    {sv.studentCode} · {board.councilCode}
-                    {sv.slotOrder !== null && ` · Ca ${sv.slotOrder}`}
-                  </div>
-                  <div className="text-[11.5px] text-slate-600 truncate mt-1" title={sv.topicName ?? ''}>
-                    {sv.topicName || 'Chưa cập nhật tên đề tài'}
-                  </div>
-                </button>
-              )
-            })
-          )}
-        </div>
+        <StudentListBody
+          isEmpty={filtered.length === 0}
+          emptyText={
+            students.length === 0
+              ? 'Hội đồng chưa có sinh viên đạt phản biện để chấm bảo vệ.'
+              : 'Không tìm thấy sinh viên nào phù hợp.'
+          }
+        >
+          {filtered.map((sv) => (
+            <StudentListCard
+              key={sv.defenseAssignmentPublicId}
+              studentName={sv.studentName}
+              studentCode={sv.studentCode}
+              meta={board.councilCode}
+              topicName={sv.topicName}
+              selected={sv.defenseAssignmentPublicId === active?.defenseAssignmentPublicId}
+              onClick={() => setSelectedId(sv.defenseAssignmentPublicId)}
+              badge={<SheetStatusBadge status={sv.mySheetStatus} score={sv.myScore} />}
+              footer={
+                <>
+                  <span className="text-slate-500 truncate">
+                    GVHD: <b className="text-slate-700">{sv.supervisorName || '—'}</b>
+                  </span>
+                  <ShiftBadge label={sv.slotOrder !== null ? `Ca ${sv.slotOrder}` : null} />
+                </>
+              }
+            />
+          ))}
+        </StudentListBody>
 
         {/* Biên bản: Thư ký nộp */}
         <div className="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs shrink-0">
@@ -304,6 +290,16 @@ const EvaluationForm: React.FC<EvaluationFormProps> = ({ board, item, evaluation
     })
     return Math.round(sum * 10) / 10
   }, [criteria, scores])
+  const hasAnyScore = criteria.some((c) => (scores[c.criteriaPublicId] ?? '').trim() !== '')
+  const rubricGroups = useMemo(
+    () =>
+      evaluation.sheet.groups.map((g) => ({
+        id: g.groupPublicId,
+        name: g.name,
+        criteria: g.criteria.map((c) => ({ id: c.criteriaPublicId, name: c.name, weight: c.weight })),
+      })),
+    [evaluation.sheet.groups],
+  )
 
   const validate = (submit: boolean): boolean => {
     const next: Record<string, string> = {}
@@ -423,82 +419,21 @@ const EvaluationForm: React.FC<EvaluationFormProps> = ({ board, item, evaluation
             </div>
             <div className="text-[11.5px] text-slate-400">Nhập điểm đánh giá theo thang 10</div>
           </div>
-          <div className="border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-extrabold">
-                  <th className="p-3">Tiêu chí đánh giá</th>
-                  <th className="p-3 text-center w-20">Trọng số</th>
-                  <th className="p-3 text-center w-24">Điểm tối đa</th>
-                  <th className="p-3 text-center w-36">Điểm đánh giá</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {evaluation.sheet.groups.map((group, gIdx) => {
-                  const groupWeight = group.criteria.reduce((s, c) => s + c.weight, 0)
-                  const single = group.criteria.length === 1 && group.criteria[0].name === group.name
-                  return (
-                    <React.Fragment key={group.groupPublicId}>
-                      {!single && (
-                        <tr className="bg-slate-50/80 border-t border-slate-200 font-extrabold text-slate-900">
-                          <td className="p-3">
-                            {gIdx + 1}. {group.name}
-                          </td>
-                          <td className="p-3 text-center text-slate-700">{groupWeight}%</td>
-                          <td className="p-3 text-center text-slate-700">{(groupWeight / 10).toFixed(1).replace('.', ',')}</td>
-                          <td className="p-3 text-center text-slate-400 font-medium">—</td>
-                        </tr>
-                      )}
-                      {group.criteria.map((c, cIdx) => (
-                        <tr key={c.criteriaPublicId} className="hover:bg-slate-50/50">
-                          <td className={`p-3 ${single ? 'font-bold text-slate-900' : 'pl-7 text-slate-700 font-medium'}`}>
-                            {single ? `${gIdx + 1}. ${c.name}` : `${gIdx + 1}.${cIdx + 1} ${c.name}`}
-                          </td>
-                          <td className="p-3 text-center text-slate-500 font-semibold">{c.weight}%</td>
-                          <td className="p-3 text-center text-slate-600 font-semibold">
-                            {(c.weight / 10).toFixed(1).replace('.', ',')}
-                          </td>
-                          <td className="p-3 text-center">
-                            <div className="inline-flex items-center gap-1.5">
-                              <input
-                                type="number"
-                                min={0}
-                                max={10}
-                                step={0.1}
-                                disabled={locked}
-                                value={scores[c.criteriaPublicId] ?? ''}
-                                onChange={(e) =>
-                                  setScores((prev) => ({ ...prev, [c.criteriaPublicId]: e.target.value }))
-                                }
-                                className={`w-16 h-8 px-2 rounded-lg border font-extrabold text-center text-[#1565C0] text-xs outline-none focus:border-[#1565C0] bg-white disabled:bg-slate-50 ${
-                                  errors[c.criteriaPublicId] ? 'border-[#DC2626]' : 'border-slate-300'
-                                }`}
-                              />
-                              <span className="text-slate-400 font-semibold">/ 10</span>
-                            </div>
-                            {errors[c.criteriaPublicId] && (
-                              <div className="text-[10.5px] font-bold text-[#DC2626] mt-0.5">{errors[c.criteriaPublicId]}</div>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </React.Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <RubricScoreTable
+            groups={rubricGroups}
+            values={scores}
+            onChange={(id, value) => setScores((prev) => ({ ...prev, [id]: value }))}
+            disabled={locked}
+            errors={errors}
+            total={hasAnyScore ? total : null}
+          />
         </div>
       </div>
 
       <div className="px-6 py-3.5 border-t border-slate-200 flex items-center justify-between gap-4 shrink-0">
         <div>
-          <span className="text-[10.5px] font-extrabold uppercase text-slate-400 tracking-wider block">Tổng điểm đánh giá</span>
-          <div className="text-2xl font-black text-[#1565C0] leading-none mt-1">
-            {total.toFixed(1)} <span className="text-xs font-bold text-slate-400">/ 10</span>
-          </div>
           {evaluation.sheet.status && (
-            <div className="text-[11px] text-slate-500 mt-1">
+            <div className="text-[11px] text-slate-500">
               {evaluation.sheet.status === 'SUBMITTED'
                 ? `Đã gửi chính thức${evaluation.sheet.submittedAt ? ` lúc ${formatDate(evaluation.sheet.submittedAt, 'full')}` : ''}`
                 : 'Đang lưu nháp'}

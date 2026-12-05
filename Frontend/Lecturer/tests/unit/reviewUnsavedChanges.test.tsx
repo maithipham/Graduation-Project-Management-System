@@ -102,7 +102,7 @@ describe('CouncilReviewPanel - không mất điểm đang nhập (V2)', () => {
     await user.type(screen.getByPlaceholderText('Tìm tên SV, MSSV, đề tài...'), 'Bình')
 
     expect(showingStudent()).toContain('Nguyễn Văn An')
-    expect(score()).toHaveValue('8')
+    expect(score()).toHaveValue(8)
   })
 
   it('đổi sinh viên khi chưa lưu thì hỏi; Ở lại giữ nguyên, Bỏ thay đổi mới chuyển', async () => {
@@ -114,12 +114,12 @@ describe('CouncilReviewPanel - không mất điểm đang nhập (V2)', () => {
     expect(dialogTitle()).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Ở lại' }))
     expect(showingStudent()).toContain('Nguyễn Văn An')
-    expect(score()).toHaveValue('8')
+    expect(score()).toHaveValue(8)
 
     await user.click(screen.getByText('Trần Thị Bình'))
     await user.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }))
     expect(showingStudent()).toContain('Trần Thị Bình')
-    expect(score()).toHaveValue('')
+    expect(score()).toHaveValue(null)
   })
 
   it('chưa sửa gì thì đổi sinh viên ngay, không hỏi', async () => {

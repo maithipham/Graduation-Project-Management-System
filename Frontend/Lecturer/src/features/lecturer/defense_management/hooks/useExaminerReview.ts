@@ -29,10 +29,12 @@ export const examinerReviewKeys = {
 }
 
 // 1. Hook danh sách Hội đồng tôi tham gia
-export function useMyCouncils(semesterId?: string) {
+// enabled = false khi đang chờ xác định học kỳ (tránh tải danh sách của mọi học kỳ)
+export function useMyCouncils(semesterId?: string, enabled = true) {
   return useQuery({
     queryKey: examinerReviewKeys.myCouncils(semesterId),
     queryFn: () => examinerReviewService.getMyCouncils(semesterId),
+    enabled,
   })
 }
 
@@ -75,10 +77,11 @@ export function useAssignExaminers(councilPublicId: string) {
 }
 
 // 4. Hook danh sách sinh viên tôi được phân công phản biện
-export function useMyExaminerAssignments(semesterId?: string) {
+export function useMyExaminerAssignments(semesterId?: string, enabled = true) {
   return useQuery({
     queryKey: examinerReviewKeys.myAssignments(semesterId),
     queryFn: () => examinerReviewService.getMyAssignments(semesterId),
+    enabled,
   })
 }
 

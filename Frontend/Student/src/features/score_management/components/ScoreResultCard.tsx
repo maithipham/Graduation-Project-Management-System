@@ -8,6 +8,9 @@ interface ScoreResultCardProps {
 
 const formatScore = (score: number | null) => (score === null ? null : score.toFixed(1))
 
+// Mức đạt phản biện theo QĐ 1305 (BE: ScoreConstants.PASS_SCORE). examinerPassed do BE tính, ở đây chỉ để hiển thị nhãn
+const REVIEW_PASS_SCORE_LABEL = '5.5'
+
 export function ScoreResultCard({ item }: ScoreResultCardProps) {
   const rows = toScoreRows(item)
 
@@ -41,7 +44,7 @@ export function ScoreResultCard({ item }: ScoreResultCardProps) {
             <div className="text-sm font-semibold text-slate-700">Chưa có điểm tổng kết</div>
             <div className="text-xs italic text-slate-500">
               {/* Điểm tổng kết tính theo QĐ1305 khi có kết quả bảo vệ (không có trọng số) */}
-              Chờ đủ điểm Hướng dẫn, Phản biện và Hội đồng.
+              Điểm Hội đồng và điểm tổng kết được công bố sau khi Hội đồng hoàn tất bảo vệ.
             </div>
           </div>
         )}
@@ -74,7 +77,9 @@ export function ScoreResultCard({ item }: ScoreResultCardProps) {
                             : 'bg-rose-50 text-rose-700 border-rose-200',
                         )}
                       >
-                        {row.passed ? 'PB ≥ 5.0' : 'PB < 5.0'}
+                        {row.passed
+                          ? `PB ≥ ${REVIEW_PASS_SCORE_LABEL}`
+                          : `PB < ${REVIEW_PASS_SCORE_LABEL}`}
                       </span>
                     )}
                   </div>

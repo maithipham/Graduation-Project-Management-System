@@ -5,7 +5,9 @@ import {
   DefenseEventDetailDialog,
   type ScheduleEvent,
 } from '../components/DefenseEventDetailDialog'
+import { DefenseSemesterFilter } from '../components/DefenseSemesterFilter'
 import { useDefenseCalendar } from '../hooks/useDefenseCalendar'
+import { useDefenseSemesterFilter } from '../hooks/useDefenseSemesterFilter'
 import { extractMeetingUrl, startOfWeek, toDateIso } from '../utils/defenseCalendar'
 
 const DAY_NAMES = ['THỨ 2', 'THỨ 3', 'THỨ 4', 'THỨ 5', 'THỨ 6', 'THỨ 7', 'CN']
@@ -22,7 +24,13 @@ function ddmm(d: Date): string {
 export const ThesisDefensePage: React.FC = () => {
   // Thời điểm mở trang (lấy 1 lần) làm mốc "hôm nay"
   const [today] = useState(() => new Date())
-  const { events, isPending, isError } = useDefenseCalendar(today)
+  const semesterFilter = useDefenseSemesterFilter()
+  const semesterReady = !semesterFilter.semestersLoading
+  const { events, isPending, isError } = useDefenseCalendar(
+    today,
+    semesterFilter.selectedSemesterId || undefined,
+    semesterReady,
+  )
   const [selectedEvent, setSelectedEvent] = useState<ScheduleEvent | null>(null)
   // null = chưa tự chọn tuần: mở tuần có lịch sắp tới gần nhất (không có thì tuần hiện tại)
   const [weekOffset, setWeekOffset] = useState<number | null>(null)
@@ -53,8 +61,23 @@ export const ThesisDefensePage: React.FC = () => {
     <div className="max-w-[1520px] w-full mx-auto space-y-4">
       <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
         {/* Điều hướng tuần */}
-        <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <DefenseSemesterFilter
+              filter={{
+                ...semesterFilter,
+                // Đổi học kỳ thì quay về tuần có lịch gần nhất của học kỳ đó
+                setSelectedSemesterId: (id) => {
+                  setWeekOffset(null)
+                  semesterFilter.setSelectedSemesterId(id)
+                },
+                handleAcademicYearChange: (year) => {
+                  setWeekOffset(null)
+                  semesterFilter.handleAcademicYearChange(year)
+                },
+              }}
+            />
+            <div className="hidden sm:block h-6 w-px bg-slate-200 mx-1" />
             <button
               type="button"
               onClick={() => setWeekOffset(offset - 1)}
