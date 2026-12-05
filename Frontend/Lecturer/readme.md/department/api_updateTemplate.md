@@ -436,7 +436,7 @@ Sau khi thành công → invalidate query danh sách.
 
 | Trường hợp                           | HTTP | `code` | Message                                                                                             |
 | :----------------------------------- | :--- | :----- | :-------------------------------------------------------------------------------------------------- |
-| `publicId` không tồn tại (đã bị xóa) | 404  | 3067   | Không tìm thấy tài liệu                                                                             |
+| `publicId` không tồn tại (đã bị xóa) | 404  | 3071   | Không tìm thấy tài liệu                                                                             |
 | `fileType` sai giá trị enum          | 422  | 1003   | Xác thực thất bại                                                                                   |
 | `fileName` > 255 ký tự               | 400  | 4000   | Tên tài liệu không được vượt quá 255 ký tự                                                          |
 | File mới sai đuôi / không có đuôi    | 400  | 4000   | Định dạng tài liệu không được hỗ trợ (chỉ nhận PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, ZIP, RAR) |
@@ -444,7 +444,7 @@ Sau khi thành công → invalidate query danh sách.
 | Cloudinary từ chối file mới          | 400  | 4000   | Lưu thất bại                                                                                        |
 
 Khi có lỗi, **không** thay đổi gì: tên, loại, file cũ giữ nguyên.
-Gặp `404 3067` (người khác vừa xóa) → đóng popup và invalidate danh sách.
+Gặp `404 3071` (người khác vừa xóa) → đóng popup và invalidate danh sách.
 
 ---
 
@@ -463,7 +463,7 @@ Không có body.
 
 | Lỗi                                           | HTTP | `code` | Message                 |
 | :-------------------------------------------- | :--- | :----- | :---------------------- |
-| `publicId` không tồn tại (đã bị xóa trước đó) | 404  | 3067   | Không tìm thấy tài liệu |
+| `publicId` không tồn tại (đã bị xóa trước đó) | 404  | 3071   | Không tìm thấy tài liệu |
 
 ---
 
@@ -554,5 +554,5 @@ Khi đổi `keyword` (chờ ngừng gõ ~400ms) hoặc `fileType`, đưa `page` 
 | :---------------------------- | :------------------------------------------------------ | :--------------------------------- | :---------------------------------------------- |
 | `GET /template`               | query `keyword, fileType, page, size, sort`             | `data: PageResponse<TemplateFile>` | sort sai field → `500`                          |
 | `POST /template`              | multipart `file`_, `fileType`_, `fileName`              | Thêm mới tài liệu thành công       | thiếu loại, sai đuôi, file rỗng, Cloudinary lỗi |
-| `PUT /template/{publicId}`    | multipart `file`, `fileType`, `fileName` (đều tùy chọn) | Cập nhật tài liệu thành công       | `404 3067`, sai đuôi, Cloudinary lỗi            |
-| `DELETE /template/{publicId}` | —                                                       | Xóa tài liệu thành công            | `404 3067`                                      |
+| `PUT /template/{publicId}`    | multipart `file`, `fileType`, `fileName` (đều tùy chọn) | Cập nhật tài liệu thành công       | `404 3071`, sai đuôi, Cloudinary lỗi            |
+| `DELETE /template/{publicId}` | —                                                       | Xóa tài liệu thành công            | `404 3071`                                      |
