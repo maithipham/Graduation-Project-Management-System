@@ -13,7 +13,7 @@ import {
 import { useMyInfo } from '@/features/auth'
 import { toast } from '@/shared/components/feedback/toast.store'
 import { Skeleton } from '@/shared/components/ui'
-import { cn, formatDate } from '@/shared/utils'
+import { cn, formatDate, formatStudentDocumentDisplayName } from '@/shared/utils'
 import { useMyOutline } from '../hooks/useOutlineManagement'
 import { useMyTopicOverview } from '../hooks/useTopicTitle'
 import { extractOutlineFileName, isSafeFileUrl } from '../services/outline.service'
@@ -53,11 +53,22 @@ export default function StudentOutlinePreviewPage() {
     fallbackName: 'Thời hạn chốt tên đề tài',
   })
 
+  const rawStudentName =
+    outlineData?.studentName ||
+    user?.name?.trim() ||
+    topicOverview?.histories?.[0]?.studentName ||
+    ''
   const fileUrl = searchParams.get('url') || outlineData?.outlineFile || ''
   const hasValidFileUrl = isSafeFileUrl(fileUrl)
   const fileName =
     searchParams.get('file') ||
-    (fileUrl ? extractOutlineFileName(fileUrl) : outlineData?.title || 'Đề cương đồ án tốt nghiệp')
+    (fileUrl
+      ? formatStudentDocumentDisplayName(
+          rawStudentName,
+          'outline',
+          extractOutlineFileName(fileUrl),
+        )
+      : outlineData?.title || 'Đề cương đồ án tốt nghiệp')
   const isPdfUrl = hasValidFileUrl && /\.pdf(?:$|\?)/i.test(fileUrl)
 
   const [scale, setScale] = useState<number>(1.0)

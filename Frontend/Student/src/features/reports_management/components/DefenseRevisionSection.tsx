@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { AlertTriangle, Clock, FilePen, History, Upload } from 'lucide-react'
 import { useMyInfo } from '@/features/auth'
 import { Skeleton } from '@/shared/components/ui'
-import { cn, formatDate, formatStudentSubmittedFileName } from '@/shared/utils'
+import { cn, formatDate, formatStudentDocumentDisplayName } from '@/shared/utils'
 import { useMyDefenseRevision, useSubmitDefenseRevision } from '../hooks/useDefenseRevision'
 import { isSafeReportFileUrl } from '../services/reports.service'
 import type {
@@ -190,8 +190,9 @@ export const DefenseRevisionSection: React.FC = () => {
                 <span className="text-slate-500 shrink-0">Báo cáo đã sửa:</span>
                 <FileLink
                   url={revision.revisedReportFile}
-                  name={formatStudentSubmittedFileName(
+                  name={formatStudentDocumentDisplayName(
                     studentDisplayName,
+                    'report',
                     revision.revisedReportFileName || 'Báo cáo',
                   )}
                   fallback="Báo cáo"
@@ -261,8 +262,9 @@ export const DefenseRevisionSection: React.FC = () => {
                       <div>
                         <FileLink
                           url={h.revisedReportFile}
-                          name={formatStudentSubmittedFileName(
+                          name={formatStudentDocumentDisplayName(
                             studentDisplayName,
+                            'report',
                             h.revisedReportFileName || 'Báo cáo',
                           )}
                           fallback="Báo cáo"

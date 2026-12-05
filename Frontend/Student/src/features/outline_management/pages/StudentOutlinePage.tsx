@@ -13,7 +13,7 @@ import { useMyInfo } from '@/features/auth'
 import { useCurrentSemester, useSemesters } from '@/features/registration_management'
 import { toast } from '@/shared/components/feedback/toast.store'
 import { Skeleton } from '@/shared/components/ui'
-import { cn, formatDate, formatStudentSubmittedFileName } from '@/shared/utils'
+import { cn, formatDate, formatStudentDocumentDisplayName } from '@/shared/utils'
 import { OnlineOutlineEditorModal } from '../components/OnlineOutlineEditorModal'
 import { SubmitOutlineFileModal } from '../components/SubmitOutlineFileModal'
 import { useMyOutline, useSubmitOutline } from '../hooks/useOutlineManagement'
@@ -824,8 +824,9 @@ export default function StudentOutlinePage() {
               ) : (
                 outlineHistories.map((row) => {
                   const canOpenFile = isSafeFileUrl(row.outlineHistoryFile)
-                  const displayFileName = formatStudentSubmittedFileName(
+                  const displayFileName = formatStudentDocumentDisplayName(
                     studentMeta.name,
+                    'outline',
                     extractOutlineFileName(row.outlineHistoryFile),
                   )
                   const rowAdvisorFeedback = row.advisorFeedback?.trim() || null
