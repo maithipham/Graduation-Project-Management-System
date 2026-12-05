@@ -1,7 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import type { UserRole } from '@/features/auth'
 import {
-  LayoutDashboard,
   GraduationCap,
   Users,
   UserCheck,
@@ -31,12 +30,6 @@ export interface DepartmentNavItem {
 }
 
 export const departmentNavItems: DepartmentNavItem[] = [
-  {
-    to: '/department',
-    label: 'Dashboard',
-    icon: LayoutDashboard,
-    end: true,
-  },
   {
     to: '/department/student-management',
     label: 'Quản lý sinh viên',

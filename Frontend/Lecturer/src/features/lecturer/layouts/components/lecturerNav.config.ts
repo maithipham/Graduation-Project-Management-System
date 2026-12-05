@@ -7,7 +7,6 @@ import {
   FileText,
   FolderArchive,
   FolderGit2,
-  LayoutGrid,
   ShieldCheck,
   UserPlus,
 } from 'lucide-react'
@@ -39,12 +38,6 @@ export interface LecturerNavItem {
 }
 
 export const lecturerNavItems: LecturerNavItem[] = [
-  {
-    to: '/lecturer',
-    label: 'Tổng quan',
-    icon: LayoutGrid,
-    end: true,
-  },
   {
     to: '/lecturer/topic-assignment',
     label: 'Giao đề tài',

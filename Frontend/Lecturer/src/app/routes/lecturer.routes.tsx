@@ -5,9 +5,6 @@ import { LecturerLayout } from '@/features/lecturer'
 import { withSuspense } from './withSuspense'
 
 // Page nạp bằng lazy() → mỗi page là một chunk riêng, chỉ tải khi vào URL đó
-const LecturerDashboardPage = lazy(
-  () => import('@/features/lecturer/dashboard/pages/LecturerDashboardPage'),
-)
 const SupervisorRequestsPage = lazy(
   () =>
     import(
@@ -63,8 +60,9 @@ export const lecturerRoutes: RouteObject = {
   element: <LecturerLayout />,
   children: [
     {
+      // Giảng viên không có trang Tổng quan → /lecturer chuyển sang trang đầu tiên của menu
       index: true,
-      element: withSuspense(<LecturerDashboardPage />),
+      element: <Navigate to="/lecturer/supervisor-requests" replace />,
     },
     {
       path: 'topic-assignment',
