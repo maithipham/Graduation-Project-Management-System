@@ -19,7 +19,7 @@ const STATUS_STYLE: Record<DefenseRevisionStatus, { label: string; className: st
   SUBMITTED: { label: 'Đã nộp, chờ duyệt', className: 'bg-blue-50 text-[#1565C0] border-blue-200' },
   APPROVED: { label: 'Đã duyệt', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   RETURNED: { label: 'Bị trả lại', className: 'bg-rose-50 text-rose-700 border-rose-200' },
-  OVERDUE: { label: 'Quá hạn', className: 'bg-slate-100 text-slate-600 border-slate-300' },
+  OVERDUE: { label: 'Quá hạn – Không đạt', className: 'bg-rose-50 text-rose-700 border-rose-200' },
 }
 
 function StatusBadge({ status }: { status: DefenseRevisionStatus }) {
@@ -63,7 +63,7 @@ function getLockedReason(revision: DefenseRevisionResponse): string | null {
     case 'APPROVED':
       return 'Bản sửa đã được duyệt. Đồ án của bạn đã hoàn thành.'
     case 'OVERDUE':
-      return 'Đã hết hạn nộp báo cáo sau bảo vệ.'
+      return 'Đã hết hạn mà bản sửa chưa được duyệt. Đồ án bị ghi nhận Không đạt (đình chỉ).'
     default:
       if (revision.deadlineStartAt && new Date(revision.deadlineStartAt) > new Date()) {
         return 'Chưa đến thời gian nộp báo cáo sau bảo vệ.'
@@ -171,7 +171,9 @@ export const DefenseRevisionSection: React.FC = () => {
                 'text-[11.5px] font-medium rounded-md px-2.5 py-1.5 border leading-snug',
                 revision.status === 'APPROVED'
                   ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : 'bg-amber-50 text-amber-800 border-amber-200',
+                  : revision.status === 'OVERDUE'
+                    ? 'bg-rose-50 text-rose-800 border-rose-200'
+                    : 'bg-amber-50 text-amber-800 border-amber-200',
               )}
             >
               {lockedReason}

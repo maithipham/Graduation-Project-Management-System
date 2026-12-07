@@ -45,8 +45,9 @@ export function useCreateCouncilBatch() {
 
   return useMutation({
     mutationFn: (data: CreateCouncilBatchRequest) => defenseCouncilApi.createBatch(data),
-    onSuccess: (_, variables) => {
-      toast.success(`Đã khởi tạo thành công ${variables.quantity} hội đồng bảo vệ!`)
+    onSuccess: (created) => {
+      // quantity là tổng số, BE chỉ tạo phần còn thiếu nên báo theo số hội đồng thực tạo
+      toast.success(`Đã khởi tạo thành công ${created.length} hội đồng bảo vệ!`)
       queryClient.invalidateQueries({
         queryKey: COUNCIL_QUERY_KEYS.all,
       })

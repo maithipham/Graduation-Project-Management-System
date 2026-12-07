@@ -45,7 +45,7 @@ const REVISION_LABEL: Record<RevisionStatus, { label: string; cls: string }> = {
   SUBMITTED: { label: 'Đã nộp – chờ duyệt', cls: 'bg-blue-50 text-[#1565C0] border-blue-200' },
   APPROVED: { label: 'Đã duyệt', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   RETURNED: { label: 'Bị trả lại', cls: 'bg-orange-50 text-orange-700 border-orange-200' },
-  OVERDUE: { label: 'Quá hạn', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+  OVERDUE: { label: 'Quá hạn – Không đạt', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
 }
 
 const ROLE_ORDER = ['CHAIRPERSON', 'SECRETARY', 'COUNCIL_MEMBER']

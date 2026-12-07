@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
 import { toScoreRows } from '../services/score.service'
 import type { StudentScoreResponse } from '../types/score.types'
@@ -31,6 +32,21 @@ export function ScoreResultCard({ item }: ScoreResultCardProps) {
           <span className="italic text-slate-400">Chưa có tên đề tài</span>
         )}
       </div>
+
+      {item.topicStatus === 'DISQUALIFIED' && (
+        <div
+          role="alert"
+          className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1"
+        >
+          <p className="font-bold flex items-center gap-1.5">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            Kết quả: Không đạt (đề tài bị đình chỉ)
+          </p>
+          {item.disqualificationReason && (
+            <p className="text-[11px] text-rose-700">Lý do: {item.disqualificationReason}</p>
+          )}
+        </div>
+      )}
 
       {/* Điểm tổng kết: luôn lấy finalScore của BE, không tự tính */}
       <div className="pt-1">

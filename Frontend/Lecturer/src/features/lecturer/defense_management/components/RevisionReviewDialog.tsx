@@ -17,7 +17,7 @@ const STATUS_LABEL: Record<RevisionStatus, string> = {
   SUBMITTED: 'Đã nộp – chờ duyệt',
   APPROVED: 'Đã duyệt',
   RETURNED: 'Bị trả lại',
-  OVERDUE: 'Quá hạn',
+  OVERDUE: 'Quá hạn – Không đạt',
 }
 
 interface RevisionReviewDialogProps {
@@ -159,6 +159,13 @@ const RevisionContent: React.FC<{ revision: DefenseRevision; onClose: () => void
             </Button>
           </div>
         </div>
+      ) : revision.status === 'SUBMITTED' &&
+        revision.deadlineEndAt &&
+        new Date(revision.deadlineEndAt) < new Date() ? (
+        <p className="border-t border-slate-100 pt-3 font-semibold text-rose-700">
+          Đã hết hạn hoàn thiện hồ sơ sau bảo vệ, không thể duyệt hoặc trả lại bản sửa. Bản sửa chưa được duyệt
+          sẽ bị ghi nhận Không đạt.
+        </p>
       ) : (
         revision.reviewNote && (
           <div className="border-t border-slate-100 pt-3">

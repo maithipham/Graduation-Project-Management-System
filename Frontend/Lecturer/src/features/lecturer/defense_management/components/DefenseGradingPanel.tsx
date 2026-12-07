@@ -112,8 +112,10 @@ export const DefenseGradingPanel: React.FC<DefenseGradingPanelProps> = ({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full min-h-0">
-      {/* CỘT TRÁI: Lọc & danh sách sinh viên (dùng chung kiểu với tab Phản biện / Lịch bảo vệ) */}
-      <div className="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl shadow-xs flex flex-col overflow-hidden min-h-[580px]">
+      {/* CỘT TRÁI: Lọc & danh sách sinh viên (dùng chung kiểu với tab Phản biện / Lịch bảo vệ).
+          Màn lớn: cột trái dính theo khung nhìn (header 64px + lề 24px), cao bằng màn hình,
+          danh sách cuộn bên trong nên khối Biên bản luôn nằm ở đáy, không chạy theo khi cuộn phiếu chấm. */}
+      <div className="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl shadow-xs flex flex-col overflow-hidden min-h-[580px] lg:min-h-0 lg:sticky lg:top-[88px] lg:self-start lg:h-[calc(100vh-112px)]">
         <StudentListFilter<GradingFilter>
           options={[
             { value: 'all', label: 'Tất cả', count: students.length },

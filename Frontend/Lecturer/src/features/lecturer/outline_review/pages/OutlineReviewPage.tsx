@@ -448,6 +448,8 @@ export default function OutlineReviewPage() {
                   item.canReview === true &&
                   isPending &&
                   deadlineInfo.canReview;
+                // Đang gia hạn chấm: SV không sửa được nữa nên chỉ còn Đạt / Không đạt
+                const isFinalDecision = deadlineInfo.status === "EXTENDED";
                 const canSupervisorAction =
                   activeRole === "guide" &&
                   isMainSupervisor &&
@@ -585,9 +587,13 @@ export default function OutlineReviewPage() {
                                     size="sm"
                                     className="border-red-200 text-[12px] font-bold text-red-600 hover:bg-red-50 hover:text-red-700"
                                     onClick={() => handleClickReject(item)}
-                                    title="Từ chối / Yêu cầu chỉnh sửa đề cương"
+                                    title={
+                                      isFinalDecision
+                                        ? "Đánh giá Không đạt đề cương"
+                                        : "Yêu cầu chỉnh sửa đề cương"
+                                    }
                                   >
-                                    Yêu cầu sửa
+                                    {isFinalDecision ? "Không đạt" : "Yêu cầu sửa"}
                                   </Button>
                                 </>
                               ) : (
@@ -739,7 +745,7 @@ export default function OutlineReviewPage() {
       <RejectOutlineModal
         key={`reject-${rejectItem?.publicId ?? "closed"}`}
         item={rejectItem}
-        deadlineStatus={deadlineInfo.rawStatus}
+        isFinalDecision={deadlineInfo.status === "EXTENDED"}
         onClose={() => setRejectItem(null)}
         onConfirm={handleConfirmReject}
         isPending={isReviewing}

@@ -182,7 +182,8 @@ export const ApproveOutlineModal: React.FC<ApproveOutlineModalProps> = ({
 // ============================================================================
 interface RejectOutlineModalProps {
   item: ThesisOutlineResponse | null;
-  deadlineStatus?: string | null;
+  /** true khi đang gia hạn chấm: gửi Không đạt (REJECTED) thay vì Yêu cầu sửa */
+  isFinalDecision?: boolean;
   onClose: () => void;
   onConfirm: (
     publicId: string,
@@ -194,6 +195,7 @@ interface RejectOutlineModalProps {
 
 export const RejectOutlineModal: React.FC<RejectOutlineModalProps> = ({
   item,
+  isFinalDecision = false,
   onClose,
   onConfirm,
   isPending = false,
@@ -214,11 +216,19 @@ export const RejectOutlineModal: React.FC<RejectOutlineModalProps> = ({
     e.preventDefault();
     const trimmed = feedback.trim();
     if (!trimmed) {
-      setErrorMsg("Vui lòng nêu rõ lý do và nội dung cần chỉnh sửa!");
+      setErrorMsg(
+        isFinalDecision
+          ? "Vui lòng nêu rõ lý do đề cương không đạt!"
+          : "Vui lòng nêu rõ lý do và nội dung cần chỉnh sửa!",
+      );
       return;
     }
     setErrorMsg("");
-    onConfirm(item.publicId, trimmed, "REQUEST_CHANGES");
+    onConfirm(
+      item.publicId,
+      trimmed,
+      isFinalDecision ? "REJECTED" : "REQUEST_CHANGES",
+    );
   };
 
   return (
@@ -236,7 +246,9 @@ export const RejectOutlineModal: React.FC<RejectOutlineModalProps> = ({
       >
         <div className="px-6 py-4.5 border-b border-slate-200 flex items-center justify-between">
           <h3 className="text-[16px] font-bold text-slate-900">
-            Yêu cầu chỉnh sửa đề cương
+            {isFinalDecision
+              ? "Đánh giá Không đạt đề cương"
+              : "Yêu cầu chỉnh sửa đề cương"}
           </h3>
           <button
             type="button"
@@ -251,7 +263,11 @@ export const RejectOutlineModal: React.FC<RejectOutlineModalProps> = ({
 
         <div className="p-6 sm:p-7 space-y-4 text-[13.5px]">
           <div className="p-4 bg-sky-50/70 border border-sky-200/80 rounded-xl text-slate-800 leading-relaxed space-y-1.5">
-            <div>Bạn đang thực hiện yêu cầu chỉnh sửa đề cương của sinh viên:</div>
+            <div>
+              {isFinalDecision
+                ? "Đã hết hạn nộp đề cương. Đánh giá Không đạt sẽ đình chỉ đồ án của sinh viên:"
+                : "Bạn đang thực hiện yêu cầu chỉnh sửa đề cương của sinh viên:"}
+            </div>
             <div className="text-[15px] font-bold text-sky-950 flex items-center gap-2">
               <span id="rejectStudentName">{item.studentName}</span>
               <span
@@ -274,7 +290,9 @@ export const RejectOutlineModal: React.FC<RejectOutlineModalProps> = ({
               htmlFor="rejectFeedbackInput"
               className="block text-slate-700 font-semibold mb-1 text-[13px]"
             >
-              Ý kiến nhận xét &amp; Yêu cầu sửa đổi{" "}
+              {isFinalDecision
+                ? "Lý do không đạt"
+                : "Ý kiến nhận xét & Yêu cầu sửa đổi"}{" "}
               <span className="text-rose-600 font-bold">* (bắt buộc)</span>:
             </label>
             <textarea
@@ -314,7 +332,11 @@ export const RejectOutlineModal: React.FC<RejectOutlineModalProps> = ({
             disabled={isPending}
             className="h-8 px-4 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[12px] font-bold transition cursor-pointer shadow-xs disabled:opacity-60 flex items-center gap-1.5"
           >
-            {isPending ? "Đang gửi..." : "Gửi yêu cầu sửa"}
+            {isPending
+              ? "Đang gửi..."
+              : isFinalDecision
+                ? "Xác nhận Không đạt"
+                : "Gửi yêu cầu sửa"}
           </button>
         </div>
       </form>

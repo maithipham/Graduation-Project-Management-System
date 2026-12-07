@@ -113,7 +113,8 @@ export const CouncilExaminerPage: React.FC = () => {
     : [{ councilPublicId: board.councilPublicId, code: board.code, myRole: board.myRole }]
 
   return (
-    <div className="space-y-3 max-w-[1520px] w-full mx-auto">
+    // -mt-3: kéo thanh điều hướng Hội đồng sát header (main đã có p-6), bớt khoảng trống phía trên
+    <div className="space-y-3 max-w-[1520px] w-full mx-auto -mt-3">
       {/* ========================================================================= */}
       {/* UNIFIED COMPACT HEADER: 1 DÒNG DUY NHẤT KHỚP 100% GIAO DIỆN MOCK IMAGE 3 */}
       {/* ========================================================================= */}

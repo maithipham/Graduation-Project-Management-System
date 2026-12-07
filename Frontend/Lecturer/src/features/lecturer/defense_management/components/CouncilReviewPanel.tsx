@@ -189,7 +189,7 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
   }
 
   return (
-    <div className="space-y-4 w-full">
+    <div className="space-y-3 w-full">
       {/* Hàng 1: thông tin Hội đồng + khung chấm + lịch tổng hợp */}
       <div className="bg-white border border-slate-200/90 rounded-2xl px-4 py-3 shadow-2xs flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
         <span className="font-extrabold text-slate-900">

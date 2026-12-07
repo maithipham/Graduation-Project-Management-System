@@ -4,6 +4,8 @@ export interface StudentScoreResponse {
   semesterName: string
   topicPublicId: string
   topicName: string | null
+  topicStatus?: string | null // DISQUALIFIED = Không đạt (bị đình chỉ)
+  disqualificationReason?: string | null
   advisorScore: number | null // null = GVHD chưa nộp phiếu
   examinerScore: number | null // trung bình 2 phiếu phản biện; null = chưa đủ phiếu
   examinerPassed: boolean | null // null khi chưa có điểm PB
