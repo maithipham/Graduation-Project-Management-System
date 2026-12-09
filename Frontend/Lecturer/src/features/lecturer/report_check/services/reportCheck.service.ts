@@ -82,6 +82,8 @@ export function validateReviewForm(params: {
   return validatePlagiarismFile(params.plagiarismFile)
 }
 
+const PERCENT_VALUE_PATTERN = /\d+(?:[.,]\d+)?\s*%/
+
 /**
  * Ánh xạ thông báo lỗi thân thiện cho GVHD khi Backend ném mã lỗi đối chiếu PDF
  * (Hỗ trợ cả mã chuỗi ErrorCode lẫn mã số + message Tiếng Việt từ Backend)
@@ -90,18 +92,31 @@ export function mapPlagiarismReviewError(
   errorCode: string | number,
   backendMessage?: string,
 ): string {
+  const hasExtractedPercent = Boolean(
+    backendMessage && PERCENT_VALUE_PATTERN.test(backendMessage),
+  )
+
   switch (errorCode) {
     case 'DOCUMENT_FILE_NAME_INVALID':
       return 'Tên file không đúng định dạng! Vui lòng đổi tên file theo định dạng Tenlop_MaSV_HoVaTen (VD: DHKTPM17A_22110001_NguyenVanAn.pdf)'
     case 'PLAGIARISM_SCORE_MISMATCH':
+      if (hasExtractedPercent && backendMessage) {
+        return backendMessage
+      }
       return 'Số liệu không khớp! Tỷ lệ trùng lặp bạn nhập trên Form khác với kết quả ghi nhận trong file báo cáo PDF. Vui lòng kiểm tra lại tỷ lệ % đã gõ!'
     case 'PLAGIARISM_REPORT_STUDENT_ID_MISMATCH':
       return 'Cảnh báo nộp nhầm file! Báo cáo PDF có Mã sinh viên không khớp với sinh viên của đề tài đang duyệt. Vui lòng chọn đúng file của sinh viên này!'
     case 'PLAGIARISM_REPORT_STUDENT_ID_NOT_FOUND':
       return 'Không tìm thấy Mã sinh viên hợp lệ trong mục "Tên tài liệu" của file báo cáo PDF. Vui lòng kiểm tra lại nội dung mục "Tên tài liệu" bên trong file PDF!'
     case 'PLAGIARISM_RATE_EXCEEDED':
+      if (hasExtractedPercent && backendMessage) {
+        return backendMessage
+      }
       return 'Tỷ lệ đạo văn trong file báo cáo vượt quá 35.0%. Không đủ điều kiện phê duyệt Đạt!'
     case 'PLAGIARISM_REPORT_INTERNAL_INCONSISTENCY':
+      if (hasExtractedPercent && backendMessage) {
+        return backendMessage
+      }
       return 'Phát hiện bất thường trong file PDF: Điểm trùng lặp ở phần thông tin không khớp với biểu đồ tròn kết quả!'
     case 'PROGRESS_REPORT_NOT_SUBMITTED':
     case 3093:
@@ -117,7 +132,10 @@ export function mapPlagiarismReviewError(
     if (lower.includes('tên file không đúng định dạng') || lower.includes('tenlop_masv_hovaten')) {
       return 'Tên file không đúng định dạng! Vui lòng đổi tên file theo định dạng Tenlop_MaSV_HoVaTen (VD: DHKTPM17A_22110001_NguyenVanAn.pdf)'
     }
-    if (lower.includes('số liệu không khớp') || lower.includes('khác với kết quả trong file')) {
+    if (lower.includes('số liệu không khớp') || lower.includes('khác với kết quả')) {
+      if (hasExtractedPercent) {
+        return backendMessage
+      }
       return 'Số liệu không khớp! Tỷ lệ trùng lặp bạn nhập trên Form khác với kết quả ghi nhận trong file báo cáo PDF. Vui lòng kiểm tra lại tỷ lệ % đã gõ!'
     }
     if (lower.includes('mã sinh viên không khớp') || lower.includes('nhầm tài liệu')) {
@@ -127,6 +145,9 @@ export function mapPlagiarismReviewError(
       return 'Không tìm thấy Mã sinh viên hợp lệ trong mục "Tên tài liệu" của file báo cáo PDF. Vui lòng kiểm tra lại nội dung mục "Tên tài liệu" bên trong file PDF!'
     }
     if (lower.includes('bất thường trong file pdf') || lower.includes('biểu đồ kết quả')) {
+      if (hasExtractedPercent) {
+        return backendMessage
+      }
       return 'Phát hiện bất thường trong file PDF: Điểm trùng lặp ở phần thông tin không khớp với biểu đồ tròn kết quả!'
     }
     if (lower.includes('phiếu theo dõi tiến độ')) {
@@ -184,11 +205,14 @@ export function resolvePlagiarismReviewError(
     }
   }
 
-  // 3. Lỗi lệch số liệu nhập với số liệu trong PDF (PLAGIARISM_SCORE_MISMATCH)
+  // 3. Lỗi lệch số liệu nhập với số liệu trong PDF hoặc vượt ngưỡng cho phép
   if (
     errorCode === 'PLAGIARISM_SCORE_MISMATCH' ||
+    errorCode === 'PLAGIARISM_RATE_EXCEEDED' ||
     lower.includes('số liệu không khớp') ||
-    lower.includes('khác với kết quả')
+    lower.includes('khác với kết quả') ||
+    lower.includes('vượt quá ngưỡng cho phép') ||
+    lower.includes('vượt quá 35')
   ) {
     return {
       field: 'plagiarismRate',
