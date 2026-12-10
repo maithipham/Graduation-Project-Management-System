@@ -99,6 +99,11 @@ export const defenseEvaluationService = {
     return res.data.data
   },
 
+  // PATCH /defense-session/{sessionPublicId}/finalize – chốt ca bảo vệ
+  finalizeSession: async (sessionPublicId: string): Promise<void> => {
+    await apiClient.patch<ApiResponse<void>>(EP.finalizeSession(sessionPublicId))
+  },
+
   // GET /defense-council/{councilPublicId}/defense-score
   getCouncilScoreBoards: async (
     councilPublicId: string,

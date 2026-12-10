@@ -140,6 +140,21 @@ export function useReopenDefenseMinutes(defenseAssignmentPublicId: string) {
   })
 }
 
+// Chủ tịch / Thư ký chốt ca: phiếu chấm Hội đồng của sinh viên trong ca bị khóa
+export function useFinalizeDefenseSession() {
+  const invalidate = useInvalidateDefenseEvaluation()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (sessionPublicId: string) => defenseEvaluationService.finalizeSession(sessionPublicId),
+    onSuccess: () => {
+      toast.success('Đã chốt ca bảo vệ')
+      void invalidate()
+      // Lịch bảo vệ cũng hiển thị trạng thái chốt của ca
+      void queryClient.invalidateQueries({ queryKey: ['lecturer', 'defense-schedule'] })
+    },
+  })
+}
+
 export function useCompleteDefense() {
   const invalidate = useInvalidateDefenseEvaluation()
   return useMutation({

@@ -147,7 +147,7 @@ export const DefenseRevisionSection: React.FC = () => {
         {/* Yêu cầu của Hội đồng */}
         <div className="space-y-2">
           <div className="text-slate-500">
-            Hội đồng <strong className="text-slate-800">{revision.councilCode}</strong> yêu cầu chỉnh sửa:
+            <strong className="text-slate-800">{revision.councilName || `Hội đồng ${revision.councilCode}`}</strong> yêu cầu chỉnh sửa:
           </div>
           <p className="whitespace-pre-line wrap-break-word text-slate-800 leading-relaxed bg-slate-50 rounded-lg p-3 border border-slate-200/70">
             {revision.requirement}

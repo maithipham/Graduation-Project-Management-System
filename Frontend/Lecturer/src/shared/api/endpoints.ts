@@ -268,6 +268,8 @@ export const API_ENDPOINTS = {
       `/defense-assignment/${defenseAssignmentPublicId}/defense-minutes/reopen`,
     completion: (defenseAssignmentPublicId: string) =>
       `/defense-assignment/${defenseAssignmentPublicId}/completion`,
+    // PATCH: Chủ tịch / Thư ký chốt ca bảo vệ (khóa chấm điểm của cả ca)
+    finalizeSession: (sessionPublicId: string) => `/defense-session/${sessionPublicId}/finalize`,
     revisionDetail: (revisionPublicId: string) => `/defense-revision/${revisionPublicId}`,
     revisionReview: (revisionPublicId: string) => `/defense-revision/${revisionPublicId}/review`,
   },

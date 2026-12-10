@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import { Navigate } from 'react-router-dom'
 import type { RouteObject } from 'react-router-dom'
-import { LecturerLayout } from '@/features/lecturer'
+import { LECTURER_BASE_PATH, LecturerLayout } from '@/features/lecturer'
 import { withSuspense } from './withSuspense'
 
 // Page nạp bằng lazy() → mỗi page là một chunk riêng, chỉ tải khi vào URL đó
@@ -55,18 +55,21 @@ const LecturerProfilePage = lazy(
     ),
 )
 
-export const lecturerRoutes: RouteObject = {
-  path: 'lecturer',
-  element: <LecturerLayout />,
-  children: [
+/**
+ * Các trang chức năng giảng viên. Dùng chung cho 2 nơi:
+ * - Cổng Giảng viên: basePath = '/lecturer'
+ * - Cổng Trưởng bộ môn: basePath = '/department/lecturer' (TBM cũng là giảng viên)
+ */
+export function createLecturerFeatureRoutes(basePath: string): RouteObject[] {
+  return [
     {
-      // Giảng viên không có trang Tổng quan → /lecturer chuyển sang trang đầu tiên của menu
+      // Giảng viên không có trang Tổng quan → chuyển sang trang đầu tiên của menu
       index: true,
-      element: <Navigate to="/lecturer/supervisor-requests" replace />,
+      element: <Navigate to={`${basePath}/supervisor-requests`} replace />,
     },
     {
       path: 'topic-assignment',
-      element: <Navigate to="/lecturer/supervisor-requests" replace />,
+      element: <Navigate to={`${basePath}/supervisor-requests`} replace />,
     },
     {
       path: 'supervisor-requests',
@@ -82,7 +85,7 @@ export const lecturerRoutes: RouteObject = {
     },
     {
       path: 'thesis-execution',
-      element: <Navigate to="/lecturer/report-check" replace />,
+      element: <Navigate to={`${basePath}/report-check`} replace />,
     },
     {
       path: 'report-check',
@@ -94,11 +97,11 @@ export const lecturerRoutes: RouteObject = {
     },
     {
       path: 'progress-tracking',
-      element: <Navigate to="/lecturer/guiding-evaluation" replace />,
+      element: <Navigate to={`${basePath}/guiding-evaluation`} replace />,
     },
     {
       path: 'guiding-scores',
-      element: <Navigate to="/lecturer/guiding-evaluation" replace />,
+      element: <Navigate to={`${basePath}/guiding-evaluation`} replace />,
     },
     {
       path: 'defense',
@@ -115,7 +118,7 @@ export const lecturerRoutes: RouteObject = {
     {
       // Màn "Đánh giá phản biện" đã chuyển thành tab Phản biện trong Hội đồng
       path: 'defense/reviews',
-      element: <Navigate to="/lecturer/defense/councils" replace />,
+      element: <Navigate to={`${basePath}/defense/councils`} replace />,
     },
     {
       path: 'defense/reviews/:examinerAssignmentPublicId',
@@ -125,6 +128,14 @@ export const lecturerRoutes: RouteObject = {
       path: 'templates',
       element: withSuspense(<LecturerTemplatesPage />),
     },
+  ]
+}
+
+export const lecturerRoutes: RouteObject = {
+  path: 'lecturer',
+  element: <LecturerLayout />,
+  children: [
+    ...createLecturerFeatureRoutes(LECTURER_BASE_PATH),
     {
       path: 'profile',
       element: withSuspense(<LecturerProfilePage />),

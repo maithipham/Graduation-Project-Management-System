@@ -551,7 +551,7 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
               <div className="flex justify-between gap-3">
                 <span className="font-semibold">Phân công:</span>
                 <b className="text-slate-800 text-right">
-                  PB {assignment.examinerOrder} · Hội đồng {assignment.councilCode}
+                  PB {assignment.examinerOrder} · {assignment.councilName}
                 </b>
               </div>
               <div className="flex justify-between items-center gap-3">

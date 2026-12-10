@@ -1,10 +1,13 @@
 import React from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLecturerBasePath } from '@/features/lecturer/layouts'
 import {
   ArrowLeft,
   BarChart3,
   CalendarClock,
+  ChevronDown,
   ClipboardCheck,
+  Landmark,
   FileCheck2,
   GitMerge,
   Info,
@@ -41,6 +44,7 @@ type CouncilTab = 'members' | 'assign' | 'review' | 'schedule' | 'grading' | 'su
 
 export const CouncilExaminerPage: React.FC = () => {
   const navigate = useNavigate()
+  const basePath = useLecturerBasePath()
   const { councilPublicId } = useParams<{ councilPublicId: string }>()
   const { data: board, isPending, isError } = useCouncilBoard(councilPublicId)
   const { data: myCouncils } = useMyCouncils()
@@ -84,7 +88,7 @@ export const CouncilExaminerPage: React.FC = () => {
       <div className="space-y-4">
         <button
           type="button"
-          onClick={() => navigate('/lecturer/defense/councils')}
+          onClick={() => navigate(`${basePath}/defense/councils`)}
           className="inline-flex items-center gap-2 text-xs font-semibold text-[#1565C0] hover:underline cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -110,7 +114,7 @@ export const CouncilExaminerPage: React.FC = () => {
   // List of councils for quick switch
   const availableCouncils = myCouncils && myCouncils.length > 0
     ? myCouncils
-    : [{ councilPublicId: board.councilPublicId, code: board.code, myRole: board.myRole }]
+    : [{ councilPublicId: board.councilPublicId, code: board.code, name: board.name, myRole: board.myRole }]
 
   return (
     // -mt-3: kéo thanh điều hướng Hội đồng sát header (main đã có p-6), bớt khoảng trống phía trên
@@ -118,12 +122,12 @@ export const CouncilExaminerPage: React.FC = () => {
       {/* ========================================================================= */}
       {/* UNIFIED COMPACT HEADER: 1 DÒNG DUY NHẤT KHỚP 100% GIAO DIỆN MOCK IMAGE 3 */}
       {/* ========================================================================= */}
-      <div className="bg-white border border-slate-200/90 rounded-xl px-3 py-1.5 shadow-2xs flex items-center justify-between gap-3 shrink-0 overflow-x-auto">
+      <div className="bg-white border border-slate-200/90 rounded-xl px-3 py-2 shadow-2xs flex items-center justify-between gap-3 shrink-0 overflow-x-auto">
         {/* Left: Back Button + Council Selector (Hiển thị Hội đồng hiện tại) */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-[220px] shrink">
           <button
             type="button"
-            onClick={() => navigate('/lecturer/defense/councils')}
+            onClick={() => navigate(`${basePath}/defense/councils`)}
             className="h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 shrink-0"
             title="Quay lại danh sách hội đồng"
           >
@@ -131,17 +135,24 @@ export const CouncilExaminerPage: React.FC = () => {
             <span>Hội đồng</span>
           </button>
 
-          <select
-            value={councilPublicId}
-            onChange={(e) => navigate(`/lecturer/defense/councils/${e.target.value}?tab=${activeTab}`)}
-            className="h-8 px-2.5 rounded-lg border border-blue-200 bg-blue-50/50 text-xs font-extrabold text-[#1565C0] outline-hidden focus:border-[#1565C0] cursor-pointer shadow-2xs"
-          >
-            {availableCouncils.map((c) => (
-              <option key={c.councilPublicId} value={c.councilPublicId}>
-                {c.code} ({ROLE_DISPLAY[c.myRole]?.label || 'Ủy viên'})
-              </option>
-            ))}
-          </select>
+          {/* Ô chọn Hội đồng nổi bật: biết ngay đang thao tác trên Hội đồng nào */}
+          <label className="relative inline-flex items-center min-w-0">
+            <span className="sr-only">Chọn Hội đồng</span>
+            <Landmark className="w-4 h-4 text-white absolute left-3 pointer-events-none" />
+            <select
+              value={councilPublicId}
+              onChange={(e) => navigate(`${basePath}/defense/councils/${e.target.value}?tab=${activeTab}`)}
+              title={board.name}
+              className="h-9 pl-9 pr-9 w-full min-w-0 max-w-[340px] truncate appearance-none rounded-lg bg-[#1565C0] hover:bg-[#0D47A1] text-white text-[13px] font-extrabold outline-hidden ring-2 ring-blue-200 focus:ring-blue-300 cursor-pointer shadow-xs transition"
+            >
+              {availableCouncils.map((c) => (
+                <option key={c.councilPublicId} value={c.councilPublicId} className="bg-white text-slate-900 font-semibold">
+                  {c.name} ({ROLE_DISPLAY[c.myRole]?.label || 'Ủy viên'})
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-4 h-4 text-white absolute right-3 pointer-events-none" />
+          </label>
         </div>
 
         {/* Right: Tabs Navigation (Pills gọn gàng đúng giao diện Image 3) */}
@@ -277,7 +288,7 @@ export const CouncilExaminerPage: React.FC = () => {
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                   <div className="text-[11px] font-bold uppercase text-slate-400">Tên hội đồng</div>
                   <div className="font-bold text-slate-900 mt-0.5">
-                    {board.code} — {board.name}
+                    {board.name}
                   </div>
                 </div>
 
@@ -392,6 +403,7 @@ export const CouncilExaminerPage: React.FC = () => {
         <CouncilSummaryPanel
           councilPublicId={board.councilPublicId}
           councilCode={board.code}
+          councilName={board.name}
           members={board.members}
           isManager={isManager}
         />
@@ -403,8 +415,6 @@ export const CouncilExaminerPage: React.FC = () => {
           // Đổi Hội đồng thì khởi tạo lại bộ lọc và sinh viên đang chọn
           key={board.councilPublicId}
           councilPublicId={board.councilPublicId}
-          councilCode={board.code}
-          councilName={board.name}
           timeDisplay={timeDisplay}
           location={board.location}
           initialAssignmentId={searchParams.get('sv')}

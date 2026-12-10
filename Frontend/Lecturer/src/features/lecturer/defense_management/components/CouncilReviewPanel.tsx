@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useLecturerBasePath } from '@/features/lecturer/layouts'
 import {
   ArrowRight,
   Calendar,
@@ -81,8 +82,6 @@ function renderSheetStatusBadge(
 
 interface CouncilReviewPanelProps {
   councilPublicId: string
-  councilCode: string
-  councilName: string
   /** Thời gian bảo vệ của Hội đồng đã định dạng */
   timeDisplay: string
   location: string | null
@@ -93,12 +92,11 @@ interface CouncilReviewPanelProps {
 /** Tab Phản biện của Hội đồng: chấm điểm và lịch phản biện cho sinh viên mình được phân công */
 export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
   councilPublicId,
-  councilCode,
-  councilName,
   timeDisplay,
   location,
   initialAssignmentId = null,
 }) => {
+  const basePath = useLecturerBasePath()
   const {
     data: assignments,
     isPending,
@@ -192,9 +190,6 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
     <div className="space-y-3 w-full">
       {/* Hàng 1: thông tin Hội đồng + khung chấm + lịch tổng hợp */}
       <div className="bg-white border border-slate-200/90 rounded-2xl px-4 py-3 shadow-2xs flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
-        <span className="font-extrabold text-slate-900">
-          {councilCode} — {councilName}
-        </span>
         <span className="inline-flex items-center gap-1.5 text-slate-600">
           <Calendar className="w-3.5 h-3.5 text-slate-400" />
           Thời gian bảo vệ:{' '}
@@ -212,7 +207,7 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
             {gradingWindowText}
           </span>
           <Link
-            to="/lecturer/defense"
+            to={`${basePath}/defense`}
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-blue-200 bg-white text-[#1565C0] hover:bg-blue-50/60 transition font-semibold shadow-2xs"
           >
             Xem lịch tổng hợp
@@ -347,7 +342,7 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
                       key={st.examinerAssignmentPublicId}
                       studentName={st.studentName}
                       studentCode={st.studentCode}
-                      meta={st.councilCode}
+                      meta={st.councilName}
                       topicName={st.topicName}
                       selected={
                         activeAssignment?.examinerAssignmentPublicId === st.examinerAssignmentPublicId
@@ -472,11 +467,8 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
 
                             {/* Hội đồng */}
                             <td className="py-3 px-3.5">
-                              <div className="font-semibold text-slate-800">
-                                {item.councilCode}
-                              </div>
                               <div
-                                className="text-[11px] text-slate-400 truncate max-w-[140px]"
+                                className="font-semibold text-slate-800 line-clamp-2 max-w-[180px]"
                                 title={item.councilName}
                               >
                                 {item.councilName}

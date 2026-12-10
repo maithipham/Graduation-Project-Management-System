@@ -43,8 +43,6 @@ const renderPanel = (councilPublicId: string, initialAssignmentId?: string) =>
     <MemoryRouter>
       <CouncilReviewPanel
         councilPublicId={councilPublicId}
-        councilCode="HD01"
-        councilName="Hội đồng 1"
         timeDisplay="Chưa sắp lịch"
         location={null}
         initialAssignmentId={initialAssignmentId}
@@ -82,7 +80,8 @@ describe('CouncilReviewPanel', () => {
   it('hiện thông tin Hội đồng, thiếu thì ghi Chưa cập nhật', () => {
     renderPanel('c1')
 
-    expect(screen.getByText('HD01 — Hội đồng 1')).toBeInTheDocument()
+    // Mã — tên Hội đồng đã hiện ở ô chọn Hội đồng trên thanh đầu trang, không lặp lại trong tab
+    expect(screen.queryByText('HD01 — Hội đồng 1')).not.toBeInTheDocument()
     expect(screen.getAllByText('Chưa cập nhật')).toHaveLength(2)
   })
 

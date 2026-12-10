@@ -1,6 +1,9 @@
 import { lazy } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
+import { ProtectedRoute } from '@/features/auth'
 import { DepartmentLayout } from '@/features/department'
+import { DEPARTMENT_LECTURER_BASE_PATH } from '@/features/lecturer'
+import { createLecturerFeatureRoutes } from './lecturer.routes'
 import { withSuspense } from './withSuspense'
 
 const StudentManagementPage = lazy(
@@ -59,6 +62,13 @@ export const departmentRoutes: RouteObject = {
     { path: 'grading-config', element: withSuspense(<GradingConfigPage />) },
     // Thông tin cá nhân (mở từ menu tài khoản trên header)
     { path: 'profile', element: withSuspense(<DepartmentProfilePage />) },
+    // Chức năng giảng viên dùng ngay trong màn TBM (TBM cũng là giảng viên).
+    // Chỉ trưởng bộ môn được vào; ADMIN vào /department không có các mục này.
+    {
+      path: 'lecturer',
+      element: <ProtectedRoute allowedRoles={['HEAD_OF_MAJOR']} />,
+      children: createLecturerFeatureRoutes(DEPARTMENT_LECTURER_BASE_PATH),
+    },
   ],
 }
 

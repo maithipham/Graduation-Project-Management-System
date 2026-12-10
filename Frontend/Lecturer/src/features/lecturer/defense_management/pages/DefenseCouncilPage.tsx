@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useLecturerBasePath } from '@/features/lecturer/layouts';
 import {
   Layers,
   Crown,
@@ -10,6 +11,22 @@ import { DefenseSemesterFilter } from '../components/DefenseSemesterFilter';
 import { useMyCouncils } from '../hooks/useExaminerReview';
 import { useDefenseSemesterFilter } from '../hooks/useDefenseSemesterFilter';
 import type { CouncilMemberRole } from '../types';
+import { ProgressStatusBadge } from '../components/ProgressStatusBadge';
+import { useNow } from '../hooks/useNow';
+import {
+  councilProgress,
+  PROGRESS_ORDER,
+  type ProgressGroup,
+} from '../utils/progressStatus';
+
+type StatusFilter = 'all' | ProgressGroup;
+
+const STATUS_TABS: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'Tất cả trạng thái' },
+  { value: 'ongoing', label: 'Đang diễn ra' },
+  { value: 'upcoming', label: 'Chưa bắt đầu' },
+  { value: 'completed', label: 'Đã hoàn thành' },
+];
 
 interface CouncilItem {
   id: string;
@@ -21,6 +38,8 @@ interface CouncilItem {
   role: 'Chủ tịch' | 'Thư ký' | 'Ủy viên';
   roleKey: CouncilMemberRole;
   studentCount: number;
+  progress: ProgressGroup;
+  sortKey: string;
 }
 
 function formatDate(iso: string | null): string {
@@ -35,6 +54,7 @@ function formatTimeRange(start: string | null, end: string | null): string {
 
 export const DefenseCouncilPage: React.FC = () => {
   const navigate = useNavigate();
+  const basePath = useLecturerBasePath();
   const semesterFilter = useDefenseSemesterFilter();
   const semesterId = semesterFilter.selectedSemesterId || undefined;
 
@@ -44,11 +64,14 @@ export const DefenseCouncilPage: React.FC = () => {
   );
 
   const [roleFilter, setRoleFilter] = useState<'all' | 'Chủ tịch' | 'Thư ký' | 'Ủy viên'>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const now = useNow();
 
-  // Danh sách hội đồng lấy hoàn toàn từ server
+  // Danh sách hội đồng lấy hoàn toàn từ server; đang diễn ra lên đầu, rồi chưa bắt đầu, cuối cùng đã hoàn thành
   const councilList: CouncilItem[] = useMemo(
     () =>
-      (serverCouncils ?? []).map((sc) => ({
+      (serverCouncils ?? [])
+        .map((sc): CouncilItem => ({
         id: sc.councilPublicId,
         code: sc.code,
         subTitle: sc.name,
@@ -59,8 +82,16 @@ export const DefenseCouncilPage: React.FC = () => {
           sc.myRole === 'CHAIRPERSON' ? 'Chủ tịch' : sc.myRole === 'SECRETARY' ? 'Thư ký' : 'Ủy viên',
         roleKey: sc.myRole,
         studentCount: sc.studentCount,
-      })),
-    [serverCouncils],
+        progress: councilProgress(sc, now),
+        sortKey: sc.defenseStartTime ?? '9999',
+      }))
+        .sort(
+          (a, b) =>
+            PROGRESS_ORDER[a.progress] - PROGRESS_ORDER[b.progress] ||
+            // Đã hoàn thành: gần nhất lên trước; còn lại: sớm nhất lên trước
+            (a.progress === 'completed' ? b.sortKey.localeCompare(a.sortKey) : a.sortKey.localeCompare(b.sortKey)),
+        ),
+    [serverCouncils, now],
   );
 
   const countAll = councilList.length;
@@ -68,10 +99,18 @@ export const DefenseCouncilPage: React.FC = () => {
   const countSecretary = councilList.filter((c) => c.role === 'Thư ký').length;
   const countMember = councilList.filter((c) => c.role === 'Ủy viên').length;
 
-  const filteredCouncils = useMemo(() => {
-    if (roleFilter === 'all') return councilList;
-    return councilList.filter((c) => c.role === roleFilter);
-  }, [councilList, roleFilter]);
+  const countByStatus = (s: StatusFilter) =>
+    s === 'all' ? councilList.length : councilList.filter((c) => c.progress === s).length;
+
+  const filteredCouncils = useMemo(
+    () =>
+      councilList.filter(
+        (c) =>
+          (roleFilter === 'all' || c.role === roleFilter) &&
+          (statusFilter === 'all' || c.progress === statusFilter),
+      ),
+    [councilList, roleFilter, statusFilter],
+  );
 
   return (
     <div className="max-w-[1520px] w-full mx-auto space-y-4">
@@ -168,6 +207,40 @@ export const DefenseCouncilPage: React.FC = () => {
             </button>
           </div>
 
+          {/* Lọc theo trạng thái Hội đồng */}
+          <div
+            role="tablist"
+            aria-label="Lọc theo trạng thái"
+            className="inline-flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 w-fit mt-1"
+          >
+            {STATUS_TABS.map((tab) => {
+              const active = statusFilter === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setStatusFilter(tab.value)}
+                  className={`h-8 px-3 rounded-lg text-xs transition cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'bg-white text-[#1565C0] font-extrabold shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 font-bold'
+                  }`}
+                >
+                  {tab.label}
+                  <span
+                    className={`ml-1.5 px-1.5 rounded-full text-[10.5px] ${
+                      active ? 'bg-blue-50 text-[#1565C0]' : 'bg-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {countByStatus(tab.value)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           <p className="text-[11.5px] text-slate-500 mt-1">
             Hiển thị {filteredCouncils.length} hội đồng được phân công
             {semesterFilter.selectedSemester ? ` trong ${semesterFilter.selectedSemester.name}` : ''}
@@ -182,6 +255,7 @@ export const DefenseCouncilPage: React.FC = () => {
                 <th className="py-3 px-4 w-12 text-center">STT</th>
                 <th className="py-3 px-4 min-w-[240px]">Hội đồng</th>
                 <th className="py-3 px-4 min-w-[220px]">Thời gian & Địa điểm</th>
+                <th className="py-3 px-4 min-w-[140px] text-center">Trạng thái</th>
                 <th className="py-3 px-4 min-w-[120px] text-center">Vai trò</th>
                 <th className="py-3 px-4 min-w-[120px]">Quy mô</th>
                 <th className="py-3 px-4 min-w-[110px] text-center">Thao tác</th>
@@ -190,15 +264,20 @@ export const DefenseCouncilPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {filteredCouncils.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-10 px-4 text-center text-slate-500 text-[12.5px]">
+                  <td colSpan={7} className="py-10 px-4 text-center text-slate-500 text-[12.5px]">
                     {councilsLoading
                       ? 'Đang tải danh sách hội đồng...'
-                      : 'Bạn chưa được phân công vào hội đồng nào trong học kỳ này.'}
+                      : councilList.length > 0
+                        ? 'Không có hội đồng nào phù hợp bộ lọc.'
+                        : 'Bạn chưa được phân công vào hội đồng nào trong học kỳ này.'}
                   </td>
                 </tr>
               )}
               {filteredCouncils.map((c, idx) => (
-                <tr key={c.id} className="hover:bg-slate-50/70 transition">
+                <tr
+                  key={c.id}
+                  className={`hover:bg-slate-50/70 transition ${c.progress === 'completed' ? 'bg-slate-50/40' : ''}`}
+                >
                   {/* STT */}
                   <td className="py-3.5 px-4 text-center font-bold text-slate-400">
                     {idx + 1}
@@ -206,10 +285,7 @@ export const DefenseCouncilPage: React.FC = () => {
 
                   {/* Hội đồng */}
                   <td className="py-3.5 px-4">
-                    <div className="font-extrabold text-[#1565C0] text-[13px]">
-                      {c.code}
-                    </div>
-                    <div className="text-slate-800 font-medium text-[11.5px] line-clamp-1 mt-0.5">
+                    <div className="font-extrabold text-[#1565C0] text-[13px] line-clamp-2" title={c.subTitle}>
                       {c.subTitle}
                     </div>
                   </td>
@@ -222,6 +298,11 @@ export const DefenseCouncilPage: React.FC = () => {
                     <div className="text-slate-500 text-[11px] mt-0.5 truncate">
                       {c.room}
                     </div>
+                  </td>
+
+                  {/* Trạng thái */}
+                  <td className="py-3.5 px-4 text-center">
+                    <ProgressStatusBadge status={c.progress} />
                   </td>
 
                   {/* Vai trò */}
@@ -248,7 +329,7 @@ export const DefenseCouncilPage: React.FC = () => {
                   <td className="py-3.5 px-4 text-center">
                     <button
                       type="button"
-                      onClick={() => navigate(`/lecturer/defense/councils/${c.id}?tab=members`)}
+                      onClick={() => navigate(`${basePath}/defense/councils/${c.id}?tab=members`)}
                       className="h-8.5 px-3.5 rounded-xl bg-[#1565C0] hover:bg-[#0D47A1] text-white text-xs font-bold transition cursor-pointer shadow-2xs whitespace-nowrap"
                     >
                       Vào chi tiết

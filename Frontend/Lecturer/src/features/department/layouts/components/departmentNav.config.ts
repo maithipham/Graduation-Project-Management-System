@@ -1,6 +1,12 @@
 import type { LucideIcon } from 'lucide-react'
 import type { UserRole } from '@/features/auth'
 import {
+  DEPARTMENT_LECTURER_BASE_PATH,
+  lecturerNavItems,
+  rebaseLecturerPath,
+  type LecturerNavBadgeKey,
+} from '@/features/lecturer'
+import {
   GraduationCap,
   Users,
   UserCheck,
@@ -18,6 +24,8 @@ export interface DepartmentSubNavItem {
   icon: LucideIcon
   roles?: UserRole[]
   end?: boolean
+  /** Huy hiệu số việc chờ xử lý (chỉ dùng cho nhóm chức năng giảng viên) */
+  badgeKey?: LecturerNavBadgeKey
 }
 
 export interface DepartmentNavItem {
@@ -27,6 +35,7 @@ export interface DepartmentNavItem {
   end?: boolean
   children?: DepartmentSubNavItem[]
   roles?: UserRole[]
+  badgeKey?: LecturerNavBadgeKey
 }
 
 export const departmentNavItems: DepartmentNavItem[] = [
@@ -79,3 +88,27 @@ export const departmentNavItems: DepartmentNavItem[] = [
     icon: FolderArchive,
   },
 ]
+
+/** Tiêu đề nhóm menu chức năng giảng viên đặt bên dưới sidebar TBM */
+export const DEPARTMENT_LECTURER_SECTION_LABEL = 'Chức năng giảng viên'
+
+/**
+ * Menu chức năng giảng viên trong màn TBM: lấy nguyên menu của Cổng Giảng viên,
+ * chỉ đổi gốc URL '/lecturer/...' → '/department/lecturer/...'. Thêm/sửa menu giảng viên
+ * ở lecturerNav.config.ts là bên TBM tự cập nhật theo. Chỉ hiện cho trưởng bộ môn.
+ */
+export const departmentLecturerNavItems: DepartmentNavItem[] = lecturerNavItems.map((item) => ({
+  to: rebaseLecturerPath(item.to, DEPARTMENT_LECTURER_BASE_PATH),
+  label: item.label,
+  icon: item.icon,
+  end: item.end,
+  badgeKey: item.badgeKey,
+  roles: ['HEAD_OF_MAJOR'],
+  children: item.children?.map((child) => ({
+    to: rebaseLecturerPath(child.to, DEPARTMENT_LECTURER_BASE_PATH),
+    label: child.label,
+    icon: child.icon,
+    end: child.end,
+    badgeKey: child.badgeKey,
+  })),
+}))

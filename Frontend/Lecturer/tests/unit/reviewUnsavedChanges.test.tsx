@@ -73,8 +73,6 @@ const renderPanel = () =>
           element={
             <CouncilReviewPanel
               councilPublicId="c1"
-              councilCode="HD01"
-              councilName="Hội đồng 1"
               timeDisplay="Chưa sắp lịch"
               location={null}
             />

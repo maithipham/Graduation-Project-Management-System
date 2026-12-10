@@ -1,5 +1,6 @@
 import React from 'react'
 import { Navigate, useParams } from 'react-router-dom'
+import { useLecturerBasePath } from '@/features/lecturer/layouts'
 import { Skeleton } from '@/shared/components/ui'
 import { useMyExaminerAssignments } from '../hooks/useExaminerReview'
 
@@ -10,6 +11,7 @@ import { useMyExaminerAssignments } from '../hooks/useExaminerReview'
 export const ReviewRedirectPage: React.FC = () => {
   const { examinerAssignmentPublicId } = useParams<{ examinerAssignmentPublicId: string }>()
   const { data: assignments, isPending } = useMyExaminerAssignments()
+  const basePath = useLecturerBasePath()
 
   if (isPending) {
     return <Skeleton className="h-40 w-full rounded-2xl" />
@@ -23,8 +25,8 @@ export const ReviewRedirectPage: React.FC = () => {
     <Navigate
       to={
         assignment
-          ? `/lecturer/defense/councils/${assignment.councilPublicId}?tab=review&sv=${assignment.examinerAssignmentPublicId}`
-          : '/lecturer/defense/councils'
+          ? `${basePath}/defense/councils/${assignment.councilPublicId}?tab=review&sv=${assignment.examinerAssignmentPublicId}`
+          : `${basePath}/defense/councils`
       }
       replace
     />

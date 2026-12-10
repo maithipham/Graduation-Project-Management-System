@@ -84,7 +84,7 @@ const RevisionContent: React.FC<{ revision: DefenseRevision; onClose: () => void
     <div className="text-xs text-slate-700 space-y-4">
       <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
         <div>
-          <b>Sinh viên:</b> {revision.studentName} ({revision.studentCode}) · Hội đồng {revision.councilCode}
+          <b>Sinh viên:</b> {revision.studentName} ({revision.studentCode}) · {revision.councilName || `Hội đồng ${revision.councilCode}`}
         </div>
         <div>
           <b>Đề tài:</b> {revision.topicName || '—'}

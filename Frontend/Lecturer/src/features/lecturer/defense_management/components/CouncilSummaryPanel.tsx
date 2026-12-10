@@ -29,6 +29,7 @@ import { StudentMinutesDialog } from './StudentMinutesDialog'
 interface CouncilSummaryPanelProps {
   councilPublicId: string
   councilCode: string
+  councilName: string
   members: CouncilMember[]
   // Chủ tịch / Thư ký (vai trò có COMPLETE_DEFENSE / VIEW_COUNCIL_FINAL_SCORES)
   isManager: boolean
@@ -77,6 +78,7 @@ function csvScore(entry: DefenseScoreEntry | null | undefined): string {
 export const CouncilSummaryPanel: React.FC<CouncilSummaryPanelProps> = ({
   councilPublicId,
   councilCode,
+  councilName,
   members,
   isManager,
 }) => {
@@ -208,7 +210,7 @@ export const CouncilSummaryPanel: React.FC<CouncilSummaryPanelProps> = ({
       <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div>
           <div className="flex items-center gap-2">
-            <h4 className="font-extrabold text-[14.5px] text-slate-900">Tổng hợp kết quả bảo vệ — {councilCode}</h4>
+            <h4 className="font-extrabold text-[14.5px] text-slate-900">Tổng hợp kết quả bảo vệ — {councilName}</h4>
             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
               <Radio className="w-3.5 h-3.5" /> Trực tiếp
             </span>

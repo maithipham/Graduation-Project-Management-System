@@ -20,7 +20,8 @@ import {
   useUnscheduleDefenseSlot,
   useDeleteDefenseSession,
 } from '../hooks/useDefenseSchedule'
-import type { DefenseSlot, DefenseStatus, ScheduleBlockedReason } from '../types'
+import type { CouncilDefenseSchedule, DefenseSlot, DefenseStatus, ScheduleBlockedReason } from '../types'
+import { formatDate } from '@/shared/utils'
 import {
   formatDateSlash,
   formatDayOfWeekDate,
@@ -43,6 +44,18 @@ const BLOCKED_REASON_MESSAGE: Record<ScheduleBlockedReason, string> = {
     'Hội đồng chưa được công bố (chưa đủ 5 thành viên), chưa thể xếp ca bảo vệ.',
   DEADLINE_NOT_CONFIGURED:
     'Ngành chưa thiết lập mốc "Thời gian tổ chức Hội đồng bảo vệ" cho học kỳ này, chưa thể xếp ca bảo vệ. Vui lòng liên hệ Trưởng ngành.',
+  REVIEW_DEADLINE_NOT_CONFIGURED:
+    'Ngành chưa thiết lập mốc "Giảng viên phản biện nộp nhận xét" cho học kỳ này, chưa thể phân ca bảo vệ. Vui lòng liên hệ Trưởng ngành.',
+  REVIEW_NOT_ENDED: 'Chưa hết thời gian phản biện, chưa thể phân ca bảo vệ.',
+}
+
+// Câu thông báo kèm mốc kết thúc phản biện khi đang trong thời gian phản biện
+function blockedMessage(schedule: CouncilDefenseSchedule): string {
+  const reason = schedule.scheduleBlockedReason ?? 'NO_PERMISSION'
+  if (reason === 'REVIEW_NOT_ENDED' && schedule.reviewEndAt) {
+    return `Đang trong thời gian phản biện (đến ${formatDate(schedule.reviewEndAt, 'full')}). Sau thời điểm này Chủ tịch / Thư ký mới phân ca bảo vệ được.`
+  }
+  return BLOCKED_REASON_MESSAGE[reason]
 }
 
 // Trạng thái của sinh viên đủ điều kiện bảo vệ (đã đạt phản biện): chờ xếp ca, đã xếp ca, đã bảo vệ xong.
@@ -301,7 +314,7 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
           <Lock className="w-4 h-4 text-amber-600 shrink-0" />
           <span>
             <strong>Chế độ chỉ xem:</strong>{' '}
-            {BLOCKED_REASON_MESSAGE[scheduleData.scheduleBlockedReason ?? 'NO_PERMISSION']}
+            {blockedMessage(scheduleData)}
           </span>
         </div>
       )}
@@ -342,7 +355,7 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
                   key={sv.defenseAssignmentPublicId}
                   studentName={sv.studentName}
                   studentCode={sv.studentCode}
-                  meta={scheduleData.code}
+                  meta={scheduleData.name}
                   topicName={sv.topicName}
                   footer={
                     <>
@@ -372,7 +385,7 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
             <div className="flex items-center flex-wrap gap-2 text-xs text-slate-600">
               <div className="flex items-center gap-1.5 font-extrabold text-slate-900 text-[13px]">
                 <Calendar className="w-4 h-4 text-[#1565C0]" />
-                <span>{scheduleData.code}</span>
+                <span>{scheduleData.name}</span>
               </div>
               <span className="text-slate-300">·</span>
               <div className="flex items-center gap-1 font-semibold text-slate-600">
