@@ -16,6 +16,7 @@ import {
   CalendarRange,
   SlidersHorizontal,
   FolderArchive,
+  ChartColumn,
 } from 'lucide-react'
 
 export interface DepartmentSubNavItem {
@@ -70,6 +71,12 @@ export const departmentNavItems: DepartmentNavItem[] = [
     to: '/department/councils',
     label: 'Hội đồng bảo vệ',
     icon: Award,
+    roles: ['ADMIN', 'HEAD_OF_MAJOR'],
+  },
+  {
+    to: '/department/workload-statistic',
+    label: 'Thống kê giờ GV',
+    icon: ChartColumn,
     roles: ['ADMIN', 'HEAD_OF_MAJOR'],
   },
   {

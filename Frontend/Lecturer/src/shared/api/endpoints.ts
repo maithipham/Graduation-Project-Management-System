@@ -279,4 +279,13 @@ export const API_ENDPOINTS = {
     detail: (topicPublicId: string) => `/report/advisor-evaluation/${topicPublicId}`,
     progressReport: '/report/progress-report',
   },
+  // Thống kê giờ đồ án của giáo viên (HĐA, hội đồng, phản biện)
+  workloadStatistic: {
+    // GET: Trưởng bộ môn / Admin xem cả khoa hoặc theo ngành sinh viên (?semesterId=&majorId=)
+    base: '/statistic/workload',
+    // GET: tải file Excel (sheet Cả khoa + mỗi ngành một sheet)
+    export: '/statistic/workload/export',
+    // GET: giáo viên xem giờ của chính mình (?semesterId=)
+    me: '/statistic/workload/me',
+  },
 } as const
