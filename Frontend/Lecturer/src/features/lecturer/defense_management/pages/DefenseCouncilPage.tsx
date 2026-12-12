@@ -32,8 +32,7 @@ interface CouncilItem {
   id: string;
   code: string;
   subTitle: string;
-  date: string;
-  timeRange: string;
+  schedule: string;
   room: string;
   role: 'Chủ tịch' | 'Thư ký' | 'Ủy viên';
   roleKey: CouncilMemberRole;
@@ -42,14 +41,22 @@ interface CouncilItem {
   sortKey: string;
 }
 
-function formatDate(iso: string | null): string {
-  if (!iso) return 'Chưa xếp ngày';
+function formatDate(iso: string): string {
   return iso.split('T')[0].split('-').reverse().join('/');
 }
 
-function formatTimeRange(start: string | null, end: string | null): string {
-  if (!start || !end) return 'Chưa xếp giờ';
-  return `${start.slice(11, 16)} - ${end.slice(11, 16)}`;
+function formatTime(iso: string): string {
+  return iso.slice(11, 16);
+}
+
+/** Cùng ngày: "13/12/2026 · 08:00 - 11:00"; khác ngày: "17:23 13/12/2026 - 17:00 17/12/2026" */
+function formatSchedule(start: string | null, end: string | null): string {
+  if (!start) return 'Chưa xếp lịch';
+  if (!end) return `${formatTime(start)} ${formatDate(start)}`;
+  if (start.slice(0, 10) === end.slice(0, 10)) {
+    return `${formatDate(start)} · ${formatTime(start)} - ${formatTime(end)}`;
+  }
+  return `${formatTime(start)} ${formatDate(start)} - ${formatTime(end)} ${formatDate(end)}`;
 }
 
 export const DefenseCouncilPage: React.FC = () => {
@@ -75,8 +82,7 @@ export const DefenseCouncilPage: React.FC = () => {
         id: sc.councilPublicId,
         code: sc.code,
         subTitle: sc.name,
-        date: formatDate(sc.defenseStartTime),
-        timeRange: formatTimeRange(sc.defenseStartTime, sc.defenseEndTime),
+        schedule: formatSchedule(sc.defenseStartTime, sc.defenseEndTime),
         room: sc.location || 'Chưa xếp phòng',
         role:
           sc.myRole === 'CHAIRPERSON' ? 'Chủ tịch' : sc.myRole === 'SECRETARY' ? 'Thư ký' : 'Ủy viên',
@@ -293,7 +299,7 @@ export const DefenseCouncilPage: React.FC = () => {
                   {/* Thời gian & Địa điểm */}
                   <td className="py-3.5 px-4">
                     <div className="font-bold text-slate-800 text-[11.5px]">
-                      {c.date} · {c.timeRange}
+                      {c.schedule}
                     </div>
                     <div className="text-slate-500 text-[11px] mt-0.5 truncate">
                       {c.room}

@@ -11,6 +11,7 @@ export interface StudentScoreResponse {
   examinerPassed: boolean | null // null khi chưa có điểm PB
   councilScore: number | null // trung bình 5 phiếu hội đồng; null = chưa đủ phiếu
   finalScore: number | null // Điểm tổng kết theo QĐ1305, BE tính sẵn, FE không tính lại
+  defenseResult?: 'PASSED' | 'FAILED' | null // Kết quả bảo vệ do BE xét; null = chưa Hoàn tất bảo vệ
 }
 
 // Một dòng của bảng điểm (dùng cho UI)
