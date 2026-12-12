@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { isApiError } from '@/shared/types'
+import { cn } from '@/shared/utils/cn'
 import {
   Button,
   Dialog,
@@ -12,9 +13,8 @@ import {
   Skeleton,
 } from '@/shared/components/ui'
 import { useDefenseGraderSheet, useDefenseScoreTrialPreview } from '../hooks/useDefenseEvaluation'
-import { weightedTotal } from '../utils/reviewEligibility'
 import type {
-  DefenseGraderSheet,
+  CouncilMemberRole,
   DefenseScoreBoard,
   DefenseScoreEntry,
   DefenseScoreGroup,
@@ -49,8 +49,9 @@ interface DeviationTrialDialogProps {
 }
 
 /**
- * Xem thử khi điểm lệch: sửa điểm từng tiêu chí của đúng người chấm để xem kết quả thay đổi ra sao.
- * KHÔNG lưu: đóng popup là bỏ hết giá trị đã sửa.
+ * Sửa thử khi điểm lệch: sửa trực tiếp các điểm thành phần (điểm GVHD, GVPB 1, GVPB 2, điểm từng thành viên Hội đồng)
+ * để xem điểm Hội đồng, điểm tổng kết, kết quả và độ lệch thay đổi ra sao, cho tới khi hết lệch.
+ * CHỈ XEM THỬ, KHÔNG LƯU: không có nút Lưu, đóng popup là bỏ hết giá trị đã sửa.
  */
 export const DeviationTrialDialog: React.FC<DeviationTrialDialogProps> = ({
   target,
@@ -59,6 +60,7 @@ export const DeviationTrialDialog: React.FC<DeviationTrialDialogProps> = ({
   onStale,
   onClose,
 }) => {
+  // Phiếu của người được bấm: lấy bộ điểm gốc chưa làm tròn (trialInput) để tính thử đúng như điểm thật
   const sheet = useDefenseGraderSheet(target, board.version)
 
   const isGraderGone = isApiError(sheet.error) && sheet.error.code === GRADER_SHEET_NOT_FOUND
@@ -68,38 +70,34 @@ export const DeviationTrialDialog: React.FC<DeviationTrialDialogProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGraderGone])
 
-  // Điểm trên phiếu thật đổi thì nạp lại ô nhập, tránh coi điểm cũ là giá trị người xem tự sửa
-  const signature = sheet.data
-    ? JSON.stringify([
-        sheet.data.totalScore,
-        sheet.data.groups.flatMap((g) => g.criteria.map((c) => [c.criteriaPublicId, c.score, c.weight])),
-      ])
-    : ''
+  // Bộ điểm thật đổi (có người nộp lại phiếu) thì nạp lại ô nhập, tránh coi điểm cũ là giá trị người xem tự sửa
+  const trialInput = sheet.data?.trialInput ?? null
+  const signature = sheet.data ? JSON.stringify(trialInput) : ''
   const [version, setVersion] = useState({ signature: '', isUpdated: false })
   if (signature && signature !== version.signature) {
     setVersion({ signature, isUpdated: version.signature !== '' })
   }
-  const canShowSheet = Boolean(sheet.data && entry) && !sheet.isError
+  const canShow = Boolean(sheet.data && entry) && !sheet.isError
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
-            {target.roleLabel} — {target.teacherName}
-          </DialogTitle>
+          <DialogTitle>Sửa thử điểm lệch</DialogTitle>
           <DialogDescription className="text-xs text-slate-500">
-            {sheet.data ? `Phiếu chấm sinh viên ${sheet.data.studentName}` : 'Phiếu chấm đã nộp'}
+            {sheet.data ? `Sinh viên ${sheet.data.studentName} · ` : ''}
+            Đang lệch: {target.roleLabel} — {target.teacherName}
           </DialogDescription>
         </DialogHeader>
 
         <p className="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-          Chế độ xem thử – không lưu. Muốn đổi điểm thật, người chấm tự sửa và nộp lại phiếu của mình.
+          Chế độ xem thử – không lưu. Sửa các điểm thành phần để xem khi nào hết lệch. Muốn đổi điểm thật, người
+          chấm tự sửa và nộp lại phiếu của mình.
         </p>
 
-        {version.isUpdated && canShowSheet && (
+        {version.isUpdated && canShow && (
           <p role="status" className="text-xs font-bold text-blue-800 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
-            Phiếu vừa được cập nhật. Các giá trị xem thử đã được đặt lại theo điểm mới.
+            Bảng điểm vừa được cập nhật. Các giá trị xem thử đã được đặt lại theo điểm mới.
           </p>
         )}
 
@@ -110,7 +108,7 @@ export const DeviationTrialDialog: React.FC<DeviationTrialDialogProps> = ({
               ? 'Danh sách chấm đã thay đổi hoặc phiếu không còn ở trạng thái đã nộp. Hãy đóng và kiểm tra lại bảng điểm.'
               : isApiError(sheet.error)
                 ? sheet.error.message
-                : 'Không tải được phiếu chấm.'}
+                : 'Không tải được bảng điểm.'}
           </p>
         )}
         {!entry && !sheet.isError && (
@@ -118,14 +116,19 @@ export const DeviationTrialDialog: React.FC<DeviationTrialDialogProps> = ({
             Người chấm này không còn trong bảng điểm hiện tại. Hãy đóng và kiểm tra lại bảng điểm.
           </p>
         )}
-        {canShowSheet && sheet.data && entry ? (
+        {canShow && !trialInput && (
+          <p className="text-xs font-semibold text-amber-800">
+            Chưa đủ điểm để tính thử (cần điểm của mọi GVHD, 2 GVPB và ít nhất 3 thành viên Hội đồng).
+          </p>
+        )}
+        {canShow && trialInput ? (
           <TrialForm
             key={signature}
             defenseAssignmentPublicId={target.defenseAssignmentPublicId}
-            group={target.group}
-            sheet={sheet.data}
+            target={target}
+            targetIndex={trialInput.targetIndex}
+            input={trialInput}
             board={board}
-            entry={entry}
             onClose={onClose}
           />
         ) : (
@@ -140,57 +143,113 @@ export const DeviationTrialDialog: React.FC<DeviationTrialDialogProps> = ({
   )
 }
 
-const TRIAL_LIST: Record<DefenseScoreGroup, 'advisorScores' | 'examinerScores' | 'councilScores'> = {
+const RESULT_TEXT: Record<string, string> = { PASSED: 'Đạt', FAILED: 'Không đạt', PENDING: '—' }
+
+const score1 = (value: number | null | undefined) => (typeof value === 'number' ? value.toFixed(1) : '—')
+
+// Làm tròn 1 chữ số kiểu HALF_UP như BE (toFixed của JS cho 8.45 → "8.4" do sai số dấu phẩy động)
+const round1 = (value: number) => (Math.round(value * 10 + 1e-9) / 10).toFixed(1)
+
+type ScoreList = keyof DefenseScoreTrialRequest
+
+const LIST_OF_GROUP: Record<DefenseScoreGroup, ScoreList> = {
   ADVISOR: 'advisorScores',
   EXAMINER: 'examinerScores',
   COUNCIL: 'councilScores',
 }
 
-const RESULT_TEXT: Record<string, string> = { PASSED: 'Đạt', FAILED: 'Không đạt', PENDING: '—' }
+const RESULT_LIST: Record<ScoreList, 'advisors' | 'examiners' | 'council'> = {
+  advisorScores: 'advisors',
+  examinerScores: 'examiners',
+  councilScores: 'council',
+}
 
-const score1 = (value: number | null | undefined) => (typeof value === 'number' ? value.toFixed(1) : '—')
+const ROLE_LABEL: Record<CouncilMemberRole, string> = {
+  CHAIRPERSON: 'Chủ tịch',
+  SECRETARY: 'Thư ký',
+  COUNCIL_MEMBER: 'Ủy viên',
+}
+
+interface ScoreField {
+  /** Khóa ô nhập: `<list>-<index>` */
+  key: string
+  list: ScoreList
+  index: number
+  label: string
+  /** Điểm thật chưa làm tròn */
+  raw: number
+}
+
+/**
+ * Nhãn từng điểm thành phần. Thứ tự giống BE: GVHD chính rồi GV đồng hướng dẫn; GVPB 1, 2;
+ * thành viên Hội đồng đã nộp phiếu theo thứ tự bảng điểm. Không khớp số lượng thì dùng nhãn chung.
+ */
+function buildFields(input: DefenseScoreTrialRequest, board: DefenseScoreBoard): ScoreField[] {
+  const advisorEntries = [board.advisor, board.coAdvisor].filter((e): e is DefenseScoreEntry => Boolean(e))
+  const councilEntries = board.council.filter((e) => e.status === 'SUBMITTED')
+  const name = (entries: DefenseScoreEntry[], length: number, i: number) =>
+    entries.length === length ? ` — ${entries[i].teacherName}` : ''
+
+  return [
+    ...input.advisorScores.map((raw, i) => ({
+      list: 'advisorScores' as const,
+      index: i,
+      raw,
+      label: `${i === 0 ? 'Điểm hướng dẫn' : 'Điểm đồng hướng dẫn'}${name(advisorEntries, input.advisorScores.length, i)}`,
+    })),
+    ...input.examinerScores.map((raw, i) => ({
+      list: 'examinerScores' as const,
+      index: i,
+      raw,
+      label: `Điểm phản biện ${i + 1}${name(board.examiners, input.examinerScores.length, i)}`,
+    })),
+    ...input.councilScores.map((raw, i) => {
+      const matched = councilEntries.length === input.councilScores.length ? councilEntries[i] : undefined
+      const role = matched?.role ? ROLE_LABEL[matched.role] ?? 'Thành viên' : `Thành viên ${i + 1}`
+      return {
+        list: 'councilScores' as const,
+        index: i,
+        raw,
+        label: `${role}${matched ? ` — ${matched.teacherName}` : ''}`,
+      }
+    }),
+  ].map((f) => ({ ...f, key: `${f.list}-${f.index}` }))
+}
 
 interface TrialFormProps {
   defenseAssignmentPublicId: string
-  group: DefenseScoreGroup
-  sheet: DefenseGraderSheet
+  target: DeviationTarget
+  targetIndex: number
+  input: DefenseScoreTrialRequest
   board: DefenseScoreBoard
-  entry: DefenseScoreEntry
   onClose: () => void
 }
 
 const TrialForm: React.FC<TrialFormProps> = ({
   defenseAssignmentPublicId,
-  group,
-  sheet,
+  target,
+  targetIndex,
+  input,
   board,
-  entry,
   onClose,
 }) => {
-  const criteria = sheet.groups.flatMap((g) => g.criteria)
-  const original = () =>
-    Object.fromEntries(criteria.map((c) => [c.criteriaPublicId, c.score === null ? '' : String(c.score)]))
+  const fields = buildFields(input, board)
+  const original = () => Object.fromEntries(fields.map((f) => [f.key, round1(f.raw)]))
   const [values, setValues] = useState<Record<string, string>>(original)
 
-  const trimmed = (id: string) => (values[id] ?? '').replace(',', '.').trim()
-  const isValid = criteria.every((c) => SCORE_REGEX.test(trimmed(c.criteriaPublicId)))
-  const items = isValid
-    ? criteria.map((c) => ({ score: Number(trimmed(c.criteriaPublicId)), weight: c.weight }))
-    : []
-  const isEdited = criteria.some((c) => values[c.criteriaPublicId] !== original()[c.criteriaPublicId])
+  const trimmed = (key: string) => (values[key] ?? '').replace(',', '.').trim()
+  const isValid = fields.every((f) => SCORE_REGEX.test(trimmed(f.key)))
 
-  // Tổng chưa làm tròn gửi lên BE (tính bằng số nguyên để không lệch ở các mốc làm tròn)
-  const rawTotal = !isEdited
-    ? sheet.totalScore
-    : items.reduce((sum, i) => sum + Math.round(i.score * 10) * Math.round(i.weight * 100), 0) / 100000
-
-  // Bộ điểm thật, chỉ thay điểm của người đang xem
+  // Ô chưa sửa thì gửi điểm thật chưa làm tròn, để "xem thử" ban đầu trùng điểm thật
   let request: DefenseScoreTrialRequest | null = null
-  if (isValid && sheet.trialInput) {
-    const { targetIndex, advisorScores, examinerScores, councilScores } = sheet.trialInput
-    request = { advisorScores, examinerScores, councilScores }
-    const key = TRIAL_LIST[group]
-    request[key] = request[key].map((value, i) => (i === targetIndex ? rawTotal : value))
+  if (isValid) {
+    const valueOf = (f: ScoreField) => (values[f.key] === round1(f.raw) ? f.raw : Number(trimmed(f.key)))
+    const listOf = (list: ScoreList) => fields.filter((f) => f.list === list).map(valueOf)
+    request = {
+      advisorScores: listOf('advisorScores'),
+      examinerScores: listOf('examinerScores'),
+      councilScores: listOf('councilScores'),
+    }
   }
   const requestKey = request ? JSON.stringify(request) : ''
 
@@ -205,68 +264,67 @@ const TrialForm: React.FC<TrialFormProps> = ({
   // Chỉ hiện kết quả khi khớp đúng giá trị đang nhập
   const result: DefenseScoreTrialResult | undefined =
     requestKey && requestKey === debouncedKey ? trial.data : undefined
-  const targetIndex = sheet.trialInput?.targetIndex ?? 0
-  const trialEntry =
-    result?.[group === 'ADVISOR' ? 'advisors' : group === 'EXAMINER' ? 'examiners' : 'council']?.[targetIndex]
+
+  const targetKey = `${LIST_OF_GROUP[target.group]}-${targetIndex}`
 
   const comparison: Array<[string, string, string]> = [
-    ['Tổng điểm phiếu', score1(entry.score), isValid ? weightedTotal(items).toFixed(1) : '—'],
     ['Điểm TB Hội đồng', score1(board.councilScore), score1(result?.councilScore)],
     ['Điểm tổng kết', score1(board.finalScore), score1(result?.finalScore)],
     ['Kết quả', RESULT_TEXT[board.result ?? 'PENDING'], result ? RESULT_TEXT[result.result] : '—'],
     [
-      'Độ lệch của người này',
-      entry.deviation !== undefined ? entry.deviation.toFixed(2) : '—',
-      trialEntry?.deviation != null
-        ? `${trialEntry.deviation.toFixed(2)}${trialEntry.deviated ? ' (vẫn lệch)' : ' (hết lệch)'}`
-        : '—',
+      'Còn điểm lệch',
+      board.hasDeviation ? 'Có' : 'Không',
+      result ? (result.hasDeviation ? 'Có' : 'Không (hết lệch)') : '—',
     ],
   ]
 
   return (
     <div className="space-y-3">
       <div className="border border-slate-200 rounded-xl overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="w-full text-xs" aria-label="Điểm thành phần">
           <thead className="bg-slate-50 text-[11px] font-bold text-slate-500">
             <tr>
-              <th className="py-2 px-3 text-left">Tiêu chí</th>
-              <th className="py-2 px-2 w-20 text-center">Trọng số</th>
-              <th className="py-2 px-3 w-28 text-center">Điểm (0–10)</th>
+              <th className="py-2 px-3 text-left">Điểm thành phần</th>
+              <th className="py-2 px-2 w-20 text-center">Hiện tại</th>
+              <th className="py-2 px-3 w-28 text-center">Điểm thử (0–10)</th>
+              <th className="py-2 px-3 w-28 text-center">Độ lệch thử</th>
             </tr>
           </thead>
           <tbody>
-            {sheet.groups.map((g) => (
-              <React.Fragment key={g.groupPublicId}>
-                <tr className="bg-slate-100/70">
-                  <td colSpan={3} className="py-1.5 px-3 font-bold text-slate-800">
-                    {g.name}
+            {fields.map((f) => {
+              const invalid = !SCORE_REGEX.test(trimmed(f.key))
+              const trialEntry = result?.[RESULT_LIST[f.list]]?.[f.index]
+              const isTarget = f.key === targetKey
+              return (
+                <tr key={f.key} className={cn('border-t border-slate-100', isTarget && 'bg-amber-50/60')}>
+                  <td className={cn('py-2 px-3 text-slate-800', isTarget && 'font-bold')}>{f.label}</td>
+                  <td className="py-2 px-2 text-center text-slate-500">{round1(f.raw)}</td>
+                  <td className="py-2 px-3 text-center">
+                    <input
+                      aria-label={`Điểm thử ${f.label}`}
+                      aria-invalid={invalid}
+                      inputMode="decimal"
+                      value={values[f.key] ?? ''}
+                      onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+                      className={cn(
+                        'w-16 text-center font-bold py-1 rounded-lg border',
+                        invalid ? 'border-[#DC2626] text-[#DC2626] bg-rose-50' : 'border-slate-200',
+                      )}
+                    />
+                  </td>
+                  <td
+                    className={cn(
+                      'py-2 px-3 text-center font-semibold',
+                      trialEntry?.deviated ? 'text-[#DC2626]' : 'text-slate-500',
+                    )}
+                  >
+                    {trialEntry?.deviation != null
+                      ? `${trialEntry.deviation.toFixed(2)}${trialEntry.deviated ? ' (lệch)' : ''}`
+                      : '—'}
                   </td>
                 </tr>
-                {g.criteria.map((c) => {
-                  const invalid = !SCORE_REGEX.test(trimmed(c.criteriaPublicId))
-                  return (
-                    <tr key={c.criteriaPublicId} className="border-t border-slate-100">
-                      <td className="py-2 px-3 text-slate-800">{c.name}</td>
-                      <td className="py-2 px-2 text-center text-slate-500">{c.weight}%</td>
-                      <td className="py-2 px-3 text-center">
-                        <input
-                          aria-label={`Điểm thử ${c.name}`}
-                          aria-invalid={invalid}
-                          inputMode="decimal"
-                          value={values[c.criteriaPublicId] ?? ''}
-                          onChange={(e) =>
-                            setValues((v) => ({ ...v, [c.criteriaPublicId]: e.target.value }))
-                          }
-                          className={`w-16 text-center font-bold py-1 rounded-lg border ${
-                            invalid ? 'border-[#DC2626] text-[#DC2626] bg-rose-50' : 'border-slate-200'
-                          }`}
-                        />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </React.Fragment>
-            ))}
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -274,12 +332,6 @@ const TrialForm: React.FC<TrialFormProps> = ({
       {!isValid && (
         <p role="alert" className="text-xs font-bold text-[#DC2626]">
           Mỗi điểm phải từ 0 đến 10, tối đa 1 chữ số thập phân.
-        </p>
-      )}
-      {!sheet.trialInput && (
-        <p className="text-xs font-semibold text-amber-800">
-          Chưa đủ điểm để tính thử (cần điểm của mọi GVHD, 2 GVPB và ít nhất 3 thành viên Hội đồng). Bạn chỉ xem
-          được tổng điểm phiếu.
         </p>
       )}
       {trial.isError && result === undefined && requestKey === debouncedKey && (

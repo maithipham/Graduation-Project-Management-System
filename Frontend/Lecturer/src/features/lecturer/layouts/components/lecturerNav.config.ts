@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   Award,
+  ChartColumn,
   ClipboardCheck,
   ClipboardList,
   FileCheck2,
@@ -106,5 +107,10 @@ export const lecturerNavItems: LecturerNavItem[] = [
     to: '/lecturer/templates',
     label: 'Tài liệu mẫu',
     icon: FolderArchive,
+  },
+  {
+    to: '/lecturer/workload',
+    label: 'Thống kê giờ của tôi',
+    icon: ChartColumn,
   },
 ]

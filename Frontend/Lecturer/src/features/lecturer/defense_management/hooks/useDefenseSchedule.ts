@@ -3,10 +3,12 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query'
 import { toast } from '@/shared/components/feedback/toast.store'
 import { isApiError } from '@/shared/types'
 import { defenseScheduleService } from '../services/defenseSchedule.service'
+import { defenseEvaluationKeys } from './useDefenseEvaluation'
 import {
   DEFENSE_SCHEDULE_ERROR_MAP,
   type AutoDefenseSessionsRequest,
@@ -18,6 +20,14 @@ export const defenseScheduleKeys = {
   all: ['lecturer', 'defense-schedule'] as const,
   council: (councilPublicId: string) =>
     [...defenseScheduleKeys.all, 'council', councilPublicId] as const,
+}
+
+// Ca bảo vệ / xếp ca thay đổi: làm mới cả Lịch bảo vệ lẫn màn Chấm điểm (danh sách ca + sinh viên chưa xếp ca)
+function invalidateCouncilSchedule(queryClient: QueryClient, councilPublicId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: defenseScheduleKeys.council(councilPublicId) }),
+    queryClient.invalidateQueries({ queryKey: defenseEvaluationKeys.gradingBoard(councilPublicId) }),
+  ])
 }
 
 export function getDefenseScheduleErrorMessage(error: unknown): string {
@@ -66,16 +76,12 @@ export function useScheduleDefenseSlot(councilPublicId: string) {
     onSuccess: () => {
       toast.success('Xếp ca bảo vệ thành công')
       // Trả promise: ô chọn ca chỉ mở lại khi đã có dữ liệu mới (số thứ tự vừa cấp)
-      return queryClient.invalidateQueries({
-        queryKey: defenseScheduleKeys.council(councilPublicId),
-      })
+      return invalidateCouncilSchedule(queryClient, councilPublicId)
     },
     onError: (error) => {
       toast.error(getDefenseScheduleErrorMessage(error))
       // Dữ liệu đang hiện có thể đã cũ (trùng số thứ tự do người khác vừa xếp)
-      return queryClient.invalidateQueries({
-        queryKey: defenseScheduleKeys.council(councilPublicId),
-      })
+      return invalidateCouncilSchedule(queryClient, councilPublicId)
     },
   })
 }
@@ -91,9 +97,7 @@ export function useUnscheduleDefenseSlot(councilPublicId: string) {
       }),
     onSuccess: () => {
       toast.success('Gỡ ca bảo vệ thành công')
-      void queryClient.invalidateQueries({
-        queryKey: defenseScheduleKeys.council(councilPublicId),
-      })
+      void invalidateCouncilSchedule(queryClient, councilPublicId)
     },
     onError: (error) => {
       toast.error(getDefenseScheduleErrorMessage(error))
@@ -110,9 +114,7 @@ export function useAutoCreateDefenseSessions(councilPublicId: string) {
       defenseScheduleService.autoCreateSessions(councilPublicId, data),
     onSuccess: (message) => {
       toast.success(message ?? 'Đã tạo ca và chia sinh viên')
-      void queryClient.invalidateQueries({
-        queryKey: defenseScheduleKeys.council(councilPublicId),
-      })
+      void invalidateCouncilSchedule(queryClient, councilPublicId)
     },
   })
 }
@@ -126,15 +128,11 @@ export function useUpdateDefenseSession(councilPublicId: string) {
       defenseScheduleService.updateDefenseSession(councilPublicId, sessionPublicId, data),
     onSuccess: () => {
       toast.success('Cập nhật ca bảo vệ thành công')
-      void queryClient.invalidateQueries({
-        queryKey: defenseScheduleKeys.council(councilPublicId),
-      })
+      void invalidateCouncilSchedule(queryClient, councilPublicId)
     },
     // Lỗi (ví dụ ca vừa bị người khác sửa): tải lại để mở lại hộp thấy thông tin mới
     onError: () => {
-      void queryClient.invalidateQueries({
-        queryKey: defenseScheduleKeys.council(councilPublicId),
-      })
+      void invalidateCouncilSchedule(queryClient, councilPublicId)
     },
   })
 }
@@ -148,9 +146,7 @@ export function useDeleteDefenseSession(councilPublicId: string) {
       defenseScheduleService.deleteDefenseSession(sessionPublicId),
     onSuccess: () => {
       toast.success('Xóa ca bảo vệ thành công')
-      void queryClient.invalidateQueries({
-        queryKey: defenseScheduleKeys.council(councilPublicId),
-      })
+      void invalidateCouncilSchedule(queryClient, councilPublicId)
     },
     onError: (error) => {
       toast.error(getDefenseScheduleErrorMessage(error))

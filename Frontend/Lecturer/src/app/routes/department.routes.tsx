@@ -30,6 +30,9 @@ const DefenseCouncilPage = lazy(
 const GradingConfigPage = lazy(
   () => import('@/features/department/score_management/pages/GradingConfigPage'),
 )
+const WorkloadStatisticPage = lazy(
+  () => import('@/features/department/workload_statistic/pages/WorkloadStatisticPage'),
+)
 const DepartmentProfilePage = lazy(
   () => import('@/features/department/profile_management/pages/DepartmentProfilePage'),
 )
@@ -56,6 +59,8 @@ export const departmentRoutes: RouteObject = {
     { path: 'schedule', element: withSuspense(<ScheduleManagementPage />) },
     // Quản lý Hội đồng bảo vệ
     { path: 'councils', element: withSuspense(<DefenseCouncilPage />) },
+    // Thống kê giờ giáo viên (cả khoa / theo ngành sinh viên)
+    { path: 'workload-statistic', element: withSuspense(<WorkloadStatisticPage />) },
     // Tài liệu & Biểu mẫu (giao diện demo, chưa nối API)
     { path: 'documents-management', element: withSuspense(<TemplateManagementPage />) },
     // Cấu hình điểm / Kho rubric (giao diện demo, chưa nối API)

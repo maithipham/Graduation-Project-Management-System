@@ -48,6 +48,9 @@ const LecturerTemplatesPage = lazy(
       '@/features/lecturer/template_management/pages/LecturerTemplatesPage'
     ),
 )
+const MyWorkloadPage = lazy(
+  () => import('@/features/lecturer/workload_statistic/pages/MyWorkloadPage'),
+)
 const LecturerProfilePage = lazy(
   () =>
     import(
@@ -127,6 +130,11 @@ export function createLecturerFeatureRoutes(basePath: string): RouteObject[] {
     {
       path: 'templates',
       element: withSuspense(<LecturerTemplatesPage />),
+    },
+    {
+      // Thống kê giờ đồ án của chính giáo viên
+      path: 'workload',
+      element: withSuspense(<MyWorkloadPage />),
     },
   ]
 }

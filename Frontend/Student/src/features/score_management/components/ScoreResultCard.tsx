@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
 import { toScoreRows } from '../services/score.service'
 import type { StudentScoreResponse } from '../types/score.types'
@@ -51,9 +51,29 @@ export function ScoreResultCard({ item }: ScoreResultCardProps) {
       {/* Điểm tổng kết: luôn lấy finalScore của BE, không tự tính */}
       <div className="pt-1">
         {item.finalScore !== null ? (
-          <div className="text-sm font-medium text-slate-600">
-            Điểm tổng kết:{' '}
-            <span className="text-2xl font-bold text-[#1565C0]">{item.finalScore.toFixed(1)}</span>
+          <div className="flex items-center gap-3 flex-wrap text-sm font-medium text-slate-600">
+            <span>
+              Điểm tổng kết:{' '}
+              <span className="text-2xl font-bold text-[#1565C0]">{item.finalScore.toFixed(1)}</span>
+            </span>
+            {/* Kết quả Đạt / Không đạt do BE xét (điểm Hội đồng và điểm tổng kết đều ≥ 5.5) */}
+            {item.defenseResult && (
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border',
+                  item.defenseResult === 'PASSED'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-rose-50 text-rose-700 border-rose-200',
+                )}
+              >
+                {item.defenseResult === 'PASSED' ? (
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                ) : (
+                  <XCircle className="w-3.5 h-3.5" />
+                )}
+                Kết quả: {item.defenseResult === 'PASSED' ? 'Đạt' : 'Không đạt'}
+              </span>
+            )}
           </div>
         ) : (
           <div className="space-y-0.5">
