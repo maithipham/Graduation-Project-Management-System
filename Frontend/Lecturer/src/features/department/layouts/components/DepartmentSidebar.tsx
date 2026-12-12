@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
+  BookOpen,
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
@@ -315,6 +316,23 @@ export const DepartmentSidebar: React.FC<DepartmentSidebarProps> = ({
             {visibleLecturerNavItems.map(renderNavItem)}
           </>
         )}
+
+        {/* Hướng dẫn sử dụng: tải tài liệu hướng dẫn dành cho trưởng ngành */}
+        <a
+          href="/HuongDanSuDungHeThong_TruongNganh.docx"
+          download="HuongDanSuDungHeThong_TruongNganh.docx"
+          onClick={() => onMobileClose?.()}
+          title={collapsed ? 'Hướng dẫn sử dụng' : undefined}
+          className={`group relative h-10 rounded-lg flex items-center text-[13px] transition-all duration-150 select-none text-blue-100 font-medium hover:text-white hover:bg-white/10 ${collapsed
+            ? 'w-11 mx-auto justify-center p-0'
+            : 'w-full px-3 gap-3 justify-start'
+            }`}
+        >
+          <BookOpen className="w-[18px] h-[18px] shrink-0" />
+          {!collapsed && (
+            <span className="truncate flex-1 text-left leading-5">Hướng dẫn sử dụng</span>
+          )}
+        </a>
       </nav>
 
       {/* ========================================================

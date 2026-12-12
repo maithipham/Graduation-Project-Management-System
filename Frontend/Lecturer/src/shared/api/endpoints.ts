@@ -106,6 +106,9 @@ export const API_ENDPOINTS = {
     supervisorList: '/report/supervisor-list',
     detail: (publicId: string) => `/report/${publicId}`,
     review: (publicId: string) => `/report/${publicId}/review`,
+    // Đọc trước file kiểm tra trùng lặp để đối chiếu MSSV (không lưu dữ liệu)
+    plagiarismPrecheck: (publicId: string) =>
+      `/report/${publicId}/plagiarism-precheck`,
     submitProgressReport: '/report/progress-report',
     deadlines: '/api/v1/deadlines',
   },

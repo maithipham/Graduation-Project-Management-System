@@ -9,6 +9,7 @@ import {
 import type {
   FinalReportDecision,
   FinalReportStatus,
+  PlagiarismPrecheckResponse,
   ReportCheckCounts,
   ReportCheckItem,
   ReportDeadlineSnapshot,
@@ -106,8 +107,6 @@ export function mapPlagiarismReviewError(
       return 'Số liệu không khớp! Tỷ lệ trùng lặp bạn nhập trên Form khác với kết quả ghi nhận trong file báo cáo PDF. Vui lòng kiểm tra lại tỷ lệ % đã gõ!'
     case 'PLAGIARISM_REPORT_STUDENT_ID_MISMATCH':
       return 'Cảnh báo nộp nhầm file! Báo cáo PDF có Mã sinh viên không khớp với sinh viên của đề tài đang duyệt. Vui lòng chọn đúng file của sinh viên này!'
-    case 'PLAGIARISM_REPORT_STUDENT_ID_NOT_FOUND':
-      return 'Không tìm thấy Mã sinh viên hợp lệ trong mục "Tên tài liệu" của file báo cáo PDF. Vui lòng kiểm tra lại nội dung mục "Tên tài liệu" bên trong file PDF!'
     case 'PLAGIARISM_RATE_EXCEEDED':
       if (hasExtractedPercent && backendMessage) {
         return backendMessage
@@ -140,9 +139,6 @@ export function mapPlagiarismReviewError(
     }
     if (lower.includes('mã sinh viên không khớp') || lower.includes('nhầm tài liệu')) {
       return 'Cảnh báo nộp nhầm file! Báo cáo PDF có Mã sinh viên không khớp với sinh viên của đề tài đang duyệt. Vui lòng chọn đúng file của sinh viên này!'
-    }
-    if (lower.includes('không tìm thấy mã sinh viên')) {
-      return 'Không tìm thấy Mã sinh viên hợp lệ trong mục "Tên tài liệu" của file báo cáo PDF. Vui lòng kiểm tra lại nội dung mục "Tên tài liệu" bên trong file PDF!'
     }
     if (lower.includes('bất thường trong file pdf') || lower.includes('biểu đồ kết quả')) {
       if (hasExtractedPercent) {
@@ -225,14 +221,12 @@ export function resolvePlagiarismReviewError(
   // 4. Các lỗi thuộc về cấu trúc / nội dung / tên file PDF báo cáo trùng lặp
   if (
     errorCode === 'DOCUMENT_FILE_NAME_INVALID' ||
-    errorCode === 'PLAGIARISM_REPORT_STUDENT_ID_NOT_FOUND' ||
     errorCode === 'PLAGIARISM_REPORT_DATA_NOT_FOUND' ||
     errorCode === 'PLAGIARISM_REPORT_INTERNAL_INCONSISTENCY' ||
     errorCode === 'PLAGIARISM_REPORT_FILE_REQUIRED' ||
     errorCode === 'PDF_FILE_EMPTY' ||
     lower.includes('tên file không đúng định dạng') ||
     lower.includes('tenlop_masv_hovaten') ||
-    lower.includes('không tìm thấy mã sinh viên') ||
     lower.includes('trang 1 của tài liệu') ||
     lower.includes('bất thường trong file pdf') ||
     lower.includes('biểu đồ') ||
@@ -628,6 +622,28 @@ export const reportCheckService = {
         skipErrorToast: true,
       },
     )
+  },
+
+  /**
+   * Đọc trước file kiểm tra trùng lặp ngay khi GVHD chọn file (BE không lưu gì).
+   * Tắt toast lỗi tự động vì modal tự hiển thị lỗi dưới ô chọn file.
+   */
+  precheckPlagiarismReport: async (
+    publicId: string,
+    plagiarismFile: File,
+  ): Promise<PlagiarismPrecheckResponse> => {
+    const formData = new FormData()
+    formData.append('plagiarismFile', plagiarismFile)
+
+    const response = await apiClient.post<ApiResponse<PlagiarismPrecheckResponse>>(
+      API_ENDPOINTS.report.plagiarismPrecheck(publicId),
+      formData,
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        skipErrorToast: true,
+      },
+    )
+    return response.data.data
   },
 
   /** 4. Fallback lấy deadline GĐ 4 khi danh sách supervisor-list rỗng */

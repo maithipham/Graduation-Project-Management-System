@@ -127,6 +127,14 @@ export function useReviewFinalReport() {
   })
 }
 
+/** Đọc trước file kiểm tra trùng lặp để đối chiếu MSSV (không lưu, không làm mới danh sách) */
+export function usePrecheckPlagiarismReport() {
+  return useMutation({
+    mutationFn: ({ publicId, file }: { publicId: string; file: File }) =>
+      reportCheckService.precheckPlagiarismReport(publicId, file),
+  })
+}
+
 export interface ReviewModalTarget {
   item: ReportCheckItem
   initialDecision?: FinalReportDecision

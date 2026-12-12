@@ -96,8 +96,13 @@ export const DEPARTMENT_LECTURER_SECTION_LABEL = 'Chức năng giảng viên'
  * Menu chức năng giảng viên trong màn TBM: lấy nguyên menu của Cổng Giảng viên,
  * chỉ đổi gốc URL '/lecturer/...' → '/department/lecturer/...'. Thêm/sửa menu giảng viên
  * ở lecturerNav.config.ts là bên TBM tự cập nhật theo. Chỉ hiện cho trưởng bộ môn.
+ * Bỏ mục "Tài liệu mẫu" vì menu TBM đã có "Tài liệu & Biểu mẫu".
  */
-export const departmentLecturerNavItems: DepartmentNavItem[] = lecturerNavItems.map((item) => ({
+const EXCLUDED_LECTURER_PATHS = ['/lecturer/templates']
+
+export const departmentLecturerNavItems: DepartmentNavItem[] = lecturerNavItems
+  .filter((item) => !EXCLUDED_LECTURER_PATHS.includes(item.to))
+  .map((item) => ({
   to: rebaseLecturerPath(item.to, DEPARTMENT_LECTURER_BASE_PATH),
   label: item.label,
   icon: item.icon,
