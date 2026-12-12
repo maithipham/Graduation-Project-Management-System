@@ -31,6 +31,11 @@ interface RubricScoreTableProps {
   /** Tổng điểm hiển thị ở dòng TỔNG; null = chưa có */
   total: number | null
   className?: string
+  /**
+   * Ô nhập dạng chữ (type="text") thay cho type="number": nhận được nguyên chuỗi người dùng gõ
+   * (vd "a") để tự báo lỗi. Mặc định tắt (giữ input số có mũi tên tăng/giảm).
+   */
+  textInput?: boolean
 }
 
 // Điểm tối đa của tiêu chí trên thang 10 = trọng số / 10 (5% -> 0,5)
@@ -44,6 +49,7 @@ export const RubricScoreTable: React.FC<RubricScoreTableProps> = ({
   errors,
   total,
   className,
+  textInput = false,
 }) => (
   <div className={cn('border border-slate-200 rounded-xl overflow-x-auto shadow-2xs', className)}>
     <table className="w-full text-left border-collapse text-xs text-slate-900">
@@ -84,7 +90,7 @@ export const RubricScoreTable: React.FC<RubricScoreTableProps> = ({
                     <td className="p-3 text-center whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <input
-                          type="number"
+                          type={textInput ? 'text' : 'number'}
                           inputMode="decimal"
                           min={0}
                           max={10}

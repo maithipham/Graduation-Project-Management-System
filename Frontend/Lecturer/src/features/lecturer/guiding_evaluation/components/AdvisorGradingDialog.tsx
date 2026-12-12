@@ -97,9 +97,11 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
     [groups],
   )
 
-  const { scores, invalidIds } = useMemo(() => {
+  const { scores, invalidIds, invalidMessages } = useMemo(() => {
     const result: AdvisorGradeScores = {}
     const invalid = new Set<string>()
+    // Câu lỗi riêng của từng ô (vd "Điểm không được nhập chữ cái")
+    const messages: Record<string, string> = {}
     for (const group of groups) {
       for (const criteria of group.criteria) {
         const parsed = parseScoreInput(inputs[criteria.publicId])
@@ -107,10 +109,11 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
         else {
           result[criteria.publicId] = null
           invalid.add(criteria.publicId)
+          messages[criteria.publicId] = parsed.error
         }
       }
     }
-    return { scores: result, invalidIds: invalid }
+    return { scores: result, invalidIds: invalid, invalidMessages: messages }
   }, [groups, inputs])
 
   const preview = useMemo(() => computeAdvisorGradePreview(groups, scores), [groups, scores])
@@ -122,7 +125,7 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
   const scoreErrors = useMemo(() => {
     const result: Record<string, string> = {}
     invalidIds.forEach((id) => {
-      result[id] = SCORE_INPUT_ERROR
+      result[id] = invalidMessages[id] ?? SCORE_INPUT_ERROR
     })
     if (submitAttempted) {
       missingIds.forEach((id) => {
@@ -130,7 +133,7 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
       })
     }
     return result
-  }, [invalidIds, missingIds, submitAttempted])
+  }, [invalidIds, invalidMessages, missingIds, submitAttempted])
   const isBusy = saveDraft.isPending || submitSheet.isPending
 
   // ---- Xử lý ----
@@ -171,7 +174,7 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
     saveDraft.mutate(buildVariables(sheet), {
       onSuccess: () => {
         setDirty(false)
-        setNotice({ tone: 'success', text: 'Đã lưu nháp phiếu chấm.' })
+        // Không hiện thêm thông báo trong popup: hook đã hiện toast "Đã lưu nháp phiếu chấm"
       },
       onError: handleMutationError,
     })
@@ -186,19 +189,12 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
 
   function handleConfirmSubmit() {
     if (!sheet) return
-    const isResubmit = sheet.status === 'SUBMITTED'
     submitSheet.mutate(buildVariables(sheet), {
-      onSuccess: (submitted) => {
+      onSuccess: () => {
         setDirty(false)
         setSubmitAttempted(false)
         setConfirmSubmit(false)
-        const lockAt = getSheetLockAt(submitted.deadline)
-        const editableUntil =
-          submitted.canEdit && lockAt ? ` Bạn vẫn sửa được đến ${formatAdvisorGradeDateTime(lockAt)}.` : ''
-        setNotice({
-          tone: 'success',
-          text: `${isResubmit ? 'Đã cập nhật điểm hướng dẫn.' : 'Đã nộp phiếu chấm.'}${editableUntil}`,
-        })
+        // Không hiện thêm thông báo trong popup: hook đã hiện toast "Đã nộp phiếu chấm" / "Đã cập nhật điểm hướng dẫn"
       },
       onError: (error) => {
         setConfirmSubmit(false)
@@ -315,6 +311,7 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
                 disabled={!canEdit || isBusy}
                 errors={scoreErrors}
                 total={headerScore}
+                textInput
               />
 
               {belowPassScore && (

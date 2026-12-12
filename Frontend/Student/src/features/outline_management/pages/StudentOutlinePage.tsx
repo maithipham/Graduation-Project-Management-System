@@ -755,35 +755,6 @@ export default function StudentOutlinePage() {
           </div>
         </div>
 
-        {!isOutlineLoading &&
-          !isOutlineError &&
-          (outlineData?.reviewFeedback || outlineData?.advisorFeedback) && (
-            <div className="px-5 py-3 bg-slate-50/60 border-b border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              {outlineData.reviewFeedback && (
-                <div className="rounded-lg bg-white border border-slate-200/80 p-3 space-y-1">
-                  <div className="font-semibold text-slate-700">
-                    Nhận xét của GV thẩm định
-                    {outlineData.reviewerName ? ` (${outlineData.reviewerName})` : ''}:
-                  </div>
-                  <p className="text-slate-600 leading-relaxed wrap-break-word">
-                    {outlineData.reviewFeedback}
-                  </p>
-                </div>
-              )}
-              {outlineData.advisorFeedback && (
-                <div className="rounded-lg bg-white border border-slate-200/80 p-3 space-y-1">
-                  <div className="font-semibold text-slate-700">
-                    Nhận xét của GVHD
-                    {outlineData.lecturerName ? ` (${outlineData.lecturerName})` : ''}:
-                  </div>
-                  <p className="text-slate-600 leading-relaxed wrap-break-word">
-                    {outlineData.advisorFeedback}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-[13px] text-slate-600 border-collapse">
             <thead className="bg-slate-50/70 text-[12px] font-bold text-slate-700 border-b border-slate-100">
