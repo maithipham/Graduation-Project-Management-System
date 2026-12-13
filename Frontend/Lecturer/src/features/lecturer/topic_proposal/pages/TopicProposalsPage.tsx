@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { LecturerSectionTabs } from '@/features/lecturer/layouts'
 import {
   Clock,
   Eye,
@@ -13,10 +14,12 @@ import {
   TopicTitleHistoryModal,
 } from '../components/TopicProposalModals'
 import { useTopicProposals } from '../hooks/useTopicProposals'
-import type {
-  TopicDeadlineInfo,
-  TopicProposalTabStatus,
-  TopicTitleHistoryResponse,
+import {
+  isNoRequestRow,
+  type TopicDeadlineInfo,
+  type TopicProposalRow,
+  type TopicProposalTabStatus,
+  type TopicTitleHistoryResponse,
 } from '../types/topicProposal.types'
 
 function getRemainingTime(endDate: string): string {
@@ -98,11 +101,10 @@ export default function TopicProposalsPage() {
           '"Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
       }}
     >
-      {/* 1. HEADER: HỌC KỲ, THỜI HẠN, TABS VÀ TÌM KIẾM */}
-      <div className="px-4 pt-4 pb-3 sm:px-5 border-b border-slate-100 flex flex-col gap-3 shrink-0 bg-white">
-        {/* Hàng trên: Bộ chọn năm học, học kỳ & hạn duyệt đề tài (giống trang duyệt GVHD) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+      {/* 1. Hàng trên (cùng kiểu các màn Hướng dẫn khác): năm học, học kỳ, tab và hạn chung 1 hàng;
+          thiếu chỗ thì từng ô xuống dòng, ô hạn luôn sát phải */}
+        <div className="@container shrink-0 border-b border-slate-200/80 px-5 py-2.5 bg-slate-50/70 flex items-center gap-2 flex-wrap">
+          <div className="contents">
             <Select
               aria-label="Chọn năm học"
               containerClassName="w-[140px]"
@@ -144,11 +146,14 @@ export default function TopicProposalsPage() {
                 ),
               )}
             </Select>
+
+            {/* Tab chuyển giữa các màn hình cùng nhóm menu */}
+            <LecturerSectionTabs />
           </div>
 
           {/* Hạn duyệt đề tài lấy động từ BE (SV_CHINH_SUA_NOP_LAI_DE_CUONG) */}
           <div
-            className={`flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-semibold ${
+            className={`ml-auto flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-semibold ${
               deadlineInfo.status === 'CLOSED'
                 ? 'border-red-200 bg-red-50 text-red-700'
                 : 'border-amber-200 bg-amber-50 text-amber-800'
@@ -181,14 +186,16 @@ export default function TopicProposalsPage() {
           </div>
         </div>
 
-        {/* Hàng dưới: Tabs trạng thái và Ô tìm kiếm */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5">
-          <div className="inline-flex min-w-max shrink-0 items-center gap-1.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-100/90 p-1">
+        {/* 2. Tabs trạng thái và ô tìm kiếm (cùng kiểu các màn Hướng dẫn khác) */}
+        <div className="shrink-0 border-b border-slate-200/80 px-5 py-3 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5 bg-white">
+          <div className="max-w-full shrink-0 overflow-x-auto">
+          <div className="inline-flex min-w-max items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/90 p-1">
             {(
               [
                 { key: 'PENDING', label: 'Chưa duyệt', count: counts.pending },
                 { key: 'APPROVED', label: 'Đã duyệt', count: counts.approved },
                 { key: 'REJECTED', label: 'Đã từ chối', count: counts.rejected },
+                { key: 'UNSUBMITTED', label: 'Chưa gửi', count: counts.unsubmitted },
                 { key: '', label: 'Tất cả', count: counts.all },
               ] as const
             ).map((tab) => {
@@ -223,6 +230,7 @@ export default function TopicProposalsPage() {
               )
             })}
           </div>
+          </div>
 
           <div className="relative min-w-[200px] flex-1">
             <Search
@@ -242,9 +250,8 @@ export default function TopicProposalsPage() {
             />
           </div>
         </div>
-      </div>
 
-      {/* 2. BẢNG DANH SÁCH */}
+      {/* 3. BẢNG DANH SÁCH */}
       <div
         ref={scrollContainerRef}
         className="flex-1 min-h-0 overflow-y-auto overflow-x-auto scrollbar-thin scrollbar-thumb-slate-200"
@@ -261,7 +268,9 @@ export default function TopicProposalsPage() {
               <Inbox size={28} />
             </div>
             <p className="text-[13px] font-semibold text-slate-700">
-              Không có yêu cầu tên đề tài nào
+              {tabStatus === '' || tabStatus === 'UNSUBMITTED'
+                ? 'Không có sinh viên nào'
+                : 'Không có yêu cầu tên đề tài nào'}
             </p>
             <p className="mt-1 text-[13px] text-slate-400">
               Thử thay đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm.
@@ -281,8 +290,51 @@ export default function TopicProposalsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {pageData.map((item: TopicTitleHistoryResponse, idx) => {
+              {pageData.map((row: TopicProposalRow, idx) => {
                 const globalIndex = (currentPage - 1) * 15 + idx + 1
+
+                // Sinh viên chưa gửi tên đề tài nào: chỉ hiển thị, không có lịch sử / thao tác
+                if (isNoRequestRow(row)) {
+                  return (
+                    <tr key={`no-request-${row.topicPublicId}`}>
+                      <td className="px-5 py-4 text-center text-[13px] font-semibold text-slate-400">
+                        {globalIndex}
+                      </td>
+                      <td className="px-5 py-4">
+                        <p className="text-[13.5px] font-bold text-slate-900">
+                          {row.studentName}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[12px] text-slate-500">
+                          {row.studentCode}
+                        </p>
+                      </td>
+                      <td className="px-5 py-4 text-[12px] text-slate-400">—</td>
+                      <td className="max-w-[400px] px-5 py-4">
+                        {row.currentTopicName ? (
+                          <p
+                            className="line-clamp-2 text-[13px] font-medium leading-6 text-slate-800"
+                            title={row.currentTopicName}
+                          >
+                            {row.currentTopicName}
+                          </p>
+                        ) : (
+                          <p className="text-[13px] italic text-slate-400">
+                            Chưa có tên đề tài
+                          </p>
+                        )}
+                      </td>
+                      <td className="py-4 pl-5 pr-2 text-[12.5px] text-slate-400">—</td>
+                      <td className="whitespace-nowrap py-4 pl-2 pr-5 text-center">
+                        <span className="rounded-full bg-slate-100 px-3 py-1.5 text-[11.5px] font-bold text-slate-600">
+                          Chưa gửi
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 text-center text-[12px] text-slate-400">—</td>
+                    </tr>
+                  )
+                }
+
+                const item: TopicTitleHistoryResponse = row
                 const isInitial = item.oldName === null
                 const isPending = item.status === 'PENDING'
                 const isApproved = item.status === 'APPROVED'

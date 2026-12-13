@@ -146,7 +146,15 @@ export const topicProposalService = {
   },
 
   /** Tính tổng số lượng đơn theo từng trạng thái */
-  getCounts: (items: TopicTitleHistoryResponse[]): TopicProposalCounts => {
+  /**
+   * Đếm số đơn theo trạng thái; `unsubmittedCount` = số SV chưa gửi tên đề tài,
+   * `allCount` = số SV ở tab Tất cả.
+   */
+  getCounts: (
+    items: TopicTitleHistoryResponse[],
+    unsubmittedCount: number,
+    allCount: number,
+  ): TopicProposalCounts => {
     let pending = 0
     let approved = 0
     let rejected = 0
@@ -159,7 +167,8 @@ export const topicProposalService = {
       pending,
       approved,
       rejected,
-      all: items.length,
+      unsubmitted: unsubmittedCount,
+      all: allCount,
     }
   },
 }

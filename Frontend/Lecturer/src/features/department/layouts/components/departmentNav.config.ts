@@ -35,6 +35,8 @@ export interface DepartmentNavItem {
   icon: LucideIcon
   end?: boolean
   children?: DepartmentSubNavItem[]
+  /** Màn hình gộp thành tab (chỉ dùng cho breadcrumb, sidebar không hiện) */
+  tabs?: DepartmentSubNavItem[]
   roles?: UserRole[]
   badgeKey?: LecturerNavBadgeKey
 }
@@ -42,7 +44,7 @@ export interface DepartmentNavItem {
 export const departmentNavItems: DepartmentNavItem[] = [
   {
     to: '/department/student-management',
-    label: 'Quản lý sinh viên',
+    label: 'Quản lý sinh viên làm đồ án',
     icon: GraduationCap,
   },
   {
@@ -62,7 +64,7 @@ export const departmentNavItems: DepartmentNavItem[] = [
       },
       {
         to: '/department/reviewers',
-        label: 'Nhận xét',
+        label: 'Nhận xét đề cương',
         icon: MessageSquareText,
       },
     ],
@@ -117,5 +119,11 @@ export const departmentLecturerNavItems: DepartmentNavItem[] = lecturerNavItems.
     icon: child.icon,
     end: child.end,
     badgeKey: child.badgeKey,
+  })),
+  tabs: item.tabs?.map((tab) => ({
+    to: rebaseLecturerPath(tab.to, DEPARTMENT_LECTURER_BASE_PATH),
+    label: tab.label,
+    icon: tab.icon,
+    badgeKey: tab.badgeKey,
   })),
 }))

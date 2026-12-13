@@ -105,9 +105,9 @@ export function useFormationMilestone(
   if (!enabled || (enabled && isPending)) {
     return { state: 'LOADING', startDate: null, endDate: null }
   }
-  // Không đọc được mốc: coi như chưa thiết lập để chặn thao tác (BE vẫn là nơi quyết định cuối)
+  // Mốc chưa thiết lập / không đọc được mốc: không giới hạn thời gian, cho thao tác (BE vẫn là nơi quyết định cuối)
   if (isError || !data) {
-    return { state: 'NOT_CONFIGURED', startDate: null, endDate: null }
+    return { state: 'OPEN', startDate: null, endDate: null }
   }
   return {
     state: resolveMilestoneState(data.startDate, data.endDate),

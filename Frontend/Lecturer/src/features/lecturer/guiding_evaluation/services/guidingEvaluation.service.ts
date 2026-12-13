@@ -142,8 +142,8 @@ export function canLecturerSubmitProgressReport(item: {
   currentStage: string
   deadlineStatus: GuidingDeadlineStatus | null | undefined
 }): boolean {
-  const isDeadlineOpenForSupervisor =
-    item.deadlineStatus === 'OPEN' || item.deadlineStatus === 'EXTENDED'
+  // Nộp phiếu theo dõi không kiểm tra giờ bắt đầu: mốc chưa mở / chưa thiết lập vẫn cho nộp, chỉ chặn khi đã đóng
+  const isDeadlineOpenForSupervisor = item.deadlineStatus !== 'CLOSED'
 
   return (
     item.canSubmitProgressReport === true &&
@@ -171,16 +171,6 @@ export function getProgressUploadBlockedReason(item: {
   if (item.deadlineStatus === 'CLOSED') {
     return 'Đã hết hạn nộp phiếu theo dõi'
   }
-  if (item.deadlineStatus === 'NOT_STARTED') {
-    return 'Chưa tới thời gian mở'
-  }
-  if (
-    !item.deadlineStatus ||
-    item.deadlineStatus === 'NOT_CONFIGURED' ||
-    item.deadlineStatus === 'INACTIVE'
-  ) {
-    return 'Chưa cấu hình thời hạn'
-  }
   return null
 }
 
@@ -190,18 +180,21 @@ export function formatProgressDeadlineForSupervisor(
   formatDateTime: (iso: string) => string = (iso) => formatDate(iso, 'full'),
   deadlineStartDate?: string | null,
 ): ProgressDeadlineDisplayInfo {
+  // Nộp phiếu theo dõi không kiểm tra giờ bắt đầu; mốc chưa thiết lập / để trống giờ thì không giới hạn
   if (
     !deadlineStatus ||
     deadlineStatus === 'NOT_CONFIGURED' ||
     deadlineStatus === 'INACTIVE' ||
     (!deadlineEndDate && !deadlineStartDate)
   ) {
-    return {
-      text: 'Chưa có',
-      badgeText: null,
-      canSubmitWindow: false,
-      isExpired: false,
-      isUnconfigured: true,
+    if (deadlineStatus !== 'CLOSED') {
+      return {
+        text: deadlineEndDate ? formatDateTime(deadlineEndDate) : 'Không giới hạn thời gian',
+        badgeText: 'Đang mở',
+        canSubmitWindow: true,
+        isExpired: false,
+        isUnconfigured: !deadlineEndDate && !deadlineStartDate,
+      }
     }
   }
 
@@ -213,17 +206,6 @@ export function formatProgressDeadlineForSupervisor(
       badgeText: 'Đã hết hạn',
       canSubmitWindow: false,
       isExpired: true,
-      isUnconfigured: false,
-    }
-  }
-
-  if (deadlineStatus === 'NOT_STARTED') {
-    const formattedStart = deadlineStartDate ? formatDateTime(deadlineStartDate) : ''
-    return {
-      text: formattedStart ? `${formattedStart} – ${formattedEndDate}` : formattedEndDate,
-      badgeText: 'Chưa mở',
-      canSubmitWindow: false,
-      isExpired: false,
       isUnconfigured: false,
     }
   }
@@ -242,13 +224,14 @@ function mapRawMilestoneStatus(milestone: RawDeadlineMilestone): GuidingDeadline
   const rawStatus = milestone.status
   if (!milestone.startDate && !milestone.endDate) return 'NOT_CONFIGURED'
   if (rawStatus === 'COMPLETED') return 'CLOSED'
-  if (rawStatus === 'NOT_STARTED') return 'NOT_STARTED'
 
   const now = Date.now()
   const start = parseDate(milestone.startDate)
   const end = parseDate(milestone.endDate)
-  if (start && now < start.getTime()) return 'NOT_STARTED'
+  // Đã quá giờ kết thúc (nếu có) thì đóng, kể cả khi trạng thái lưu vẫn là chưa bắt đầu
   if (end && now > end.getTime()) return 'CLOSED'
+  if (rawStatus === 'NOT_STARTED') return 'NOT_STARTED'
+  if (start && now < start.getTime()) return 'NOT_STARTED'
   if (rawStatus === 'EXTENDED') return 'EXTENDED'
   if (rawStatus === 'IN_PROGRESS') return 'OPEN'
   return 'NOT_CONFIGURED'

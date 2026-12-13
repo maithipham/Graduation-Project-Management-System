@@ -41,9 +41,9 @@ export function useLecturerNavBadges(active = true): (key?: LecturerNavBadgeKey)
     retry: false,
   })
 
-  const outlines = useQuery({
-    queryKey: ['lecturer', 'nav-badge', 'outline', semesterId],
-    queryFn: () => outlineReviewService.getSupervisorList({ semesterId, status: 'PENDING' }),
+  const reviewOutlines = useQuery({
+    queryKey: ['lecturer', 'nav-badge', 'review-outline', semesterId],
+    queryFn: () => outlineReviewService.getReviewerList({ semesterId, status: 'PENDING' }),
     enabled,
     staleTime: REFRESH_MS,
     retry: false,
@@ -59,8 +59,8 @@ export function useLecturerNavBadges(active = true): (key?: LecturerNavBadgeKey)
 
   const supervisorRequests = requests.data?.counts.pending ?? 0
   const topicProposals = topics.data?.length ?? 0
-  const outlineCount = outlines.data?.length ?? 0
   const reportCount = reports.data?.length ?? 0
+  const reviewOutlineCount = reviewOutlines.data?.length ?? 0
 
   return (key) => {
     switch (key) {
@@ -68,14 +68,13 @@ export function useLecturerNavBadges(active = true): (key?: LecturerNavBadgeKey)
         return supervisorRequests
       case 'topicProposals':
         return topicProposals
-      case 'outlines':
-        return outlineCount
       case 'reports':
         return reportCount
+      case 'reviewOutlines':
+      case 'reviewGroup':
+        return reviewOutlineCount
       case 'topicAssignmentGroup':
-        return supervisorRequests + topicProposals + outlineCount
-      case 'thesisExecutionGroup':
-        return reportCount
+        return supervisorRequests + topicProposals + reportCount
       default:
         return 0
     }

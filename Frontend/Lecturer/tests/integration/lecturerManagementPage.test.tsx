@@ -155,6 +155,34 @@ describe('LecturerManagementPage — bộ lọc, phân trang, phân công GVHD',
     expect(assignButton).toHaveTextContent('Phân công làm GVHD (1)')
   })
 
+  it('nút "Export File (.xlsx)" gửi đúng bộ lọc đang chọn', async () => {
+    const u = userEvent.setup()
+    const exportSpy = vi.spyOn(teacherService, 'exportTeachers').mockResolvedValue({
+      blob: new Blob(['x']),
+      filename: 'danh_sach_giang_vien.xlsx',
+    })
+    // jsdom không có URL.createObjectURL (saveBlob dùng để tải file)
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    const { lastParams } = renderPage()
+    await screen.findByText('Giáo viên 1')
+
+    await u.selectOptions(screen.getByLabelText('Lọc theo đơn vị công tác'), 'Ngoài trường')
+    await u.selectOptions(screen.getByLabelText('Lọc theo trạng thái phân công'), 'Chưa phân công')
+    await waitFor(() =>
+      expect(lastParams()).toEqual(expect.objectContaining({ unitType: 'EXTERNAL', isAssigned: false })),
+    )
+
+    await u.click(screen.getByRole('button', { name: /Export File/i }))
+
+    await waitFor(() =>
+      expect(exportSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ semesterId: 'sem-curr', unitType: 'EXTERNAL', isAssigned: false }),
+        expect.anything(),
+      ),
+    )
+  })
+
   it('"Xóa lọc" xóa bộ lọc', async () => {
     const u = userEvent.setup()
     const { lastParams } = renderPage()

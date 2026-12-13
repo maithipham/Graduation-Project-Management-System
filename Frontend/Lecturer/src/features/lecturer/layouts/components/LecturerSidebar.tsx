@@ -20,8 +20,6 @@ interface LecturerSidebarProps {
 
 function getInitialOpenSubmenus(pathname: string): Record<string, boolean> {
   const initial: Record<string, boolean> = {
-    '/lecturer/topic-assignment': true,
-    '/lecturer/thesis-execution': true,
     '/lecturer/defense-group': true,
   }
   for (const item of lecturerNavItems) {
@@ -171,7 +169,7 @@ export const LecturerSidebar: React.FC<LecturerSidebarProps> = ({
             const isAccordionOpen = Boolean(openSubmenus[item.to])
             const parentBadgeCount = getBadgeCount(item.badgeKey)
 
-            // 1. Mục Accordion đa cấp (Giao đề tài, Làm đồ án)
+            // 1. Mục Accordion đa cấp (Bảo vệ đồ án)
             if (hasChildren) {
               return (
                 <div
@@ -262,7 +260,7 @@ export const LecturerSidebar: React.FC<LecturerSidebarProps> = ({
               )
             }
 
-            // 2. Mục đơn (Tổng quan, Bảo vệ đồ án, Tài liệu mẫu)
+            // 2. Mục đơn (Hướng dẫn, Review — trang có tab; Tài liệu mẫu, Thống kê giờ)
             return (
               <NavLink
                 key={item.to}
@@ -289,6 +287,15 @@ export const LecturerSidebar: React.FC<LecturerSidebarProps> = ({
                     {!collapsed && (
                       <span className="sb-hide flex-1 text-left truncate text-[13px] leading-5">
                         {item.label}
+                      </span>
+                    )}
+
+                    {collapsed && parentBadgeCount > 0 && (
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#1565C0]" />
+                    )}
+                    {!collapsed && parentBadgeCount > 0 && (
+                      <span className="sb-hide px-2 py-0.5 text-[10.5px] font-bold rounded-full bg-rose-500 text-white leading-none shrink-0 shadow-xs">
+                        {parentBadgeCount}
                       </span>
                     )}
                   </>

@@ -345,7 +345,7 @@ const FinalReportReviewModalContent: React.FC<{
                     <span>Chưa nộp Phiếu theo dõi tiến độ</span>
                   </span>
                   <a
-                    href={`${basePath}/guiding-evaluation`}
+                    href={`${basePath}/topic-assignment/guiding-evaluation`}
                     className="inline-flex items-center gap-1 text-[#1565C0] hover:underline font-bold"
                   >
                     <span>Nộp Phiếu theo dõi tiến độ ngay</span>
@@ -507,7 +507,7 @@ const FinalReportReviewModalContent: React.FC<{
                 <p className="font-semibold">{errors.root.server.message}</p>
                 {missingProgressReportError && (
                   <a
-                    href={`${basePath}/guiding-evaluation`}
+                    href={`${basePath}/topic-assignment/guiding-evaluation`}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1565C0] hover:bg-[#0D47A1] text-white font-bold text-xs transition"
                   >
                     <FileText className="w-3.5 h-3.5" />
@@ -1073,7 +1073,7 @@ export const ReportClassroomPreviewModal: React.FC<
                   </div>
                   {(detail?.canReview ?? item.canReview) && (
                     <a
-                      href={`${basePath}/guiding-evaluation`}
+                      href={`${basePath}/topic-assignment/guiding-evaluation`}
                       className="inline-flex items-center gap-1 text-blue-400 hover:underline font-semibold"
                     >
                       <span>Nộp Phiếu theo dõi tiến độ ngay</span>

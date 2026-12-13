@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { LecturerSectionTabs } from '@/features/lecturer/layouts';
 import {
   ChevronLeft,
   ChevronRight,
@@ -234,6 +235,9 @@ export default function OutlineReviewPage() {
                 ),
               )}
             </Select>
+
+            {/* Tab chuyển giữa các màn hình cùng nhóm menu */}
+            <LecturerSectionTabs />
           </div>
 
           {/* Vạch ngăn cách trực quan trên màn hình từ sm trở lên */}
@@ -442,6 +446,8 @@ export default function OutlineReviewPage() {
                   "outline",
                 );
 
+                // SV chưa có bản ghi đề cương (chưa nộp, chưa phân công GVNX): không có lịch sử, không thao tác được
+                const hasOutline = Boolean(item.publicId);
                 const isMainSupervisor = item.canWriteAdvisorFeedback === true;
                 const canReviewerAction =
                   activeRole === "reviewer" &&
@@ -458,19 +464,27 @@ export default function OutlineReviewPage() {
                 return (
                   // Bấm vào dòng để xem lịch sử các lần nộp đề cương
                   <tr
-                    key={item.publicId}
-                    data-id={item.publicId}
-                    tabIndex={0}
-                    title={`Bấm để xem lịch sử nộp đề cương của ${item.studentName}`}
-                    onClick={() => setHistoryItem(item)}
+                    key={item.publicId || `topic-${item.topicPublicId}`}
+                    data-id={item.publicId || undefined}
+                    tabIndex={hasOutline ? 0 : undefined}
+                    title={
+                      hasOutline
+                        ? `Bấm để xem lịch sử nộp đề cương của ${item.studentName}`
+                        : undefined
+                    }
+                    onClick={hasOutline ? () => setHistoryItem(item) : undefined}
                     onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget) return;
+                      if (!hasOutline || e.target !== e.currentTarget) return;
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         setHistoryItem(item);
                       }
                     }}
-                    className="cursor-pointer transition-colors hover:bg-blue-50/40 focus-visible:bg-blue-50/40 focus-visible:outline-none"
+                    className={
+                      hasOutline
+                        ? "cursor-pointer transition-colors hover:bg-blue-50/40 focus-visible:bg-blue-50/40 focus-visible:outline-none"
+                        : "transition-colors"
+                    }
                   >
                     <td className="px-4 py-4 text-center text-[13px] font-semibold text-slate-400">
                       {rowNumber}
@@ -495,7 +509,11 @@ export default function OutlineReviewPage() {
                         className="line-clamp-2 text-[13px] font-medium leading-6 text-slate-800"
                         title={item.topicName || item.title || ""}
                       >
-                        {item.topicName || item.title || ""}
+                        {item.topicName || item.title || (
+                          <span className="italic text-slate-400">
+                            Chưa có tên đề tài
+                          </span>
+                        )}
                       </p>
                     </td>
 
@@ -632,7 +650,11 @@ export default function OutlineReviewPage() {
                         {/* Thao tác cho GVHD (Gửi nhận xét góp ý) */}
                         {activeRole === "guide" && (
                           <>
-                            {!isMainSupervisor ? (
+                            {!hasOutline ? (
+                              <span className="text-[12px] text-slate-400">
+                                —
+                              </span>
+                            ) : !isMainSupervisor ? (
                               <span
                                 className="rounded-full bg-slate-100 px-3 py-1.5 text-[11.5px] font-bold text-slate-500"
                                 title="Giảng viên đồng hướng dẫn chỉ có quyền xem đề cương."

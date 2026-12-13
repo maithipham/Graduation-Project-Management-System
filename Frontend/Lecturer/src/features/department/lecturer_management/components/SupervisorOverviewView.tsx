@@ -39,7 +39,6 @@ interface SupervisorOverviewViewProps {
   lockedByName?: string | null
   onYearChange: (year: string) => void
   onSemesterChange: (semesterId: string) => void
-  onUpdateQuota: (id: string, quota: number) => void
   onRemoveLecturer: (id: string) => void | Promise<void>
   onOpenWorkspace: () => void
 }
@@ -60,7 +59,6 @@ export function SupervisorOverviewView({
   lockedByName,
   onYearChange,
   onSemesterChange,
-  onUpdateQuota,
   onRemoveLecturer,
   onOpenWorkspace,
 }: SupervisorOverviewViewProps) {
@@ -279,7 +277,7 @@ export function SupervisorOverviewView({
             className="h-9 px-3.5 text-xs font-semibold text-slate-700 shadow-2xs"
           >
             <SlidersHorizontal className="w-4 h-4 text-slate-500 mr-1" />
-            Thiết lập mặc định
+            Thiết lập hạn mức
           </Button>
 
           <Button
@@ -463,25 +461,9 @@ export function SupervisorOverviewView({
                         </div>
                       </td>
 
-                      <td
-                        className="py-3.5 px-4 text-center whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="inline-flex items-center justify-center gap-1.5">
-                          <input
-                            type="number"
-                            min="1"
-                            max="50"
-                            value={l.quota}
-                            onChange={(e) => {
-                              const val = parseInt(e.target.value) || 1
-                              onUpdateQuota(l.id, val)
-                            }}
-                            className="w-12 h-7 text-center font-bold text-slate-700 text-xs bg-white border border-slate-300 focus:border-[#1565C0] focus:ring-1 focus:ring-blue-100 rounded-md outline-none transition shadow-2xs"
-                            title="Sửa hạn mức sinh viên"
-                          />
-                          <span className="text-xs text-slate-400 font-medium">SV</span>
-                        </div>
+                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                        <span className="font-bold text-slate-700 text-xs">{l.quota}</span>{' '}
+                        <span className="text-xs text-slate-400 font-medium">SV</span>
                       </td>
 
                       <td className="py-3.5 px-4 whitespace-nowrap">

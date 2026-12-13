@@ -236,11 +236,17 @@ export const DepartmentSidebar: React.FC<DepartmentSidebarProps> = ({
 
             <Icon className="w-[18px] h-[18px] shrink-0" />
 
+            {/* Sidebar thu gọn: chấm đỏ báo có việc chờ xử lý */}
+            {collapsed && badgeCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#1565C0]" />
+            )}
+
             {!collapsed && (
               <span className="truncate flex-1 text-left leading-5">
                 {item.label}
               </span>
             )}
+            {!collapsed && badgeCount > 0 && <span className={BADGE}>{badgeCount}</span>}
           </>
         )}
       </NavLink>

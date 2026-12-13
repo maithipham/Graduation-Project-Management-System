@@ -13,6 +13,7 @@ import {
   TableRow,
 } from '@/shared/components/ui'
 import { formatDate, parseDate } from '@/shared/utils'
+import { LecturerSectionTabs } from '@/features/lecturer/layouts'
 
 import {
   ApproveSupervisorModal,
@@ -295,8 +296,9 @@ export default function SupervisorRequestsPage() {
     <div className={`w-full space-y-4 ${PAGE_FONT}`}>
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {/* Dòng 1: Năm học, học kỳ và hạn đăng ký */}
-        <div className="shrink-0 border-b border-slate-200/80 px-5 py-2.5 bg-slate-50/70 flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+        {/* Năm học, học kỳ, tab và hạn chung 1 hàng; thiếu chỗ thì từng ô xuống dòng, ô hạn luôn sát phải */}
+        <div className="@container shrink-0 border-b border-slate-200/80 px-5 py-2.5 bg-slate-50/70 flex items-center gap-2 flex-wrap">
+          <div className="contents">
             <Select
               aria-label="Chọn năm học"
               containerClassName="w-[140px]"
@@ -332,11 +334,14 @@ export default function SupervisorRequestsPage() {
                 ),
               )}
             </Select>
+
+            {/* Tab chuyển giữa các màn hình cùng nhóm menu */}
+            <LecturerSectionTabs />
           </div>
 
           {/* Deadline đăng ký GVHD */}
           <div
-            className={`flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-semibold ${
+            className={`ml-auto flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-semibold ${
               isDeadlineBlocked
                 ? 'border-red-200 bg-red-50 text-red-700'
                 : 'border-amber-200 bg-amber-50 text-amber-800'

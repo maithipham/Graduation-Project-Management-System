@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { LecturerSectionTabs } from '@/features/lecturer/layouts'
 import {
   Check,
   ChevronDown,
@@ -243,9 +244,9 @@ export default function ReportCheckPage() {
       }}
     >
       {/* 1. Header: Bộ lọc Năm học, Học kỳ & Hạn báo cáo */}
-      <div className="shrink-0 border-b border-slate-200/80 px-5 py-2.5 bg-slate-50/70 flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="flex items-center gap-2">
+      <div className="@container shrink-0 border-b border-slate-200/80 px-5 py-2.5 bg-slate-50/70 flex items-center gap-2 flex-wrap">
+        <div className="contents">
+          <div className="contents">
             <Select
               aria-label="Chọn năm học"
               containerClassName="w-[140px]"
@@ -266,7 +267,7 @@ export default function ReportCheckPage() {
             </Select>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="contents">
             <Select
               aria-label="Chọn học kỳ"
               containerClassName="w-[140px]"
@@ -283,13 +284,16 @@ export default function ReportCheckPage() {
                 ),
               )}
             </Select>
+
+            {/* Tab chuyển giữa các màn hình cùng nhóm menu */}
+            <LecturerSectionTabs />
           </div>
         </div>
 
         {/* Hạn báo cáo */}
         <div
           className={cn(
-            'flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-semibold',
+            'ml-auto flex min-h-10 shrink-0 flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-semibold',
             deadlineBadgeClass,
           )}
         >

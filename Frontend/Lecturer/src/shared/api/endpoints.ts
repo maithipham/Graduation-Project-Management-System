@@ -40,6 +40,8 @@ export const API_ENDPOINTS = {
     // GET: danh sách (Page) · POST: thêm thủ công
     base: '/teacher',
     all: '/teacher/all',
+    // GET: xuất Excel danh sách giảng viên theo bộ lọc (cùng tham số với /teacher/all)
+    export: '/teacher/export',
     detail: (publicId: string) => `/teacher/${publicId}`,
     import: '/teacher/import',
     activate: (publicId: string) => `/teacher/${publicId}/activate`,

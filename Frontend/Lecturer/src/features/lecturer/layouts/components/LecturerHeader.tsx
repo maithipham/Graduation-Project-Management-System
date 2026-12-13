@@ -21,11 +21,11 @@ interface LecturerHeaderProps {
 
 function getHeaderBreadcrumbTitle(pathname: string): string {
   if (pathname === '/lecturer' || pathname === '/lecturer/') return 'Tổng quan'
-  if (pathname.includes('/supervisor-requests')) return 'Giao đề tài › Đăng ký GVHD'
-  if (pathname.includes('/topic-proposals')) return 'Giao đề tài › Duyệt tên đề tài'
-  if (pathname.includes('/outline-review')) return 'Giao đề tài › Duyệt đề cương'
-  if (pathname.includes('/report-check')) return 'Làm đồ án › Kiểm tra báo cáo'
-  if (pathname.includes('/guiding-evaluation')) return 'Làm đồ án › Đánh giá hướng dẫn'
+  if (pathname.includes('/supervisor-requests')) return 'Hướng dẫn › Duyệt đơn đăng ký HD'
+  if (pathname.includes('/topic-proposals')) return 'Hướng dẫn › Duyệt tên đề tài'
+  if (pathname.includes('/review/outline-review')) return 'Review › Duyệt đề cương'
+  if (pathname.includes('/report-check')) return 'Hướng dẫn › Kiểm tra báo cáo'
+  if (pathname.includes('/guiding-evaluation')) return 'Hướng dẫn › Đánh giá hướng dẫn'
   if (pathname.includes('/defense/councils')) return 'Bảo vệ đồ án › Hội đồng chấm bảo vệ'
   if (pathname.includes('/defense')) return 'Bảo vệ đồ án'
   if (pathname.includes('/templates')) return 'Tài liệu mẫu'

@@ -26,7 +26,8 @@ import { extractOutlineFileName, isSafeFileUrl } from '../services/outline.servi
 import type { OutlineStatus, SubmitOutlineRequest } from '../types/outline.types'
 import {
   formatOutlineDeadlineName,
-  getOutlineDeadlineBoxDisplay,
+  getOutlineSubmissionDeadlineBoxDisplay,
+  getOutlineSubmissionDeadlineDisplay,
   getOutlineDeadlineDisplay,
   getOutlineSubmitState,
   hasDistinctTopicDeadline,
@@ -296,10 +297,10 @@ export default function StudentOutlinePage() {
   const outlineSubmitState = getOutlineSubmitState(outlineData)
   const outlineDeadlineDisplay = outlineData
     ? outlineSubmitState.deadlineDisplay
-    : getOutlineDeadlineDisplay(deadlineSource, {
+    : getOutlineSubmissionDeadlineDisplay(deadlineSource, {
       fallbackName: 'Thời hạn nộp đề cương',
     })
-  const outlineDeadlineBox = getOutlineDeadlineBoxDisplay(deadlineSource)
+  const outlineDeadlineBox = getOutlineSubmissionDeadlineBoxDisplay(deadlineSource)
   const showAdditionalTopicDeadline =
     !isTopicLoading &&
     !isTopicError &&

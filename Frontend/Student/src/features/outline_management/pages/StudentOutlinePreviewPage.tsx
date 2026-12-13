@@ -19,6 +19,7 @@ import { useMyTopicOverview } from '../hooks/useTopicTitle'
 import { extractOutlineFileName, isSafeFileUrl } from '../services/outline.service'
 import {
   getOutlineDeadlineDisplay,
+  getOutlineSubmissionDeadlineDisplay,
   hasDistinctTopicDeadline,
 } from '../utils/outlineDeadline'
 
@@ -40,7 +41,7 @@ export default function StudentOutlinePreviewPage() {
   const deadlineSource = outlineData ?? topicOverview
   const isMetaLoading = isOutlineLoading && isTopicLoading
   const isMetaError = isOutlineError && isTopicError
-  const deadlineDisplay = getOutlineDeadlineDisplay(deadlineSource, {
+  const deadlineDisplay = getOutlineSubmissionDeadlineDisplay(deadlineSource, {
     fallbackName: 'Thời hạn nộp đề cương',
   })
   const showAdditionalTopicDeadline =

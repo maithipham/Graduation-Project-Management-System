@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
-import { Plus, Upload, UserCheck } from 'lucide-react'
+import { Download, Plus, Upload, UserCheck } from 'lucide-react'
 import { Button } from '@/shared/components/ui'
 import { useDebounce } from '@/shared/hooks'
 import { useMajors } from '@/features/department/student_management'
@@ -14,9 +14,14 @@ import { TeacherTable } from '../components/TeacherTable'
 import { SemesterScopeFilter } from '../components/SemesterScopeFilter'
 import { getTeacherId } from '../utils/teacherDisplay'
 import { TeacherToolbar } from '../components/TeacherToolbar'
-import { useManagedMajor, useAllTeachers } from '../hooks/useTeachers'
+import { useManagedMajor, useAllTeachers, useExportTeachers } from '../hooks/useTeachers'
 import { useSemesterScope } from '../hooks/useSemesterScope'
-import type { TeacherSort, TeacherSortField, TeacherListItem } from '../types'
+import type {
+  TeacherAllListParams,
+  TeacherSort,
+  TeacherSortField,
+  TeacherListItem,
+} from '../types'
 import {
   DEFAULT_TEACHER_FILTERS,
   toOrganizationParams,
@@ -95,13 +100,8 @@ export default function LecturerManagementPage() {
   // - true: "Đã phân công"
   const effectiveIsAssigned = filters.isAssigned
 
-  // Gọi API /teacher/all lấy toàn bộ danh sách giáo viên hệ thống không phân trang
-  const {
-    data: rawTeachers = [],
-    isPending,
-    isError,
-    isPlaceholderData,
-  } = useAllTeachers({
+  // Bộ lọc đang chọn, dùng chung cho danh sách (/teacher/all) và xuất Excel (/teacher/export)
+  const listParams: TeacherAllListParams = {
     semesterId: querySemesterId,
     keyword: keyword || undefined,
     name: keyword || undefined,
@@ -110,7 +110,16 @@ export default function LecturerManagementPage() {
     ...toOrganizationParams(filters.organization),
     majorName: filters.majorName || undefined,
     isAssigned: effectiveIsAssigned,
-  })
+  }
+
+  // Gọi API /teacher/all lấy toàn bộ danh sách giáo viên hệ thống không phân trang
+  const {
+    data: rawTeachers = [],
+    isPending,
+    isError,
+    isPlaceholderData,
+  } = useAllTeachers(listParams)
+  const exportTeachers = useExportTeachers()
 
   // Lọc danh sách và sắp xếp
   const filteredList = useMemo(() => {
@@ -297,6 +306,18 @@ export default function LecturerManagementPage() {
           >
             <Upload className="w-4 h-4 mr-1.5 text-slate-500" />
             Import File
+          </Button>
+
+          {/* Nút Export file Excel theo bộ lọc đang chọn */}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={exportTeachers.isPending}
+            onClick={() => exportTeachers.mutate(listParams)}
+            className="h-9 px-3.5 text-xs font-semibold text-slate-700 shadow-2xs"
+          >
+            <Download className="w-4 h-4 mr-1.5 text-slate-500" />
+            {exportTeachers.isPending ? 'Đang xuất file...' : 'Export File (.xlsx)'}
           </Button>
 
           {/* Nút Thêm giảng viên thủ công */}
