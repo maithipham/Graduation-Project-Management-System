@@ -53,7 +53,7 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
     <div className="overflow-x-auto bg-white">
       <table className="w-full text-left text-[13px] border-collapse min-w-[880px]">
         <thead>
-          <tr className="bg-slate-50/70 text-slate-600 text-[11.5px] font-bold uppercase tracking-wider border-b border-slate-100">
+          <tr className="bg-slate-100 text-slate-700 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
             <th className="w-16 px-4 py-3 text-center">STT</th>
             <th className="px-6 py-3 min-w-[280px]">MỐC SỰ KIỆN</th>
             <th className="px-5 py-3 w-[215px]">THỜI GIAN BẮT ĐẦU</th>
@@ -131,7 +131,7 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
 
                 {/* 5. Cột thao tác: Cụm nút thuần chữ Lưu / Hủy xuất hiện khi có thay đổi */}
                 <td className="w-28 px-3 py-3.5 text-center whitespace-nowrap">
-                  {isRowEdited || hasUnsavedSuggestion ? (
+                  {(isRowEdited || hasUnsavedSuggestion) && (
                     <div className="flex items-center justify-center gap-1.5 animate-in fade-in duration-150">
                       {isRowEdited && (
                         <button
@@ -150,8 +150,6 @@ export const ScheduleTable: React.FC<ScheduleTableProps> = ({
                         Lưu
                       </button>
                     </div>
-                  ) : (
-                    <span className="text-[11px] text-slate-300 font-mono">—</span>
                   )}
                 </td>
               </tr>

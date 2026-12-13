@@ -33,7 +33,7 @@ export function LecturerSectionTabs({ className }: { className?: string }) {
         // Hàng trên cùng của page là @container: rộng < 1400px (VD đang mở sidebar) thì thanh tab
         // xuống dòng riêng ở cuối, nhường chỗ cạnh ô học kỳ cho ô thời hạn; đủ rộng thì về đúng vị trí
         'order-last @min-[1400px]:order-none',
-        'inline-flex h-10 max-w-full shrink-0 items-center gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-100/90 p-1',
+        'inline-flex h-9 max-w-full shrink-0 items-center gap-1 overflow-x-auto rounded-lg border border-slate-200/90 bg-slate-100 p-1',
         className,
       )}
     >

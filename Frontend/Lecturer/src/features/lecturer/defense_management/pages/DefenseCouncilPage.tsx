@@ -119,14 +119,11 @@ export const DefenseCouncilPage: React.FC = () => {
   );
 
   return (
-    <div className="max-w-[1520px] w-full mx-auto space-y-4">
-      {/* Table Card Matching 100% Image 5 */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-        {/* Top Filter Pills Toolbar */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col gap-2">
-          <div className="flex items-center gap-2 flex-wrap">
-            <DefenseSemesterFilter filter={semesterFilter} />
-            <div className="hidden sm:block h-6 w-px bg-slate-200 mx-1" />
+    <div className="w-full space-y-3">
+      {/* Top Filter Pills Toolbar (đặt trực tiếp trên nền trang giống TBM) */}
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <DefenseSemesterFilter filter={semesterFilter} />
 
             {/* Tất cả */}
             <button
@@ -217,7 +214,7 @@ export const DefenseCouncilPage: React.FC = () => {
           <div
             role="tablist"
             aria-label="Lọc theo trạng thái"
-            className="inline-flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 w-fit mt-1"
+            className="inline-flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/90 w-fit mt-1"
           >
             {STATUS_TABS.map((tab) => {
               const active = statusFilter === tab.value;
@@ -228,16 +225,16 @@ export const DefenseCouncilPage: React.FC = () => {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setStatusFilter(tab.value)}
-                  className={`h-8 px-3 rounded-lg text-xs transition cursor-pointer whitespace-nowrap ${
+                  className={`h-8 px-3 rounded-lg text-[13px] transition cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-white text-[#1565C0] font-extrabold shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 font-bold'
+                      ? 'bg-white text-[#1565C0] font-bold shadow-xs ring-1 ring-blue-200/80'
+                      : 'bg-slate-200/85 text-slate-600 hover:bg-slate-300/75 hover:text-slate-900 font-medium'
                   }`}
                 >
                   {tab.label}
                   <span
-                    className={`ml-1.5 px-1.5 rounded-full text-[10.5px] ${
-                      active ? 'bg-blue-50 text-[#1565C0]' : 'bg-slate-200 text-slate-600'
+                    className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[11px] font-bold ${
+                      active ? 'bg-[#E3F2FD] text-[#1565C0]' : 'bg-slate-300/80 text-slate-600'
                     }`}
                   >
                     {countByStatus(tab.value)}
@@ -246,17 +243,14 @@ export const DefenseCouncilPage: React.FC = () => {
               );
             })}
           </div>
-
-          <p className="text-[11.5px] text-slate-500 mt-1">
-            Hiển thị {filteredCouncils.length} hội đồng được phân công
-            {semesterFilter.selectedSemester ? ` trong ${semesterFilter.selectedSemester.name}` : ''}
-          </p>
         </div>
+
+      <div className="bg-white border border-slate-200/90 rounded-xl shadow-xs overflow-hidden">
 
         {/* Councils Table matching Image 5 */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-slate-50 text-slate-600 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
+            <thead className="bg-slate-100 text-slate-700 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4 w-12 text-center">STT</th>
                 <th className="py-3 px-4 min-w-[240px]">Hội đồng</th>

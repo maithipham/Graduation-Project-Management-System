@@ -90,12 +90,16 @@ export function getAdvisorGradeActionLabel(topic: AdvisorGradeTopic): AdvisorGra
 /** 0–10, tối đa 1 chữ số thập phân. Chấp nhận dấu phẩy ("8,5") */
 const SCORE_PATTERN = /^\d{1,2}(\.\d)?$/
 
+export const SCORE_LETTER_ERROR = 'Điểm không được nhập chữ cái'
+
 export type ParsedScoreInput = { ok: true; value: number | null } | { ok: false; error: string }
 
 /** Đọc chuỗi trong ô điểm. Ô trống → `null` (chưa chấm), KHÔNG coi là 0 */
 export function parseScoreInput(raw: string | null | undefined): ParsedScoreInput {
   const text = (raw ?? '').trim().replace(',', '.')
   if (text === '') return { ok: true, value: null }
+  // Có chữ cái (kể cả tiếng Việt có dấu) → báo lỗi riêng, rõ hơn lỗi định dạng chung
+  if (/\p{L}/u.test(text)) return { ok: false, error: SCORE_LETTER_ERROR }
   if (!SCORE_PATTERN.test(text)) {
     return { ok: false, error: 'Điểm phải là số từ 0 đến 10, tối đa 1 chữ số thập phân' }
   }

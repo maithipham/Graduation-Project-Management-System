@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FileSpreadsheet, Loader2, Search, ShieldAlert } from 'lucide-react'
+import { Download, Loader2, Search, ShieldAlert } from 'lucide-react'
 import { Button, Input, Select, Skeleton } from '@/shared/components/ui'
 import { useMyInfo } from '@/features/auth'
 import { useDebounce } from '@/shared/hooks'
@@ -76,9 +76,9 @@ export default function WorkloadStatisticPage() {
   }
 
   return (
-    <div className="space-y-4 max-w-[1440px] w-full mx-auto">
+    <div className="space-y-4 w-full">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <SemesterScopeFilter
             selectedYear={scope.selectedYear}
             selectedSemesterId={scope.selectedSemesterId}
@@ -91,10 +91,10 @@ export default function WorkloadStatisticPage() {
           />
           <Select
             aria-label="Chọn phạm vi thống kê"
-            containerClassName="w-[200px]"
+            containerClassName="w-auto"
             value={majorId}
             onChange={(e) => setMajorId(e.target.value)}
-            className="text-xs font-semibold"
+            className="h-9 rounded-lg border-slate-300 bg-white pl-3 pr-8 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 focus-visible:border-[#1565C0] focus-visible:ring-2 focus-visible:ring-blue-100 shadow-none"
           >
             <option value="">Cả khoa (mọi ngành)</option>
             {(data?.majors ?? []).map((m) => (
@@ -108,14 +108,14 @@ export default function WorkloadStatisticPage() {
             variant="outline"
             disabled={!semesterId || exportMutation.isPending}
             onClick={() => exportMutation.mutate({ semesterId, majorId })}
-            className="h-9 gap-1.5 text-xs font-semibold"
+            className="h-9 rounded-lg border-slate-300 px-4 text-[13px] font-semibold text-slate-700 shadow-none hover:border-slate-400 hover:bg-slate-50 hover:text-slate-700"
           >
             {exportMutation.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="animate-spin" />
             ) : (
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+              <Download />
             )}
-            Xuất Excel
+            Export file
           </Button>
         </div>
       </div>
@@ -135,7 +135,7 @@ export default function WorkloadStatisticPage() {
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder="Tìm theo tên hoặc email giáo viên"
-                className="pl-8 text-xs"
+                className="h-9 pl-8 text-[13px]"
               />
             </div>
             <span className="text-xs text-slate-500">

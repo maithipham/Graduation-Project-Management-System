@@ -390,7 +390,7 @@ export const CouncilReviewPanel: React.FC<CouncilReviewPanelProps> = ({
                   </div>
                 ) : (
                   <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <thead className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-700 uppercase tracking-wider">
                       <tr>
                         <th className="py-3 px-3.5 w-10 text-center">STT</th>
                         <th className="py-3 px-3.5 min-w-[160px]">Sinh viên</th>

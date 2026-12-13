@@ -15,7 +15,7 @@ export const CouncilStudentsTable: React.FC<{ students: CouncilStudentExaminer[]
     </div>
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs border-collapse">
-        <thead className="bg-slate-50 text-slate-600 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
+        <thead className="bg-slate-100 text-slate-700 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
           <tr>
             <th className="py-3 px-4 w-12 text-center">STT</th>
             <th className="py-3 px-4 min-w-[100px]">MSSV</th>

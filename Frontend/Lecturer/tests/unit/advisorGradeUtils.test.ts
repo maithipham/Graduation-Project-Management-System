@@ -82,6 +82,16 @@ describe('parseScoreInput', () => {
       expect(parseScoreInput(bad).ok, bad).toBe(false)
     }
   })
+
+  it('báo "Điểm không được nhập chữ cái" khi ô điểm có chữ cái', () => {
+    for (const bad of ['a', 'abc', '8a', 'đ', ' A ']) {
+      expect(parseScoreInput(bad), bad).toEqual({ ok: false, error: 'Điểm không được nhập chữ cái' })
+    }
+    expect(parseScoreInput('8.55')).toEqual({
+      ok: false,
+      error: 'Điểm phải là số từ 0 đến 10, tối đa 1 chữ số thập phân',
+    })
+  })
 })
 
 describe('computeAdvisorGradePreview', () => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -24,9 +24,12 @@ import {
   Skeleton,
   Textarea,
 } from "@/shared/components/ui";
-import { isApiError } from "@/shared/types";
+import { isApiError, NETWORK_ERROR_CODE } from "@/shared/types";
 import { cn, formatDate, formatStudentDocumentDisplayName } from "@/shared/utils";
-import { useFinalReportDetail } from "../hooks/useReportCheck";
+import {
+  useFinalReportDetail,
+  usePrecheckPlagiarismReport,
+} from "../hooks/useReportCheck";
 import {
   canReviewFinalReport,
   formatReportDeadlineForReview,
@@ -199,6 +202,44 @@ const FinalReportReviewModalContent: React.FC<{
 
   const [missingProgressReportError, setMissingProgressReportError] =
     useState(false);
+
+  // Đọc trước file PDF ngay khi chọn để cảnh báo sớm (trước khi bấm Lưu)
+  const precheckMutation = usePrecheckPlagiarismReport();
+  const [showStudentIdWarning, setShowStudentIdWarning] = useState(false);
+  // File đang được kiểm tra: bỏ qua kết quả trả về muộn của file đã bị thay
+  const precheckFileRef = useRef<File | null>(null);
+
+  const runPlagiarismPrecheck = (file: File | null) => {
+    precheckFileRef.current = file;
+    setShowStudentIdWarning(false);
+    if (!file || !item.publicId || validatePlagiarismFile(file)) return;
+
+    precheckMutation.mutate(
+      { publicId: item.publicId, file },
+      {
+        onSuccess: (result) => {
+          if (precheckFileRef.current !== file) return;
+          setShowStudentIdWarning(result.studentIdStatus === "UNVERIFIED");
+        },
+        onError: (error) => {
+          if (precheckFileRef.current !== file || !isApiError(error)) return;
+          // Mất mạng, lỗi máy chủ hoặc AI quá tải: không chặn, bước Lưu sẽ kiểm tra lại
+          const isTransient =
+            error.code === NETWORK_ERROR_CODE ||
+            (error.status ?? 0) >= 500 ||
+            error.message.toLowerCase().includes("ai timeout");
+          if (isTransient) return;
+          const resolved = resolvePlagiarismReviewError(
+            error.code,
+            error.message,
+          );
+          if (resolved.field === "plagiarismFile") {
+            setError("plagiarismFile", { message: resolved.message });
+          }
+        },
+      },
+    );
+  };
 
   useEffect(() => {
     if (isPlagiarismOverLimit && selectedDecision === "APPROVED") {
@@ -462,12 +503,24 @@ const FinalReportReviewModalContent: React.FC<{
                   onSelect={(file) => {
                     clearErrors("root.server");
                     setValue("plagiarismFile", file, { shouldValidate: true });
+                    runPlagiarismPrecheck(file);
                   }}
                   onClear={() => {
                     setValue("plagiarismFile", null, { shouldValidate: true });
+                    runPlagiarismPrecheck(null);
                   }}
                 />
               </FormField>
+              {precheckMutation.isPending && selectedFile && (
+                <p className="text-[12px] text-slate-500">
+                  Đang kiểm tra file...
+                </p>
+              )}
+              {showStudentIdWarning && !errors.plagiarismFile && (
+                <p className="text-[12.5px] font-semibold text-amber-600">
+                  Thông tin có thể không khớp!
+                </p>
+              )}
               <p className="text-[11.5px] text-slate-500 leading-relaxed">
                 Lưu ý: Bắt buộc tải lên file PDF kết quả quét đạo văn chuẩn
                 (Turnitin / KiểmTraTàiLiệu / DoIT). Không bắt buộc đặt tên file
@@ -475,7 +528,7 @@ const FinalReportReviewModalContent: React.FC<{
                 <strong className="font-semibold text-slate-700">
                   Tên tài liệu
                 </strong>{" "}
-                bên trong nội dung trang 1 của file PDF phải chứa Mã sinh viên
+                bên trong nội dung trang 1 của file PDF nên chứa Mã sinh viên
                 để hệ thống tự động nhận diện và đối chiếu.
               </p>
             </div>
