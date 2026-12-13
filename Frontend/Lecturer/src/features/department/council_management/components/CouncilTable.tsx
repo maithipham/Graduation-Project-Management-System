@@ -59,7 +59,7 @@ export function CouncilTable({
     <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
         <Table className="w-full text-left border-collapse">
-          <TableHeader className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <TableHeader className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
             <TableRow>
               <TableHead className="py-3.5 px-4 w-12 text-center">STT</TableHead>
               <TableHead className="py-3.5 px-4">Hội đồng</TableHead>

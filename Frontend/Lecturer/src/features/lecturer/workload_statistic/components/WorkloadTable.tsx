@@ -115,7 +115,7 @@ export function WorkloadTable<T>({
   return (
     <div className="relative w-full overflow-auto rounded-xl border border-slate-200 bg-white">
       <table className="w-full text-[13px]">
-        <thead className="bg-slate-50/90 border-b border-slate-200">
+        <thead className="bg-slate-100 border-b border-slate-200 text-slate-700">
           <tr className="border-b border-slate-200">
             <th rowSpan={2} className={cn(TH, 'w-12 text-center')}>
               STT

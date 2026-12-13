@@ -22,7 +22,7 @@ export default function MyWorkloadPage() {
   const { data, isPending, isError, error } = useMyWorkload(semesterFilter.selectedSemesterId)
 
   return (
-    <div className="max-w-[1200px] w-full mx-auto space-y-4">
+    <div className="w-full space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <DefenseSemesterFilter filter={semesterFilter} />
       </div>

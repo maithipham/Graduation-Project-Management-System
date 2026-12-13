@@ -85,9 +85,8 @@ export default function LecturerManagementPage() {
     }
   }, [managedMajor, majors, hasInitializedMajor])
 
-  // Khi chọn 'all' năm học hoặc học kỳ: không truyền semesterId cụ thể
-  const isAllScope = selectedSemesterId === 'all' || selectedYear === 'all'
-  const querySemesterId = isAllScope ? undefined : (selectedSemesterId || activeSemesterId)
+  // Luôn lọc theo 1 học kỳ cụ thể (đồng bộ với toàn bộ màn TBM)
+  const querySemesterId = selectedSemesterId || activeSemesterId
 
   // Bộ lọc trạng thái phân công:
   // - undefined: "Tất cả trạng thái" (hiển thị đầy đủ cả Đã phân công và Chưa phân công)
@@ -282,7 +281,7 @@ export default function LecturerManagementPage() {
             type="button"
             disabled={selectedIds.size === 0}
             onClick={() => setAssignOpen(true)}
-            className="h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs disabled:opacity-50"
+            className="h-9 rounded-lg px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-semibold shadow-xs disabled:opacity-50"
           >
             <UserCheck className="w-4 h-4 mr-1.5" />
             Phân công làm GVHD ({selectedIds.size})
@@ -291,11 +290,11 @@ export default function LecturerManagementPage() {
           {/* Nút Import file Excel */}
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={() => setImportOpen(true)}
-            className="h-9 px-3.5 text-xs font-semibold text-slate-700 shadow-2xs"
+            className="h-9 rounded-lg border border-sky-200 bg-sky-100 px-4 text-[13px] font-semibold text-sky-800 hover:bg-sky-200 hover:text-sky-800"
           >
-            <Upload className="w-4 h-4 mr-1.5 text-slate-500" />
+            <Upload className="w-4 h-4 mr-1.5 text-sky-700" />
             Import File
           </Button>
 
@@ -303,7 +302,7 @@ export default function LecturerManagementPage() {
           <Button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="h-9 px-4 bg-[#1565C0] hover:bg-[#0D47A1] text-white text-xs font-semibold shadow-xs"
+            className="h-9 rounded-lg px-4 bg-[#1565C0] hover:bg-[#0D47A1] text-white text-[13px] font-semibold shadow-xs"
           >
             <Plus className="w-4 h-4 mr-1.5" />
             Thêm giảng viên

@@ -20,14 +20,14 @@ export const DefenseSemesterFilter: React.FC<DefenseSemesterFilterProps> = ({ fi
   } = filter
 
   return (
-    <div className="flex flex-wrap items-center gap-2 shrink-0">
+    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
       <Select
         aria-label="Chọn năm học"
-        containerClassName="w-[140px]"
+        containerClassName="w-auto"
         value={selectedSemester?.academicYear ?? ''}
         onChange={(e) => handleAcademicYearChange(e.target.value)}
         disabled={semestersLoading || academicYears.length === 0}
-        className="h-10 border-slate-200 text-sm font-semibold text-slate-800"
+        className="h-9 rounded-lg border-slate-300 bg-white pl-3 pr-8 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 focus-visible:border-[#1565C0] focus-visible:ring-2 focus-visible:ring-blue-100 shadow-none"
       >
         {academicYears.length === 0 ? (
           <option value="">Chưa có năm học</option>
@@ -42,11 +42,11 @@ export const DefenseSemesterFilter: React.FC<DefenseSemesterFilterProps> = ({ fi
 
       <Select
         aria-label="Chọn học kỳ"
-        containerClassName="w-[140px]"
+        containerClassName="w-auto"
         value={selectedSemesterId}
         onChange={(e) => setSelectedSemesterId(e.target.value)}
         disabled={semestersLoading || semesters.length === 0}
-        className="h-10 border-slate-200 text-sm font-semibold text-slate-800"
+        className="h-9 rounded-lg border-slate-300 bg-white pl-3 pr-8 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 focus-visible:border-[#1565C0] focus-visible:ring-2 focus-visible:ring-blue-100 shadow-none"
       >
         {(selectedSemester?.academicYear ? termsOfYear : semesters).map((sem) => (
           <option key={sem.publicId} value={sem.publicId}>
