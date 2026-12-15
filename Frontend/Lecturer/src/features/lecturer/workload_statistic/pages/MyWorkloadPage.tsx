@@ -2,7 +2,6 @@ import { Skeleton } from '@/shared/components/ui'
 import { DefenseSemesterFilter, useDefenseSemesterFilter } from '@/features/lecturer/defense_management'
 import { useMyWorkload } from '../hooks/useMyWorkload'
 import { WorkloadTable, type WorkloadLeadingColumn } from '../components/WorkloadTable'
-import { WorkloadSummaryCards } from '../components/WorkloadSummaryCards'
 import { WorkloadFormulaNote } from '../components/WorkloadFormulaNote'
 import type { MajorWorkload } from '../types'
 
@@ -33,7 +32,6 @@ export default function MyWorkloadPage() {
         </div>
       ) : (
         <>
-          <WorkloadSummaryCards workload={data?.teacher.workload} />
           <div className="space-y-2">
             <h2 className="text-sm font-bold text-slate-800">Chi tiết theo ngành</h2>
             {isPending ? (

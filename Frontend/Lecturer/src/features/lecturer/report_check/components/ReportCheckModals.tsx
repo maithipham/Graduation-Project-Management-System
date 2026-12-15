@@ -61,7 +61,7 @@ const DECISION_META: Record<
   REQUEST_CHANGES: {
     label: "Yêu cầu chỉnh sửa",
     description:
-      "Sinh viên xem kết quả đạo văn, nhận xét và nộp lại khi còn hạn OPEN.",
+      "Sinh viên xem kết quả đạo văn, nhận xét và nộp lại khi còn hạn.",
     activeClass: "border-amber-500 bg-amber-50/70 text-amber-900",
   },
   REJECTED: {
@@ -310,7 +310,7 @@ const FinalReportReviewModalContent: React.FC<{
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="bg-white rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-2 min-w-0">
             <FileUp className="w-5 h-5 text-[#1565C0] shrink-0" />
@@ -330,10 +330,10 @@ const FinalReportReviewModalContent: React.FC<{
         </div>
 
         <form noValidate onSubmit={handleSubmit(onSubmit)}>
-          <div className="p-6 space-y-4 text-[13px] max-h-[78vh] overflow-y-auto">
+          <div className="px-6 pt-3 pb-5 space-y-3.5 text-[13px] max-h-[82vh] overflow-y-auto">
             {/* Thông tin sinh viên & đề tài */}
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="text-[11.5px] text-slate-500">
                     Sinh viên:{" "}
@@ -401,7 +401,7 @@ const FinalReportReviewModalContent: React.FC<{
               <span className="block text-sm font-medium text-slate-700">
                 Kết quả thẩm định <span className="text-[#DC2626]">*</span>
               </span>
-              <div className="grid grid-cols-1 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {allowedDecisions.map((decision) => {
                   const meta = DECISION_META[decision];
                   const isChecked = selectedDecision === decision;
@@ -460,7 +460,6 @@ const FinalReportReviewModalContent: React.FC<{
             <FormField
               label="Tỷ lệ đạo văn (%)"
               required
-              hint="Nhập chính xác tỷ lệ % hiển thị trên file PDF (hệ thống sẽ tự động đối chiếu số liệu và cảnh báo nếu có sự sai lệch)."
               error={errors.plagiarismRate?.message}
             >
               <Input
@@ -474,32 +473,18 @@ const FinalReportReviewModalContent: React.FC<{
               />
             </FormField>
 
-            {isPlagiarismOverLimit && (
-              <div
-                role="alert"
-                className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-[12px] text-rose-700 font-medium flex items-start gap-2"
-              >
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                <span>
-                  Tỷ lệ đạo văn vượt quá 35% (tối đa cho phép: 35.0%). Không thể
-                  phê duyệt Đạt. Vui lòng chọn &apos;Yêu cầu chỉnh sửa&apos;
-                  (khi đang mở nộp) hoặc &apos;Không đạt&apos; (khi gia hạn
-                  chấm).
-                </span>
-              </div>
-            )}
-
             {/* File kết quả kiểm tra trùng lặp */}
             <div className="space-y-1.5">
               <FormField
-                label="File kết quả kiểm tra trùng lặp (Turnitin / DoIT)"
+                label="File kết quả kiểm tra trùng lặp"
                 required
                 error={errors.plagiarismFile?.message}
               >
                 <FileDropZone
+                  compact
                   file={selectedFile ?? undefined}
                   accept=".pdf,application/pdf"
-                  hint="Bắt buộc định dạng .pdf (nhỏ hơn 10 MB)"
+                  hint="Chỉ nhận .pdf (< 10MB)"
                   onSelect={(file) => {
                     clearErrors("root.server");
                     setValue("plagiarismFile", file, { shouldValidate: true });
@@ -521,27 +506,11 @@ const FinalReportReviewModalContent: React.FC<{
                   Thông tin có thể không khớp!
                 </p>
               )}
-              <p className="text-[11.5px] text-slate-500 leading-relaxed">
-                Lưu ý: Bắt buộc tải lên file PDF kết quả quét đạo văn chuẩn
-                (Turnitin / KiểmTraTàiLiệu / DoIT). Không bắt buộc đặt tên file
-                theo quy chuẩn, nhưng mục{" "}
-                <strong className="font-semibold text-slate-700">
-                  Tên tài liệu
-                </strong>{" "}
-                bên trong nội dung trang 1 của file PDF nên chứa Mã sinh viên
-                để hệ thống tự động nhận diện và đối chiếu.
-              </p>
             </div>
 
             {/* Ý kiến nhận xét */}
             <FormField
-              label="Ý kiến nhận xét của GVHD"
-              hint={
-                selectedDecision === "REQUEST_CHANGES" ||
-                selectedDecision === "REJECTED"
-                  ? "Nên ghi rõ các nội dung cần chỉnh sửa hoặc lý do chưa đạt để sinh viên nắm được."
-                  : "Không bắt buộc."
-              }
+              label="Nhận xét của GVHD (Không bắt buộc)"
               error={errors.feedback?.message}
             >
               <Textarea

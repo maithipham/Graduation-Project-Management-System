@@ -6,7 +6,6 @@ import { useDebounce } from '@/shared/hooks'
 import { SemesterScopeFilter, useSemesterScope } from '@/features/department/lecturer_management'
 import {
   WorkloadFormulaNote,
-  WorkloadSummaryCards,
   WorkloadTable,
   type TeacherWorkload,
   type WorkloadLeadingColumn,
@@ -53,7 +52,7 @@ export default function WorkloadStatisticPage() {
   const [keyword, setKeyword] = useState('')
   const debouncedKeyword = useDebounce(keyword, 250)
 
-  const { data, isPending, isFetching, isError, error } = useDepartmentWorkload({ semesterId, majorId })
+  const { data, isPending, isError, error } = useDepartmentWorkload({ semesterId, majorId })
   const exportMutation = useExportDepartmentWorkload()
 
   const teachers = useMemo(() => {
@@ -77,47 +76,56 @@ export default function WorkloadStatisticPage() {
 
   return (
     <div className="space-y-4 w-full">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SemesterScopeFilter
-            selectedYear={scope.selectedYear}
-            selectedSemesterId={scope.selectedSemesterId}
-            academicYears={scope.academicYears}
-            termsOfYear={scope.termsOfYear}
-            isLoading={scope.isLoading}
-            allowAll={false}
-            onYearChange={scope.onYearChange}
-            onSemesterChange={scope.onSemesterChange}
-          />
-          <Select
-            aria-label="Chọn phạm vi thống kê"
-            containerClassName="w-auto"
-            value={majorId}
-            onChange={(e) => setMajorId(e.target.value)}
-            className="h-9 rounded-lg border-slate-300 bg-white pl-3 pr-8 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 focus-visible:border-[#1565C0] focus-visible:ring-2 focus-visible:ring-blue-100 shadow-none"
-          >
-            <option value="">Cả khoa (mọi ngành)</option>
-            {(data?.majors ?? []).map((m) => (
-              <option key={m.publicId} value={m.publicId}>
-                Ngành {m.name || m.code}
-              </option>
-            ))}
-          </Select>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!semesterId || exportMutation.isPending}
-            onClick={() => exportMutation.mutate({ semesterId, majorId })}
-            className="h-9 rounded-lg border-slate-300 px-4 text-[13px] font-semibold text-slate-700 shadow-none hover:border-slate-400 hover:bg-slate-50 hover:text-slate-700"
-          >
-            {exportMutation.isPending ? (
-              <Loader2 className="animate-spin" />
-            ) : (
-              <Download />
-            )}
-            Export file
-          </Button>
-        </div>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <SemesterScopeFilter
+          selectedYear={scope.selectedYear}
+          selectedSemesterId={scope.selectedSemesterId}
+          academicYears={scope.academicYears}
+          termsOfYear={scope.termsOfYear}
+          isLoading={scope.isLoading}
+          allowAll={false}
+          onYearChange={scope.onYearChange}
+          onSemesterChange={scope.onSemesterChange}
+        />
+        {!isError && (
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <Input
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Tìm theo tên hoặc email giáo viên"
+              className="h-9 w-full pl-8 text-[13px]"
+            />
+          </div>
+        )}
+        <Select
+          aria-label="Chọn phạm vi thống kê"
+          containerClassName="w-auto"
+          value={majorId}
+          onChange={(e) => setMajorId(e.target.value)}
+          className="h-9 rounded-lg border-slate-300 bg-white pl-3 pr-8 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 focus-visible:border-[#1565C0] focus-visible:ring-2 focus-visible:ring-blue-100 shadow-none"
+        >
+          <option value="">Cả khoa (mọi ngành)</option>
+          {(data?.majors ?? []).map((m) => (
+            <option key={m.publicId} value={m.publicId}>
+              Ngành {m.name || m.code}
+            </option>
+          ))}
+        </Select>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!semesterId || exportMutation.isPending}
+          onClick={() => exportMutation.mutate({ semesterId, majorId })}
+          className="h-9 rounded-lg border-slate-300 px-4 text-[13px] font-semibold text-slate-700 shadow-none hover:border-slate-400 hover:bg-slate-50 hover:text-slate-700"
+        >
+          {exportMutation.isPending ? (
+            <Loader2 className="animate-spin" />
+          ) : (
+            <Download />
+          )}
+          Export file
+        </Button>
       </div>
 
       {isError ? (
@@ -126,24 +134,6 @@ export default function WorkloadStatisticPage() {
         </div>
       ) : (
         <>
-          <WorkloadSummaryCards workload={data?.total} />
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="relative w-full sm:w-72">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <Input
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Tìm theo tên hoặc email giáo viên"
-                className="h-9 pl-8 text-[13px]"
-              />
-            </div>
-            <span className="text-xs text-slate-500">
-              {isFetching && !isPending ? 'Đang cập nhật... · ' : ''}
-              {teachers.length} giáo viên
-            </span>
-          </div>
-
           {isPending ? (
             <Skeleton className="h-64 w-full rounded-xl" />
           ) : (

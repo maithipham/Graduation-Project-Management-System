@@ -209,8 +209,8 @@ const UploadTrackingModalContent: React.FC<{
         </div>
 
         <form noValidate onSubmit={handleSubmit(onSubmit)}>
-          <div className="px-6 py-5 space-y-4 text-[13px]">
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+          <div className="px-6 pt-3 pb-5 space-y-4 text-[13px]">
+            <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="text-slate-500">Sinh viên:</span>{" "}
@@ -256,14 +256,14 @@ const UploadTrackingModalContent: React.FC<{
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+            <div className="space-y-4">
               <FormField
                 label="Tệp phiếu theo dõi tiến độ"
                 required
                 error={errors.file?.message}
-                hint="Định dạng: .doc, .docx, .pdf (< 10 MB)"
               >
                 <FileDropZone
+                  compact
                   file={selectedFile ?? undefined}
                   accept=".doc,.docx,.pdf"
                   hint="Chỉ nhận .doc, .docx hoặc .pdf (< 10MB)"
@@ -277,14 +277,11 @@ const UploadTrackingModalContent: React.FC<{
               </FormField>
 
               <FormField
-                label="Nhận xét tổng kết tiến độ của GVHD"
+                label="Nhận xét tổng kết tiến độ của GVHD (Không bắt buộc)"
                 error={errors.supervisorNote?.message}
-                hint="Không bắt buộc. Ghi chú sẽ được lưu cùng phiếu theo dõi tiến độ."
               >
-                {/* Cao bằng khung chọn file bên trái (FileDropZone ~156px) */}
                 <Textarea
-                  rows={6}
-                  className="h-[156px] resize-none"
+                  rows={3}
                   placeholder="VD: Sinh viên hoàn thành đúng tiến độ các tuần, đủ điều kiện xét duyệt..."
                   {...register("supervisorNote")}
                 />

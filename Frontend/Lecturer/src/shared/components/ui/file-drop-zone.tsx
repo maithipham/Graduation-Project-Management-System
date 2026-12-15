@@ -10,6 +10,7 @@ interface FileDropZoneProps {
   onClear: () => void
   accept?: string
   hint?: string
+  compact?: boolean
   // Do FormField tự gắn vào (nối nhãn, báo lỗi)
   id?: string
   'aria-invalid'?: boolean
@@ -23,6 +24,7 @@ export function FileDropZone({
   onClear,
   accept,
   hint,
+  compact = false,
   id,
   'aria-invalid': invalid,
   'aria-describedby': describedBy,
@@ -76,7 +78,8 @@ export function FileDropZone({
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
       className={cn(
-        'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-6 py-8 text-center transition-colors',
+        'flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed text-center transition-colors',
+        compact ? 'gap-1 px-4 py-3' : 'gap-2 px-6 py-8',
         dragging
           ? 'border-blue-500 bg-blue-50'
           : invalid
@@ -84,8 +87,8 @@ export function FileDropZone({
             : 'border-slate-300 bg-slate-50 hover:border-blue-400 hover:bg-blue-50/50',
       )}
     >
-      <UploadCloud className={cn('h-9 w-9', dragging ? 'text-blue-600' : 'text-slate-400')} />
-      <p className="text-sm text-slate-700">
+      <UploadCloud className={cn(compact ? 'h-6 w-6' : 'h-9 w-9', dragging ? 'text-blue-600' : 'text-slate-400')} />
+      <p className={cn(compact ? 'text-[13px]' : 'text-sm', 'text-slate-700')}>
         <span className="font-semibold text-blue-600">Bấm để chọn file</span> hoặc kéo thả vào đây
       </p>
       {hint && <p className="text-xs text-slate-500">{hint}</p>}
