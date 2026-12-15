@@ -23,20 +23,21 @@ const OUTLINE_DEADLINE_CODE = 'SV_CHINH_SUA_NOP_LAI_DE_CUONG'
 export function computeOutlineDeadlineStatus(
   deadline?: DeadlineMilestone | null,
 ): OutlineDeadlineInfo {
-  if (!deadline || !deadline.startDate) {
+  // GVHD xử lý đề cương ngay khi SV đã nộp: chưa có mốc hay chưa tới giờ bắt đầu vẫn thao tác được,
+  // chỉ chặn khi đã quá giờ kết thúc hoặc mốc đã đóng (khớp BE)
+  if (!deadline) {
     return {
       status: 'NOT_CONFIGURED',
       label: 'Chưa có',
-      canReview: false,
-      canWriteFeedback: false,
+      canReview: true,
+      canWriteFeedback: true,
       startDate: null,
       endDate: null,
     }
   }
 
   const now = new Date()
-  const start = new Date(deadline.startDate)
-  // Chưa đặt giờ kết thúc: mở từ giờ bắt đầu, chưa có hạn cuối
+  // Chưa đặt giờ kết thúc: không giới hạn hạn cuối
   const end = deadline.endDate ? new Date(deadline.endDate) : null
   const endText = deadline.endDate ? formatDate(deadline.endDate, 'full') : 'chưa có hạn cuối'
 
@@ -46,19 +47,31 @@ export function computeOutlineDeadlineStatus(
       label: `Đã hết hạn (${endText})`,
       canReview: false,
       canWriteFeedback: false,
-      startDate: deadline.startDate,
+      startDate: deadline.startDate ?? null,
       endDate: deadline.endDate ?? null,
       rawStatus: deadline.status,
     }
   }
 
-  if (now < start) {
+  if (deadline.status !== 'EXTENDED' && !deadline.startDate) {
+    return {
+      status: 'NOT_CONFIGURED',
+      label: 'Chưa có',
+      canReview: true,
+      canWriteFeedback: true,
+      startDate: null,
+      endDate: deadline.endDate ?? null,
+      rawStatus: deadline.status,
+    }
+  }
+
+  if (deadline.status !== 'EXTENDED' && deadline.startDate && now < new Date(deadline.startDate)) {
     return {
       status: 'NOT_STARTED',
       label: `Chưa mở (Từ ${formatDate(deadline.startDate, 'full')})`,
-      canReview: false,
-      canWriteFeedback: false,
-      startDate: deadline.startDate,
+      canReview: true,
+      canWriteFeedback: true,
+      startDate: deadline.startDate ?? null,
       endDate: deadline.endDate ?? null,
       rawStatus: deadline.status,
     }
@@ -70,7 +83,7 @@ export function computeOutlineDeadlineStatus(
       label: `Đã hết hạn nộp — Đang gia hạn chấm đến ${endText}`,
       canReview: true,
       canWriteFeedback: true,
-      startDate: deadline.startDate,
+      startDate: deadline.startDate ?? null,
       endDate: deadline.endDate ?? null,
       rawStatus: deadline.status,
     }
@@ -81,7 +94,7 @@ export function computeOutlineDeadlineStatus(
     label: `Hạn review: Từ ${formatDate(deadline.startDate, 'full')} đến ${endText}`,
     canReview: true,
     canWriteFeedback: true,
-    startDate: deadline.startDate,
+    startDate: deadline.startDate ?? null,
     endDate: deadline.endDate ?? null,
     rawStatus: deadline.status,
   }

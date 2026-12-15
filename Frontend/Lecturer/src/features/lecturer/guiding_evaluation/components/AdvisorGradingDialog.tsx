@@ -223,7 +223,7 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
     preview.totalCriteria > 0 &&
     preview.gradedCount === preview.totalCriteria &&
     isBelowAdvisorPassScore(preview.advisorScore, passScore)
-  const belowPassMessage = `Điểm hướng dẫn dưới ${passScore ?? 5.5}: khi nộp, sinh viên sẽ bị trượt đồ án, không được tham gia phản biện và bạn không thể sửa lại điểm.`
+  const belowPassMessage = `Điểm hướng dẫn dưới ${passScore ?? 5.5}: khi nộp, sinh viên sẽ bị trượt đồ án và không được tham gia phản biện.`
   const studentName = sheet?.student?.fullName ?? topic.studentName
   const studentCode = sheet?.student?.studentCode ?? topic.studentCode
 

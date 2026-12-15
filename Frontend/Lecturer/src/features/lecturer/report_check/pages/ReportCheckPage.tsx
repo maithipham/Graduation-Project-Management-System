@@ -10,7 +10,6 @@ import {
   Search,
 } from 'lucide-react'
 import { Button, Input, Select, Skeleton } from '@/shared/components/ui'
-import { toast } from '@/shared/components/feedback'
 import { cn, formatDate } from '@/shared/utils'
 import {
   FinalReportReviewModal,
@@ -461,11 +460,6 @@ export default function ReportCheckPage() {
                   const itemIndex = startIdx + idx
                   const isReviewable = canReviewFinalReport(item)
                   const blockedReason = getReviewBlockedReason(item)
-                  // Chỉ thiếu phiếu theo dõi tiến độ (các điều kiện khác đều đạt):
-                  // vẫn cho bấm nút, nhưng hiện toast nhắc nộp phiếu thay vì mở form thẩm định
-                  const isMissingProgressReportOnly =
-                    item.progressReport === null &&
-                    canReviewFinalReport({ ...item, progressReport: {} })
 
                   return (
                     <tr
@@ -646,21 +640,9 @@ export default function ReportCheckPage() {
                             <Button
                               type="button"
                               size="sm"
-                              disabled={!isReviewable && !isMissingProgressReportOnly}
-                              onClick={() => {
-                                if (isMissingProgressReportOnly) {
-                                  toast.warning(
-                                    'Hãy nộp phiếu theo dõi tiến độ để đánh giá sinh viên',
-                                  )
-                                  return
-                                }
-                                setReviewTarget({ item })
-                              }}
-                              title={
-                                isMissingProgressReportOnly
-                                  ? 'Thẩm định báo cáo Final'
-                                  : (blockedReason ?? 'Thẩm định báo cáo Final')
-                              }
+                              disabled={!isReviewable}
+                              onClick={() => setReviewTarget({ item })}
+                              title={blockedReason ?? 'Thẩm định báo cáo Final'}
                               className="bg-[#1565C0] hover:bg-[#0D47A1] text-white h-8 px-3 text-xs"
                             >
                               <FileCheck className="w-3.5 h-3.5" />

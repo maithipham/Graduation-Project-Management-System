@@ -415,8 +415,8 @@ export function canReviewFinalReport(item: {
   progressReport: unknown
   deadlineStatus: ReportDeadlineStatus | null | undefined
 }): boolean {
-  const isReviewWindowOpen =
-    item.deadlineStatus === 'OPEN' || item.deadlineStatus === 'EXTENDED'
+  // GVHD thẩm định ngay khi SV đã nộp: chỉ chặn khi đã hết hạn (khớp BE)
+  const isReviewWindowOpen = item.deadlineStatus !== 'CLOSED'
   const isPending =
     item.apiStatus !== undefined
       ? item.apiStatus === 'PENDING'
@@ -427,7 +427,6 @@ export function canReviewFinalReport(item: {
     item.publicId !== null &&
     isPending &&
     item.topicStatus === 'IN_PROGRESS' &&
-    item.progressReport !== null &&
     isReviewWindowOpen
   )
 }
@@ -442,21 +441,8 @@ export function getReviewBlockedReason(item: ReportCheckItem): string | null {
   if (item.topicStatus !== 'IN_PROGRESS') {
     return 'Đề tài không ở trạng thái đang thực hiện'
   }
-  if (item.progressReport === null) {
-    return 'Chưa nộp phiếu theo dõi tiến độ'
-  }
   if (item.deadlineStatus === 'CLOSED') {
     return 'Đã hết hạn thẩm định'
-  }
-  if (item.deadlineStatus === 'NOT_STARTED') {
-    return 'Chưa tới thời gian mở'
-  }
-  if (
-    !item.deadlineStatus ||
-    item.deadlineStatus === 'NOT_CONFIGURED' ||
-    item.deadlineStatus === 'INACTIVE'
-  ) {
-    return 'Chưa cấu hình thời hạn'
   }
   return null
 }
@@ -464,9 +450,10 @@ export function getReviewBlockedReason(item: ReportCheckItem): string | null {
 export function getAllowedReviewDecisions(
   deadlineStatus: ReportDeadlineStatus | null | undefined,
 ): FinalReportDecision[] {
-  if (deadlineStatus === 'OPEN') return ['APPROVED', 'REQUEST_CHANGES']
+  if (deadlineStatus === 'CLOSED') return []
   if (deadlineStatus === 'EXTENDED') return ['APPROVED', 'REJECTED']
-  return []
+  // Đang mở, chưa tới giờ bắt đầu hoặc chưa có mốc: duyệt đạt / yêu cầu chỉnh sửa
+  return ['APPROVED', 'REQUEST_CHANGES']
 }
 
 export function formatReportDeadlineForReview(
@@ -486,8 +473,8 @@ export function formatReportDeadlineForReview(
       badgeText: null,
       isExpired: false,
       isUnconfigured: true,
-      canReviewWindow: false,
-      allowedDecisions: [],
+      canReviewWindow: true,
+      allowedDecisions: ['APPROVED', 'REQUEST_CHANGES'],
     }
   }
 
@@ -511,8 +498,8 @@ export function formatReportDeadlineForReview(
       badgeText: 'Chưa mở',
       isExpired: false,
       isUnconfigured: false,
-      canReviewWindow: false,
-      allowedDecisions: [],
+      canReviewWindow: true,
+      allowedDecisions: ['APPROVED', 'REQUEST_CHANGES'],
     }
   }
 
@@ -540,15 +527,15 @@ export function formatReportDeadlineForReview(
 function mapRawMilestoneStatus(milestone: RawDeadlineMilestone): ReportDeadlineStatus {
   if (milestone.active === false) return 'INACTIVE'
   const rawStatus = milestone.status
-  if (!milestone.startDate && !milestone.endDate) return 'NOT_CONFIGURED'
-  if (rawStatus === 'COMPLETED') return 'CLOSED'
-  if (rawStatus === 'NOT_STARTED') return 'NOT_STARTED'
-
   const now = Date.now()
   const start = parseDate(milestone.startDate)
   const end = parseDate(milestone.endDate)
-  if (start && now < start.getTime()) return 'NOT_STARTED'
+  // Xét hết hạn trước: mốc đã đóng hoặc quá giờ kết thúc thì GVHD không thẩm định được nữa
+  if (rawStatus === 'COMPLETED') return 'CLOSED'
   if (end && now > end.getTime()) return 'CLOSED'
+  if (!milestone.startDate && !milestone.endDate) return 'NOT_CONFIGURED'
+  if (rawStatus === 'NOT_STARTED') return 'NOT_STARTED'
+  if (start && now < start.getTime()) return 'NOT_STARTED'
   if (rawStatus === 'EXTENDED') return 'EXTENDED'
   if (rawStatus === 'IN_PROGRESS') return 'OPEN'
   return 'NOT_CONFIGURED'

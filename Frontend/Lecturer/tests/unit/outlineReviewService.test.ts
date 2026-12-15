@@ -33,12 +33,12 @@ describe('outlineReviewService', () => {
   })
 
   describe('computeOutlineDeadlineStatus', () => {
-    it('trả về NOT_CONFIGURED khi không có dữ liệu deadline hoặc thiếu ngày', () => {
+    it('trả về NOT_CONFIGURED và vẫn cho thao tác khi không có dữ liệu deadline hoặc thiếu ngày', () => {
       expect(computeOutlineDeadlineStatus(null)).toEqual({
         status: 'NOT_CONFIGURED',
         label: 'Chưa có',
-        canReview: false,
-        canWriteFeedback: false,
+        canReview: true,
+        canWriteFeedback: true,
         startDate: null,
         endDate: null,
       })
@@ -53,8 +53,8 @@ describe('outlineReviewService', () => {
       ).toEqual({
         status: 'NOT_CONFIGURED',
         label: 'Chưa có',
-        canReview: false,
-        canWriteFeedback: false,
+        canReview: true,
+        canWriteFeedback: true,
         startDate: null,
         endDate: null,
       })
@@ -75,7 +75,7 @@ describe('outlineReviewService', () => {
       expect(res.label).toContain('Đã hết hạn')
     })
 
-    it('trả về NOT_STARTED khi thời gian hiện tại trước startDate', () => {
+    it('trả về NOT_STARTED và vẫn cho thao tác khi thời gian hiện tại trước startDate', () => {
       const futureDeadline: DeadlineMilestone = {
         code: 'SV_CHINH_SUA_NOP_LAI_DE_CUONG',
         name: 'Hạn đề cương',
@@ -85,8 +85,8 @@ describe('outlineReviewService', () => {
       }
       const res = computeOutlineDeadlineStatus(futureDeadline)
       expect(res.status).toBe('NOT_STARTED')
-      expect(res.canReview).toBe(false)
-      expect(res.canWriteFeedback).toBe(false)
+      expect(res.canReview).toBe(true)
+      expect(res.canWriteFeedback).toBe(true)
       expect(res.label).toContain('Chưa mở')
     })
 

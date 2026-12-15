@@ -3,7 +3,7 @@
 Tài liệu hướng dẫn kết nối Frontend với Backend (`tlu_gpms_system`) cho **Giảng viên Hướng dẫn (GVHD)** ở **Giai đoạn 4** với các chức năng:
 1. **Xem hạn nộp / thẩm định báo cáo theo học kỳ** (chưa có hạn $\rightarrow$ hiển thị `"Chưa có"`; đã hết hạn $\rightarrow$ hiển thị ngày hết hạn kèm chữ `"Đã hết hạn"`).
 2. **Xem danh sách báo cáo của sinh viên hướng dẫn theo học kỳ và trạng thái đơn báo cáo** (`GET /report/supervisor-list?semesterId={uuid}&status={status}`) và **xem chi tiết báo cáo kèm lịch sử nộp** (`GET /report/{publicId}`).
-3. **Nộp file kết quả kiểm tra trùng lặp (đạo văn) kèm tỷ lệ đạo văn** và **duyệt / yêu cầu sửa / từ chối báo cáo** (`PUT /report/{publicId}/review`) — **chỉ GVHD chính** mới có quyền thực hiện, và **bắt buộc đã nộp Phiếu theo dõi tiến độ trước đó**.
+3. **Nộp file kết quả kiểm tra trùng lặp (đạo văn) kèm tỷ lệ đạo văn** và **duyệt / yêu cầu sửa / từ chối báo cáo** (`PUT /report/{publicId}/review`) — **chỉ GVHD chính** mới có quyền thực hiện, sau khi sinh viên đã nộp báo cáo Final (báo cáo đang `PENDING`). **Không yêu cầu đã nộp Phiếu theo dõi tiến độ.**
 
 > **Tài liệu liên quan**:
 > - Luồng GVHD nộp Phiếu theo dõi tiến độ: [API_Supervisor_ProgressReport.md](./API_Supervisor_ProgressReport.md)
@@ -28,9 +28,8 @@ Tài liệu hướng dẫn kết nối Frontend với Backend (`tlu_gpms_system`
   -> Chỉ được xem                                        Điều kiện bắt buộc để thẩm định:
      (Gọi review -> 403 FORBIDDEN)                       1. report.status === "PENDING"
                                                          2. topicStatus === "IN_PROGRESS"
-                                                         3. ĐÃ NỘP Phiếu theo dõi tiến độ
-                                                            (item.progressReport !== null)
-                                                         4. deadlineStatus ∈ {"OPEN", "EXTENDED"}
+                                                         3. deadlineStatus ∈ {"OPEN", "EXTENDED"}
+                                                         (Không cần Phiếu theo dõi tiến độ)
                                                                         │
                                                                         ▼
                                                      PUT /report/{publicId}/review
@@ -59,9 +58,9 @@ Tài liệu hướng dẫn kết nối Frontend với Backend (`tlu_gpms_system`
 - **Quyền thẩm định (`canReview`)**:
   - Danh sách `GET /report/supervisor-list` trả về đề tài của **cả GVHD chính (`lecturer`) và GVHD đồng hướng dẫn (`coLecturer`)**.
   - **Chỉ GVHD chính (`topic.lecturer`)** mới có quyền nộp file kết quả kiểm tra trùng lặp và duyệt/từ chối báo cáo (`PUT /report/{publicId}/review`). Đồng hướng dẫn (`canReview = false`) chỉ có quyền xem; nếu gọi API thẩm định sẽ bị chặn `2001 - FORBIDDEN` (HTTP `403`).
-- **Điều kiện tiên quyết — Phải nộp Phiếu theo dõi tiến độ trước khi thẩm định**:
-  - Trước khi GVHD chính bấm Duyệt (`APPROVED`), Yêu cầu chỉnh sửa (`REQUEST_CHANGES`) hay Không đạt (`REJECTED`), đề tài **bắt buộc đã có Phiếu theo dõi tiến độ** (`item.progressReport !== null`).
-  - Nếu chưa nộp phiếu tiến độ, Backend chặn mọi quyết định với lỗi `3093 - PROGRESS_REPORT_NOT_SUBMITTED` (*"GVHD chưa nộp phiếu theo dõi tiến độ cho đề tài này"*). UI nên hiển thị cảnh báo/gợi ý GVHD nộp phiếu tiến độ trước khi mở nút thẩm định.
+- **Điều kiện tiên quyết — Sinh viên đã nộp báo cáo Final**:
+  - GVHD chính chỉ nộp phiếu kiểm tra trùng lặp và ra quyết định (`APPROVED`, `REQUEST_CHANGES`, `REJECTED`) khi sinh viên đã nộp báo cáo Final và báo cáo đang `PENDING`.
+  - Phiếu theo dõi tiến độ **không còn là điều kiện** để thẩm định: chưa nộp phiếu (`item.progressReport === null`) vẫn thẩm định được. Backend không còn ném `3093 - PROGRESS_REPORT_NOT_SUBMITTED` ở API thẩm định (mã lỗi vẫn giữ trong `ErrorCode`).
 - **Quy tắc chọn `decision` theo trạng thái Deadline (`OPEN` vs `EXTENDED`)**:
   - **Trong thời gian mở nộp (`deadlineStatus === 'OPEN'`)**: GVHD chỉ được chọn **`APPROVED`** (Đạt) hoặc **`REQUEST_CHANGES`** (Yêu cầu chỉnh sửa để SV nộp lại). Nếu gửi `REJECTED` $\rightarrow$ `3098 - FINAL_REPORT_DECISION_INVALID_IN_SUBMISSION_PERIOD`.
   - **Trong thời gian gia hạn chấm (`deadlineStatus === 'EXTENDED'`)**: SV đã hết hạn nộp lại nên GVHD chỉ được chọn **`APPROVED`** (Đạt) hoặc **`REJECTED`** (Không đạt $\rightarrow$ `topicStatus = DISQUALIFIED`). Nếu gửi `REQUEST_CHANGES` $\rightarrow$ `3099 - FINAL_REPORT_DECISION_INVALID_IN_GRADING_PERIOD`.
@@ -153,7 +152,7 @@ Tất cả API trả về cấu trúc wrapper chuẩn `APIResponse<T>` (`{ code:
     - Khi `deadlineStatus === "EXTENDED"`: chỉ nhận `"APPROVED"` hoặc `"REJECTED"`.
   - `feedback` (`string`, *không bắt buộc*): Ý kiến nhận xét của GVHD.
 - **Hành vi xử lý phía Backend khi gọi API**:
-  1. Kiểm tra quyền GVHD chính và điều kiện đã nộp Phiếu theo dõi tiến độ.
+  1. Kiểm tra quyền GVHD chính, báo cáo đang `PENDING` và hạn thẩm định (không kiểm tra Phiếu theo dõi tiến độ).
   2. Bóc tách tự động trang 1 file PDF, so khớp 1-1 tỷ lệ trùng lặp và mã sinh viên.
   3. Nếu dữ liệu hợp lệ: Upload file lên Cloudinary, cập nhật Báo cáo Final + Lịch sử nộp, cập nhật tiến trình đề tài (`APPROVED` $\rightarrow$ `STAGE_4_REPORT_APPROVED`; `REJECTED` $\rightarrow$ `DISQUALIFIED`), và bắn thông báo SSE cho sinh viên.
   4. Nếu phát hiện sai sót (nhập sai số, nộp nhầm file SV khác, vượt 35%...): Dừng ngay lập tức, không upload Cloudinary và trả mã lỗi 4000 tương ứng.
@@ -199,8 +198,8 @@ Backend trả về 5 trường deadline (`deadlineName`, `deadlineStartDate`, `d
 
 | Giá trị `deadlineStatus` | Ý nghĩa nghiệp vụ | Cách hiển thị trên UI theo yêu cầu | Các quyết định (`decision`) hợp lệ cho GVHD chính |
 |---|---|---|---:|
-| `"NOT_CONFIGURED"` hoặc `"INACTIVE"` (hoặc `deadlineEndDate === null`) | Học kỳ chưa cấu hình hạn | Hiển thị: **`Chưa có`** | Không (khóa thẩm định) |
-| `"NOT_STARTED"` | Chưa tới ngày mở (`now < startDate`) | Hiển thị ngày bắt đầu – kết thúc kèm **`Chưa mở`** | Không (khóa thẩm định) |
+| `"NOT_CONFIGURED"` hoặc `"INACTIVE"` (hoặc `deadlineEndDate === null`) | Học kỳ chưa cấu hình hạn | Hiển thị: **`Chưa có`** | `APPROVED` / `REQUEST_CHANGES` (SV đã nộp là thẩm định được) |
+| `"NOT_STARTED"` | Chưa tới ngày mở (`now < startDate`) | Hiển thị ngày bắt đầu – kết thúc kèm **`Chưa mở`** | `APPROVED` / `REQUEST_CHANGES` (không xét giờ bắt đầu) |
 | `"OPEN"` | Đang trong hạn nộp của sinh viên | Hiển thị `formatDateTime(deadlineEndDate)` kèm **`Đang mở`** | `APPROVED` / `REQUEST_CHANGES` |
 | `"EXTENDED"` | TBM đã đóng hạn SV và gia hạn cho GV chấm | Hiển thị `formatDateTime(deadlineEndDate)` kèm **`Gia hạn chấm`** *(hoặc ghi chú: Đã hết hạn SV nộp - Đang gia hạn GV chấm)* | `APPROVED` / `REJECTED` |
 | `"CLOSED"` | Đã quá `deadlineEndDate` hoặc mốc đã `COMPLETED` | Hiển thị ngày hết hạn `formatDateTime(deadlineEndDate)` kèm chữ **`Đã hết hạn`** | Không (khóa thẩm định) |
@@ -241,8 +240,9 @@ export const formatReportDeadlineForReview = (
       badgeText: null,
       isExpired: false,
       isUnconfigured: true,
-      canReviewWindow: false,
-      allowedDecisions: [],
+      // Chưa có hạn: sinh viên đã nộp là GVHD thẩm định được ngay
+      canReviewWindow: true,
+      allowedDecisions: ['APPROVED', 'REQUEST_CHANGES'],
     };
   }
 
@@ -265,8 +265,9 @@ export const formatReportDeadlineForReview = (
       badgeText: 'Chưa mở',
       isExpired: false,
       isUnconfigured: false,
-      canReviewWindow: false,
-      allowedDecisions: [],
+      // Không xét giờ bắt đầu: chưa tới ngày mở vẫn thẩm định được
+      canReviewWindow: true,
+      allowedDecisions: ['APPROVED', 'REQUEST_CHANGES'],
     };
   }
 
@@ -319,11 +320,11 @@ export const formatReportDeadlineForReview = (
 | **400** | `4000` | `FINAL_REPORT_DECISION_INVALID_IN_GRADING_PERIOD` | Trong thời gian gia hạn chấm chỉ được chọn Đạt (APPROVED) hoặc Không đạt (REJECTED) | Chọn REQUEST_CHANGES khi hạn đang EXTENDED |
 | **400** | `4000` | `CLOUDINARY_SERVICE_FAIL` | Upload file thất bại | Lỗi dịch vụ Cloudinary |
 | **404** | `3089` | `THESIS_FINAL_REPORT_NOT_FOUND` | Không tìm thấy báo cáo Final của đề tài | Báo cáo không tồn tại |
-| **404** | `3094` | `REPORT_DEADLINE_NOT_FOUND` | Chưa cấu hình thời hạn nộp báo cáo cho học kỳ này | Học kỳ chưa tạo mốc hạn |
+| **404** | `3094` | `REPORT_DEADLINE_NOT_FOUND` | Chưa cấu hình thời hạn nộp báo cáo cho học kỳ này | Không còn ném ở API thẩm định (chưa có mốc vẫn thẩm định được); mã vẫn giữ trong `ErrorCode` |
 | **403** | `3095` | `FINAL_REPORT_SUBMISSION_DEADLINE_CLOSED` | Thời hạn sinh viên nộp báo cáo chưa mở hoặc đã kết thúc *(khi chưa tới startDate)* | Chưa tới ngày mở mốc |
 | **403** | `3097` | `FINAL_REPORT_GRADING_CLOSED` | Đã quá thời hạn GVHD thẩm định báo cáo, vui lòng liên hệ Trưởng bộ môn gia hạn | Mốc đã quá hạn hoặc COMPLETED |
 | **409** | `3092` | `FINAL_REPORT_NOT_PENDING` | Báo cáo không ở trạng thái chờ thẩm định | Báo cáo đã được APPROVED/REJECTED trước đó |
-| **409** | `3093` | `PROGRESS_REPORT_NOT_SUBMITTED` | GVHD chưa nộp phiếu theo dõi tiến độ cho đề tài này | **Chưa nộp phiếu tiến độ** $\rightarrow$ Chặn mọi quyết định |
+| **409** | `3093` | `PROGRESS_REPORT_NOT_SUBMITTED` | GVHD chưa nộp phiếu theo dõi tiến độ cho đề tài này | **Không còn dùng ở API thẩm định** (đã bỏ ràng buộc phiếu theo dõi tiến độ) |
 | **409** | `3057` | `TOPIC_NOT_IN_PROGRESS` | Đề tài không ở trạng thái đang thực hiện | Đề tài đã bị loại hoặc hoàn tất |
 | **403** | `2001` | `FORBIDDEN` | Giảng viên đồng hướng dẫn không có quyền thẩm định báo cáo / Không phải GVHD chính / Học kỳ đã kết thúc | Không có quyền thao tác ghi |
 | **401** | `2000` | `UNAUTHORIZED` | Phiên đăng nhập hết hạn | Cần đăng nhập lại |
@@ -483,14 +484,13 @@ const canReviewFinalReport = (item: ThesisFinalReportResponse): boolean => {
     item.publicId !== null && // Sinh viên đã nộp báo cáo
     item.status === 'PENDING' && // Báo cáo đang chờ thẩm định
     item.topicStatus === 'IN_PROGRESS' &&
-    item.progressReport !== null && // Bắt buộc đã nộp Phiếu theo dõi tiến độ trước
-    isReviewWindowOpen
+    isReviewWindowOpen // Không yêu cầu Phiếu theo dõi tiến độ
   );
 };
 ```
 
 - **Nếu `item.canReview === false`**: Giảng viên đang xem là **GVHD đồng hướng dẫn** $\rightarrow$ Ẩn/khóa form thẩm định, hiển thị nhãn *"Đồng hướng dẫn (Chỉ xem)"*.
-- **Nếu `item.progressReport === null`** (và `item.canReview === true`, `item.status === 'PENDING'`): Khóa hoặc hiển thị cảnh báo nhắc GVHD chính **nộp Phiếu theo dõi tiến độ trước khi duyệt/từ chối báo cáo** (tránh lỗi `3093 - PROGRESS_REPORT_NOT_SUBMITTED`).
+- **Nếu `item.progressReport === null`**: không chặn, GVHD chính vẫn mở được form thẩm định và nộp phiếu kiểm tra trùng lặp.
 - **Ràng buộc tỷ lệ đạo văn tối đa 35% trên Form thẩm định**:
   - Khi GVHD nhập `plagiarismRate > 35` (ví dụ `38.5%`):
     - **Disable lựa chọn "Duyệt đạt (`APPROVED`)"** (nếu đang được chọn thì tự động bỏ chọn hoặc chuyển sang `REQUEST_CHANGES` / `REJECTED`).
@@ -506,5 +506,4 @@ const canReviewFinalReport = (item: ThesisFinalReportResponse): boolean => {
   - **Xử lý phản hồi lỗi từ Backend**:
     - Khi nhận mã lỗi `PLAGIARISM_SCORE_MISMATCH`: Tô đỏ ô nhập tỷ lệ đạo văn kèm thông báo *"Tỷ lệ bạn nhập không khớp với con số trong file PDF vừa tải lên. Vui lòng kiểm tra lại."*
     - Khi nhận mã lỗi `PLAGIARISM_REPORT_STUDENT_ID_MISMATCH`: Bật Toast/Modal cảnh báo nghiêm trọng *"Cảnh báo: File PDF này thuộc về sinh viên khác, không khớp với sinh viên đang được chấm! Vui lòng kiểm tra lại file đã chọn."*
-    - Khi nhận mã lỗi `PROGRESS_REPORT_NOT_SUBMITTED`: Hiển thị nút bấm liên kết nhanh *"Nộp Phiếu theo dõi tiến độ ngay"* dẫn tới Modal nộp phiếu tiến độ.
 

@@ -344,12 +344,26 @@ describe('reportCheckService & helpers', () => {
     expect(getReviewBlockedReason(validItem)).toBeNull()
     expect(getAllowedReviewDecisions('OPEN')).toEqual(['APPROVED', 'REQUEST_CHANGES'])
     expect(getAllowedReviewDecisions('EXTENDED')).toEqual(['APPROVED', 'REJECTED'])
+    // Chưa có mốc / chưa tới giờ bắt đầu vẫn thẩm định được, chỉ chặn khi đã hết hạn
+    expect(getAllowedReviewDecisions('NOT_STARTED')).toEqual(['APPROVED', 'REQUEST_CHANGES'])
+    expect(getAllowedReviewDecisions('NOT_CONFIGURED')).toEqual(['APPROVED', 'REQUEST_CHANGES'])
+    expect(getAllowedReviewDecisions(null)).toEqual(['APPROVED', 'REQUEST_CHANGES'])
+    expect(getAllowedReviewDecisions('CLOSED')).toEqual([])
+    for (const deadlineStatus of ['NOT_STARTED', 'NOT_CONFIGURED', null] as const) {
+      const item = { ...validItem, deadlineStatus }
+      expect(canReviewFinalReport(item)).toBe(true)
+      expect(getReviewBlockedReason(item)).toBeNull()
+    }
+    const closedItem = { ...validItem, deadlineStatus: 'CLOSED' as const }
+    expect(canReviewFinalReport(closedItem)).toBe(false)
+    expect(getReviewBlockedReason(closedItem)).toBe('Đã hết hạn thẩm định')
 
     const noProgressItem = mapFinalReportToCheckItem(
       createMockDto({ progressReport: null }),
     )
-    expect(canReviewFinalReport(noProgressItem)).toBe(false)
-    expect(getReviewBlockedReason(noProgressItem)).toBe('Chưa nộp phiếu theo dõi tiến độ')
+    // Phiếu theo dõi tiến độ không còn là điều kiện để thẩm định / nộp phiếu kiểm tra trùng lặp
+    expect(canReviewFinalReport(noProgressItem)).toBe(true)
+    expect(getReviewBlockedReason(noProgressItem)).toBeNull()
 
     const coLecturerItem = mapFinalReportToCheckItem(
       createMockDto({ canReview: false }),
@@ -361,10 +375,19 @@ describe('reportCheckService & helpers', () => {
   it('formats deadline display states accurately', () => {
     const fmt = (iso: string) => iso.slice(0, 10)
 
+    // Chưa có mốc hoặc chưa tới giờ bắt đầu: GVHD vẫn thẩm định được
     expect(formatReportDeadlineForReview(null, 'NOT_CONFIGURED', fmt)).toMatchObject({
       text: 'Chưa có',
       isUnconfigured: true,
-      canReviewWindow: false,
+      canReviewWindow: true,
+      allowedDecisions: ['APPROVED', 'REQUEST_CHANGES'],
+    })
+    expect(
+      formatReportDeadlineForReview('2099-01-10T23:59:59', 'NOT_STARTED', fmt, '2099-01-01T00:00:00'),
+    ).toMatchObject({
+      badgeText: 'Chưa mở',
+      canReviewWindow: true,
+      allowedDecisions: ['APPROVED', 'REQUEST_CHANGES'],
     })
     expect(formatReportDeadlineForReview('2026-11-25T23:59:59', 'CLOSED', fmt)).toMatchObject({
       text: '2026-11-25 (Đã hết hạn)',
