@@ -516,6 +516,12 @@ export default function OutlineReviewPage() {
                       <p className="mt-0.5 truncate font-mono text-[12px] text-slate-500">
                         {item.studentCode}
                       </p>
+                      {/* Đề tài bị đình chỉ (hết hạn nộp đề cương, bị đánh giá Không đạt...) */}
+                      {item.topicStatus === "DISQUALIFIED" && (
+                        <span className="mt-1 inline-block rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-rose-700">
+                          Đình chỉ
+                        </span>
+                      )}
                     </td>
 
                     {/* ĐỀ TÀI */}

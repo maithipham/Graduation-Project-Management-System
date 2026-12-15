@@ -14,7 +14,6 @@ import {
   History,
   X,
 } from "lucide-react";
-import { toast } from "@/shared/components/feedback/toast.store";
 import { useLecturerBasePath } from "@/features/lecturer/layouts";
 import {
   Button,
@@ -206,40 +205,69 @@ const FinalReportReviewModalContent: React.FC<{
   // Đọc trước file PDF ngay khi chọn để cảnh báo sớm (trước khi bấm Lưu)
   const precheckMutation = usePrecheckPlagiarismReport();
   const [showStudentIdWarning, setShowStudentIdWarning] = useState(false);
+  // Trạng thái kiểm tra file: chỉ mở ô tỷ lệ khi file đã được xác nhận đúng (hoặc chưa kiểm tra được do lỗi tạm thời)
+  const [precheckState, setPrecheckState] = useState<
+    "idle" | "checking" | "valid" | "unavailable" | "invalid"
+  >("idle");
   // File đang được kiểm tra: bỏ qua kết quả trả về muộn của file đã bị thay
   const precheckFileRef = useRef<File | null>(null);
 
   const runPlagiarismPrecheck = (file: File | null) => {
     precheckFileRef.current = file;
     setShowStudentIdWarning(false);
-    if (!file || !item.publicId || validatePlagiarismFile(file)) return;
+    // Đổi/xóa file thì xóa tỷ lệ đã nhập, tránh giữ con số của file cũ
+    setValue("plagiarismRate", undefined as unknown as number);
+    if (!file || !item.publicId) {
+      setPrecheckState("idle");
+      return;
+    }
+    if (validatePlagiarismFile(file)) {
+      setPrecheckState("invalid");
+      return;
+    }
+    setPrecheckState("checking");
 
     precheckMutation.mutate(
       { publicId: item.publicId, file },
       {
         onSuccess: (result) => {
           if (precheckFileRef.current !== file) return;
+          setPrecheckState("valid");
           setShowStudentIdWarning(result.studentIdStatus === "UNVERIFIED");
         },
         onError: (error) => {
-          if (precheckFileRef.current !== file || !isApiError(error)) return;
+          if (precheckFileRef.current !== file) return;
+          if (!isApiError(error)) {
+            setPrecheckState("unavailable");
+            return;
+          }
           // Mất mạng, lỗi máy chủ hoặc AI quá tải: không chặn, bước Lưu sẽ kiểm tra lại
           const isTransient =
             error.code === NETWORK_ERROR_CODE ||
             (error.status ?? 0) >= 500 ||
             error.message.toLowerCase().includes("ai timeout");
-          if (isTransient) return;
+          if (isTransient) {
+            setPrecheckState("unavailable");
+            return;
+          }
           const resolved = resolvePlagiarismReviewError(
             error.code,
             error.message,
           );
           if (resolved.field === "plagiarismFile") {
+            setPrecheckState("invalid");
             setError("plagiarismFile", { message: resolved.message });
+          } else {
+            setPrecheckState("unavailable");
           }
         },
       },
     );
   };
+
+  const isRateUnlocked =
+    !!selectedFile &&
+    (precheckState === "valid" || precheckState === "unavailable");
 
   useEffect(() => {
     if (isPlagiarismOverLimit && selectedDecision === "APPROVED") {
@@ -270,9 +298,6 @@ const FinalReportReviewModalContent: React.FC<{
           error.message,
         );
 
-        if (resolved.isStudentMismatch) {
-          toast.error(resolved.message);
-        }
         if (resolved.isMissingProgressReport) {
           setMissingProgressReportError(true);
         }
@@ -467,8 +492,12 @@ const FinalReportReviewModalContent: React.FC<{
                 step="0.1"
                 min={0}
                 max={100}
-                disabled={isSubmitting}
-                placeholder="Nhập chính xác tỷ lệ % hiển thị trên file PDF (VD: 12.5)"
+                disabled={isSubmitting || !isRateUnlocked}
+                placeholder={
+                  isRateUnlocked
+                    ? "Nhập chính xác tỷ lệ % hiển thị trên file PDF (VD: 12.5)"
+                    : "Chọn đúng file báo cáo trùng lặp để nhập tỷ lệ"
+                }
                 {...register("plagiarismRate", { valueAsNumber: true })}
               />
             </FormField>
@@ -504,6 +533,11 @@ const FinalReportReviewModalContent: React.FC<{
               {showStudentIdWarning && !errors.plagiarismFile && (
                 <p className="text-[12.5px] font-semibold text-amber-600">
                   Thông tin có thể không khớp!
+                </p>
+              )}
+              {precheckState === "unavailable" && selectedFile && (
+                <p className="text-[12.5px] font-semibold text-amber-600">
+                  Chưa kiểm tra được file, hệ thống sẽ kiểm tra lại khi lưu.
                 </p>
               )}
             </div>
