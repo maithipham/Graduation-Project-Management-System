@@ -27,7 +27,6 @@ const ADVISOR_IMPORT_COLUMNS = [
   'Họ và tên',
   'Học hàm / Học vị',
   'Email',
-  'Số lượng SV tối đa',
 ]
 
 interface ImportAdvisorsDialogProps {
@@ -203,7 +202,7 @@ export function ImportAdvisorsDialog({
                       </li>
                       <li>
                         <strong className="text-slate-700">Chưa là GVHD kỳ này:</strong> Tự động{' '}
-                        <span className="text-emerald-700 font-semibold">thêm vào danh sách GVHD kỳ này</span> theo hạn mức trong file (hoặc hạn mức chức danh).
+                        <span className="text-emerald-700 font-semibold">thêm vào danh sách GVHD kỳ này</span> theo hạn mức chức danh.
                       </li>
                     </ul>
                   </div>

@@ -58,7 +58,7 @@ const TAB_CONFIG: Record<
 /**
  * Chuẩn hóa kết quả import GVHD từ Backend kết hợp với dữ liệu đọc từ file Excel
  * và danh sách giảng viên trong hệ thống để đảm bảo hiển thị 100% đầy đủ thông tin:
- * Họ tên, Học vị, Mã GV, Email, Đơn vị / Bộ môn, Hạn mức (maxStudents).
+ * Họ tên, Học vị, Mã GV, Email, Đơn vị / Bộ môn.
  */
 function normalizeAdvisorImportRows(
   result: AdvisorImportResponse,
@@ -418,7 +418,6 @@ export function AdvisorImportResult({
                         <TableHead className="min-w-[190px]">Giảng viên</TableHead>
                         <TableHead className="min-w-[180px]">Email</TableHead>
                         <TableHead className="min-w-[170px]">Đơn vị / Bộ môn</TableHead>
-                        <TableHead className="text-right w-24">Hạn mức</TableHead>
                         <TableHead className="min-w-[200px]">
                           {status === 'ERROR' ? 'Lý do lỗi' : 'Thông báo / Trạng thái'}
                         </TableHead>
@@ -428,7 +427,6 @@ export function AdvisorImportResult({
                       {tabRows.map((row, idx) => {
                         const avatarBg = getAvatarColor(row.email || row.name || String(idx))
                         const initials = getAvatarInitials(row.name || row.email || 'GV')
-                        const quotaDisplay = row.maxStudents ?? row.quota
 
                         return (
                           <TableRow key={row.rowNumber || idx} className="hover:bg-slate-50/60 transition">
@@ -485,11 +483,6 @@ export function AdvisorImportResult({
                                   </div>
                                 )}
                               </div>
-                            </TableCell>
-
-                            {/* Hạn mức (maxStudents) */}
-                            <TableCell className="py-2.5 text-right tabular-nums font-bold text-slate-800 text-xs">
-                              {quotaDisplay != null ? `${quotaDisplay} SV` : '—'}
                             </TableCell>
 
                             {/* Thông báo / Lý do */}
