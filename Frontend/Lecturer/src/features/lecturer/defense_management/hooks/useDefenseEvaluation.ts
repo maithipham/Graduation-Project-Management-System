@@ -9,6 +9,7 @@ import { createStompClient } from '@/shared/api'
 import { toast } from '@/shared/components/feedback/toast.store'
 import { defenseEvaluationService } from '../services/defenseEvaluation.service'
 import { mergeRealtimeBoard } from '../utils/scoreBoardMerge'
+import type { CouncilMinutesEntry } from '../utils/councilMinutesDocument'
 import type {
   CouncilEvaluationRequest,
   CouncilScoreSummaryItem,
@@ -166,6 +167,33 @@ export function useCompleteDefense() {
       confirmAbsent: boolean
     }) => defenseEvaluationService.completeDefense(defenseAssignmentPublicId, confirmAbsent),
     onSuccess: () => void invalidate(),
+  })
+}
+
+// Tải bảng điểm Hội đồng ra Excel theo mẫu (không đổi dữ liệu nên không cần làm mới cache)
+export function useExportCouncilScoreBoards() {
+  return useMutation({
+    mutationFn: ({ councilPublicId, councilCode }: { councilPublicId: string; councilCode: string }) =>
+      defenseEvaluationService.exportCouncilScoreBoards(councilPublicId, councilCode),
+  })
+}
+
+// Lấy biên bản đã nộp (FINALIZED) của các sinh viên để gộp thành 1 file Word (chỉ đọc, không đổi dữ liệu)
+export function useExportCouncilMinutes() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (items: CouncilScoreSummaryItem[]): Promise<CouncilMinutesEntry[]> => {
+      const entries: CouncilMinutesEntry[] = []
+      for (const item of items) {
+        const minutes = await queryClient.fetchQuery({
+          queryKey: defenseEvaluationKeys.minutes(item.defenseAssignmentPublicId),
+          queryFn: () => defenseEvaluationService.getMinutes(item.defenseAssignmentPublicId),
+        })
+        // Bỏ qua nếu biên bản vừa bị mở lại / chưa nộp
+        if (minutes.status === 'FINALIZED') entries.push({ minutes, board: item.board })
+      }
+      return entries
+    },
   })
 }
 

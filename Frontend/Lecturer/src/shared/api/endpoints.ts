@@ -265,6 +265,9 @@ export const API_ENDPOINTS = {
       `/defense-assignment/${defenseAssignmentPublicId}/defense-score/sheet`,
     councilScoreBoards: (councilPublicId: string) =>
       `/defense-council/${councilPublicId}/defense-score`,
+    // GET: tải bảng điểm Hội đồng (.xlsx) theo mẫu "Kết quả đánh giá học phần tốt nghiệp"
+    councilScoreExport: (councilPublicId: string) =>
+      `/defense-council/${councilPublicId}/defense-score/export`,
     minutes: (defenseAssignmentPublicId: string) =>
       `/defense-assignment/${defenseAssignmentPublicId}/defense-minutes`,
     finalizeMinutes: (defenseAssignmentPublicId: string) =>

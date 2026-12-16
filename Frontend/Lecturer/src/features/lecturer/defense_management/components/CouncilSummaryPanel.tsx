@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { CheckCircle2, Download, FileSignature, Lock, Radio } from 'lucide-react'
+import { CheckCircle2, Download, FileSignature, FileText, Lock, Radio } from 'lucide-react'
 import {
   Button,
   Dialog,
@@ -10,11 +10,15 @@ import {
   Skeleton,
 } from '@/shared/components/ui'
 import { toast } from '@/shared/components/feedback/toast.store'
+import { saveBlob } from '@/shared/utils/download'
 import {
   useCompleteDefense,
   useCouncilScoreSummary,
   useDefenseScoreRealtime,
+  useExportCouncilMinutes,
+  useExportCouncilScoreBoards,
 } from '../hooks/useDefenseEvaluation'
+import { exportCouncilMinutesPdf } from '../utils/councilMinutesDocument'
 import type {
   CouncilMember,
   CouncilScoreSummaryItem,
@@ -66,10 +70,6 @@ function canComplete(item: CouncilScoreSummaryItem): boolean {
   )
 }
 
-function csvScore(entry: DefenseScoreEntry | null | undefined): string {
-  return entry && typeof entry.score === 'number' ? entry.score.toFixed(1) : ''
-}
-
 /**
  * BƯỚC 14 – Pha 1c + 3: Tổng hợp kết quả bảo vệ của Hội đồng (Chủ tịch / Thư ký).
  * Điểm GVHD, 2 GVPB, 5 thành viên (điểm bị loại gạch đỏ), điểm TB HĐ, điểm tổng kết, kết quả,
@@ -84,8 +84,11 @@ export const CouncilSummaryPanel: React.FC<CouncilSummaryPanelProps> = ({
 }) => {
   const { data: items, isPending, isError, refetch } = useCouncilScoreSummary(councilPublicId)
   const completeMutation = useCompleteDefense()
+  const exportMutation = useExportCouncilScoreBoards()
+  const exportMinutesMutation = useExportCouncilMinutes()
   const [confirmTarget, setConfirmTarget] = useState<CouncilScoreSummaryItem[] | null>(null)
   const [isBulkRunning, setIsBulkRunning] = useState(false)
+  const [isBuildingMinutesPdf, setIsBuildingMinutesPdf] = useState(false)
   const [revisionTarget, setRevisionTarget] = useState<string | null>(null)
   const [minutesTarget, setMinutesTarget] = useState<string | null>(null)
   const [deviationTarget, setDeviationTarget] = useState<DeviationTarget | null>(null)
@@ -113,6 +116,8 @@ export const CouncilSummaryPanel: React.FC<CouncilSummaryPanelProps> = ({
 
   const eligible = items.filter(canComplete)
   const completedCount = items.filter((i) => i.board.defenseStatus === 'COMPLETED').length
+  // Sinh viên đã có biên bản Thư ký nộp chính thức (BE đã sắp theo thứ tự bảo vệ)
+  const finalizedMinutesItems = items.filter((i) => i.minutesStatus === 'FINALIZED')
 
   // Ô điểm của thành viên: ghép theo tên giảng viên (BE trả CT → TK → UV), không thấy thì theo vị trí
   const memberEntry = (item: CouncilScoreSummaryItem, idx: number) =>
@@ -152,37 +157,42 @@ export const CouncilSummaryPanel: React.FC<CouncilSummaryPanelProps> = ({
   const deviationEntry =
     deviationEntries.find((e) => e?.graderPublicId === deviationTarget?.graderPublicId) ?? undefined
 
+  // Tải file Excel theo mẫu "Kết quả đánh giá học phần tốt nghiệp" do BE sinh (lỗi thì interceptor đã hiện toast)
   const handleExport = () => {
-    const header = [
-      'STT', 'MSSV', 'Ho ten', 'Ten de tai', 'Diem GVHD', 'Diem GVHD 2', 'Diem GVPB 1', 'Diem GVPB 2',
-      ...memberColumns.map((m) => `"Diem HD (${ROLE_LABEL[m.role]} - ${m.fullName})"`),
-      'Diem TB HD', 'Diem tong ket', 'Ket qua',
-    ].join(',')
-    const rows = items.map((it, i) =>
-      [
-        i + 1,
-        it.studentCode,
-        `"${it.studentName}"`,
-        `"${(it.topicName ?? '').replace(/"/g, '""')}"`,
-        csvScore(it.board.advisor),
-        csvScore(it.board.coAdvisor),
-        csvScore(it.board.examiners[0]),
-        csvScore(it.board.examiners[1]),
-        ...memberColumns.map((_, idx) => csvScore(memberEntry(it, idx))),
-        it.board.councilScore?.toFixed(1) ?? '',
-        it.board.finalScore?.toFixed(1) ?? '',
-        it.board.result === 'PASSED' ? 'Dat' : it.board.result === 'FAILED' ? 'Khong dat' : '',
-      ].join(','),
-    )
-    const blob = new Blob(['﻿' + [header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `Bang_diem_${councilCode.replace(/\s+/g, '_')}.csv`
-    link.click()
-    URL.revokeObjectURL(url)
-    toast.success('Đã xuất file bảng điểm CSV.')
+    exportMutation.mutate({ councilPublicId, councilCode }, {
+      onSuccess: (file) => {
+        saveBlob(file)
+        toast.success('Đã xuất file bảng điểm Excel.')
+      },
+    })
   }
+
+  // Gộp biên bản đã nộp của cả Hội đồng thành 1 file PDF, mỗi sinh viên sang trang mới
+  const handleExportMinutes = () => {
+    exportMinutesMutation.mutate(finalizedMinutesItems, {
+      onSuccess: async (entries) => {
+        if (entries.length === 0) {
+          toast.warning('Chưa có biên bản đã nộp để xuất.')
+          return
+        }
+        setIsBuildingMinutesPdf(true)
+        try {
+          await exportCouncilMinutesPdf(`Bien_ban_bao_ve_${councilCode}.pdf`, entries, members)
+          const skipped = items.length - entries.length
+          toast.success(
+            `Đã xuất biên bản của ${entries.length} sinh viên.` +
+              (skipped > 0 ? ` Bỏ qua ${skipped} sinh viên chưa có biên bản đã nộp.` : ''),
+          )
+        } catch {
+          // Lỗi dựng file ở trình duyệt, không qua interceptor nên tự báo
+          toast.error('Không tạo được file PDF biên bản. Vui lòng thử lại.')
+        } finally {
+          setIsBuildingMinutesPdf(false)
+        }
+      },
+    })
+  }
+  const isExportingMinutes = exportMinutesMutation.isPending || isBuildingMinutesPdf
 
   // Hoàn tất lần lượt từng sinh viên; sinh viên lỗi thì interceptor hiện lỗi và chạy tiếp
   const runComplete = async (targets: CouncilScoreSummaryItem[]) => {
@@ -226,14 +236,18 @@ export const CouncilSummaryPanel: React.FC<CouncilSummaryPanelProps> = ({
           </p>
         </div>
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleExport}
-            className="h-9 px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
-          >
-            <Download className="w-4 h-4 text-slate-500" />
-            <span>Xuất bảng điểm</span>
-          </button>
+          {/* Chỉ Chủ tịch / Thư ký được xuất bảng điểm (BE cũng chặn) */}
+          {isManager && (
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exportMutation.isPending}
+              className="h-9 px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <Download className="w-4 h-4 text-slate-500" />
+              <span>{exportMutation.isPending ? 'Đang xuất...' : 'Xuất bảng điểm'}</span>
+            </button>
+          )}
           {isManager && (
             <button
               type="button"
@@ -244,6 +258,22 @@ export const CouncilSummaryPanel: React.FC<CouncilSummaryPanelProps> = ({
             >
               <Lock className="w-4 h-4" />
               <span>Chốt kết quả hội đồng ({eligible.length})</span>
+            </button>
+          )}
+          {isManager && (
+            <button
+              type="button"
+              onClick={handleExportMinutes}
+              disabled={finalizedMinutesItems.length === 0 || isExportingMinutes}
+              title="Gộp biên bản bảo vệ Thư ký đã nộp của mọi sinh viên trong Hội đồng thành 1 file PDF"
+              className="h-9 px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <FileText className="w-4 h-4 text-slate-500" />
+              <span>
+                {isExportingMinutes
+                  ? 'Đang xuất...'
+                  : `Xuất biên bản bảo vệ (${finalizedMinutesItems.length})`}
+              </span>
             </button>
           )}
         </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { FileDown, Printer, Save, Send, ShieldCheck } from 'lucide-react'
+import { Printer, Save, Send, ShieldCheck } from 'lucide-react'
 import logoDhtl from '@/assets/images/logo_dhtl.png'
 import {
   Button,
@@ -18,12 +18,8 @@ import {
   useSaveDefenseMinutes,
 } from '../hooks/useDefenseEvaluation'
 import type { CouncilMember, DefenseMinutes, DefenseMinutesRequest, DefenseScoreBoard } from '../types'
-import {
-  buildStudentMinutesHtml,
-  downloadWordDocument,
-  printHtmlDocument,
-  timeOf,
-} from '../utils/minutesDocument'
+import { timeOf } from '../utils/minutesDocument'
+import { printStudentMinutesPdf, toTemplateMinutesData } from '../utils/councilMinutesDocument'
 import {
   appendMissingQuestions,
   buildExaminerQuestionsText,
@@ -56,7 +52,7 @@ function scoreText(board: DefenseScoreBoard | undefined): string {
 
 /**
  * BƯỚC 14 – Pha 2: Biên bản bảo vệ của 1 sinh viên (mẫu ĐH Thủy Lợi).
- * Thư ký: lưu nháp / nộp (chốt) biên bản. Thành viên khác: chỉ xem, in, tải Word.
+ * Thư ký: lưu nháp / nộp (chốt) biên bản. Thành viên khác: chỉ xem, in / xuất PDF.
  */
 export const StudentMinutesDialog: React.FC<StudentMinutesDialogProps> = ({
   defenseAssignmentPublicId,
@@ -187,28 +183,27 @@ const MinutesForm: React.FC<MinutesFormProps> = ({ minutes, members, score, onCl
     }
   }
 
-  const docHtml = () =>
-    buildStudentMinutesHtml({
-      councilName: minutes.councilName || minutes.councilCode,
-      location: minutes.room || minutes.councilLocation,
-      members: members.map((m) => ({ fullName: m.fullName, role: m.role })),
-      studentName: minutes.studentName,
-      studentCode: minutes.studentCode,
-      className: minutes.className,
-      topicName: minutes.topicName,
-      supervisorName: minutes.supervisorName,
-      supervisorEmail: minutes.supervisorEmail,
-      slotOrder: minutes.slotOrder,
-      startTime: timeOf(minutes.defenseStartTime),
-      endTime: timeOf(minutes.defenseEndTime),
-      presentationSummary,
-      qaContent,
-      councilConclusion,
-      revisionRequired,
-      revisionRequirement,
-      score,
-      date: minutes.defenseStartTime ? new Date(minutes.defenseStartTime) : new Date(),
-    })
+  // In theo bố cục mẫu của Khoa, dùng nội dung đang hiển thị trên form (kể cả phần chưa lưu)
+  const [isPrinting, setIsPrinting] = useState(false)
+  const handlePrint = async () => {
+    setIsPrinting(true)
+    try {
+      await printStudentMinutesPdf(`Bien_ban_bao_ve_${minutes.studentCode}`, {
+        ...toTemplateMinutesData(minutes, undefined, members),
+        presentationSummary,
+        qaContent,
+        councilConclusion,
+        revisionRequired,
+        revisionRequirement,
+        score,
+      })
+    } catch {
+      // Lỗi dựng file ở trình duyệt, không qua interceptor nên tự báo
+      toast.error('Không tạo được file PDF biên bản. Vui lòng kiểm tra trình duyệt có chặn cửa sổ mới không.')
+    } finally {
+      setIsPrinting(false)
+    }
+  }
 
   const fieldClass = (hasError?: string) =>
     `w-full p-2.5 rounded-lg text-[13px] ${MINUTES_FONT} outline-none transition ${
@@ -438,20 +433,11 @@ const MinutesForm: React.FC<MinutesFormProps> = ({ minutes, members, score, onCl
         <Button
           variant="outline"
           size="sm"
-          onClick={() =>
-            downloadWordDocument(`Bien_ban_bao_ve_${minutes.studentCode}.doc`, docHtml())
-          }
+          disabled={isPrinting}
+          onClick={handlePrint}
           className="text-xs font-semibold inline-flex items-center gap-1.5"
         >
-          <FileDown className="w-3.5 h-3.5" /> Tải Word
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => printHtmlDocument(`Biên bản bảo vệ - ${minutes.studentName}`, docHtml())}
-          className="text-xs font-semibold inline-flex items-center gap-1.5"
-        >
-          <Printer className="w-3.5 h-3.5" /> In / Xuất PDF
+          <Printer className="w-3.5 h-3.5" /> {isPrinting ? 'Đang tạo PDF...' : 'In / Xuất PDF'}
         </Button>
         {minutes.reopenable && (
           <Button

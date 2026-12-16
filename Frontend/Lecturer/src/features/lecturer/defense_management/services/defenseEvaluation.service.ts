@@ -114,6 +114,23 @@ export const defenseEvaluationService = {
     return res.data.data
   },
 
+  // GET /defense-council/{councilPublicId}/defense-score/export – bảng điểm Hội đồng (.xlsx)
+  exportCouncilScoreBoards: async (
+    councilPublicId: string,
+    councilCode: string,
+  ): Promise<DownloadedFile> => {
+    const res = await apiClient.get<Blob>(EP.councilScoreExport(councilPublicId), {
+      responseType: 'blob',
+    })
+    return {
+      blob: res.data,
+      filename: getFilenameFromDisposition(
+        res.headers['content-disposition'] as string | undefined,
+        `KetQuaDanhGiaTN_${councilCode}.xlsx`,
+      ),
+    }
+  },
+
   // GET /defense-assignment/{id}/defense-minutes
   getMinutes: async (defenseAssignmentPublicId: string): Promise<DefenseMinutes> => {
     const res = await apiClient.get<ApiResponse<DefenseMinutes>>(
