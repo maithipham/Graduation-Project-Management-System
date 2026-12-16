@@ -10,7 +10,7 @@ import { buildMinutesPdfDefinition, MINUTES_PDF_FONT, type TemplateMinutesData }
 /**
  * Xuất biên bản bảo vệ ra PDF, bố cục theo đúng mẫu "6. Mẫu biên bảo bảo vệ HĐ đồ án" của Khoa CNTT.
  * - Cả Hội đồng: gộp nhiều sinh viên thành 1 file, mỗi sinh viên sang trang mới và đánh số trang lại từ 1.
- * - Từng sinh viên: mở PDF ở tab mới kèm hộp thoại in (nút "In / Xuất PDF" của StudentMinutesDialog).
+ * - Từng sinh viên: tải file BienBanBaoVeDoAn.pdf (nút "Xuất file PDF" của StudentMinutesDialog).
  */
 
 export interface CouncilMinutesEntry {
@@ -94,18 +94,8 @@ export async function exportCouncilMinutesPdf(
   await pdf.download(filename)
 }
 
-/**
- * Mở biên bản của 1 sinh viên ở tab mới kèm hộp thoại in (in giấy hoặc "Lưu thành PDF").
- * Phải mở tab ngay lúc bấm (trước khi chờ dựng PDF), nếu không trình duyệt sẽ chặn popup.
- */
-export async function printStudentMinutesPdf(title: string, data: TemplateMinutesData): Promise<void> {
-  const win = window.open('', '_blank')
-  if (!win) throw new Error('Trình duyệt đã chặn cửa sổ mới')
-  try {
-    const pdf = await createMinutesPdf(title, [data])
-    await pdf.print(win)
-  } catch (error) {
-    win.close()
-    throw error
-  }
+/** Dựng và tải file PDF biên bản của 1 sinh viên */
+export async function downloadStudentMinutesPdf(filename: string, data: TemplateMinutesData): Promise<void> {
+  const pdf = await createMinutesPdf(filename.replace(/\.pdf$/i, ''), [data])
+  await pdf.download(filename)
 }

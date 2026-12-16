@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Printer, Save, Send, ShieldCheck } from 'lucide-react'
+import { FileDown, Save, Send, ShieldCheck } from 'lucide-react'
 import logoDhtl from '@/assets/images/logo_dhtl.png'
 import {
   Button,
@@ -19,7 +19,7 @@ import {
 } from '../hooks/useDefenseEvaluation'
 import type { CouncilMember, DefenseMinutes, DefenseMinutesRequest, DefenseScoreBoard } from '../types'
 import { timeOf } from '../utils/minutesDocument'
-import { printStudentMinutesPdf, toTemplateMinutesData } from '../utils/councilMinutesDocument'
+import { downloadStudentMinutesPdf, toTemplateMinutesData } from '../utils/councilMinutesDocument'
 import {
   appendMissingQuestions,
   buildExaminerQuestionsText,
@@ -52,7 +52,7 @@ function scoreText(board: DefenseScoreBoard | undefined): string {
 
 /**
  * BƯỚC 14 – Pha 2: Biên bản bảo vệ của 1 sinh viên (mẫu ĐH Thủy Lợi).
- * Thư ký: lưu nháp / nộp (chốt) biên bản. Thành viên khác: chỉ xem, in / xuất PDF.
+ * Thư ký: lưu nháp / nộp (chốt) biên bản. Thành viên khác: chỉ xem, xuất file PDF.
  */
 export const StudentMinutesDialog: React.FC<StudentMinutesDialogProps> = ({
   defenseAssignmentPublicId,
@@ -183,12 +183,12 @@ const MinutesForm: React.FC<MinutesFormProps> = ({ minutes, members, score, onCl
     }
   }
 
-  // In theo bố cục mẫu của Khoa, dùng nội dung đang hiển thị trên form (kể cả phần chưa lưu)
-  const [isPrinting, setIsPrinting] = useState(false)
-  const handlePrint = async () => {
-    setIsPrinting(true)
+  // Tải file PDF theo bố cục mẫu của Khoa, dùng nội dung đang hiển thị trên form (kể cả phần chưa lưu)
+  const [isExportingPdf, setIsExportingPdf] = useState(false)
+  const handleExportPdf = async () => {
+    setIsExportingPdf(true)
     try {
-      await printStudentMinutesPdf(`Bien_ban_bao_ve_${minutes.studentCode}`, {
+      await downloadStudentMinutesPdf('BienBanBaoVeDoAn.pdf', {
         ...toTemplateMinutesData(minutes, undefined, members),
         presentationSummary,
         qaContent,
@@ -199,9 +199,9 @@ const MinutesForm: React.FC<MinutesFormProps> = ({ minutes, members, score, onCl
       })
     } catch {
       // Lỗi dựng file ở trình duyệt, không qua interceptor nên tự báo
-      toast.error('Không tạo được file PDF biên bản. Vui lòng kiểm tra trình duyệt có chặn cửa sổ mới không.')
+      toast.error('Không tạo được file PDF biên bản. Vui lòng thử lại.')
     } finally {
-      setIsPrinting(false)
+      setIsExportingPdf(false)
     }
   }
 
@@ -433,11 +433,11 @@ const MinutesForm: React.FC<MinutesFormProps> = ({ minutes, members, score, onCl
         <Button
           variant="outline"
           size="sm"
-          disabled={isPrinting}
-          onClick={handlePrint}
+          disabled={isExportingPdf}
+          onClick={handleExportPdf}
           className="text-xs font-semibold inline-flex items-center gap-1.5"
         >
-          <Printer className="w-3.5 h-3.5" /> {isPrinting ? 'Đang tạo PDF...' : 'In / Xuất PDF'}
+          <FileDown className="w-3.5 h-3.5" /> {isExportingPdf ? 'Đang xuất...' : 'Xuất file PDF'}
         </Button>
         {minutes.reopenable && (
           <Button
