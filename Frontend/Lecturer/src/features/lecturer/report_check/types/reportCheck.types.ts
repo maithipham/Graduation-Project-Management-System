@@ -153,10 +153,24 @@ export interface ReviewFinalReportPayload {
 export type StudentIdCheckStatus = 'MATCHED' | 'UNVERIFIED'
 
 /** Response của POST /report/{publicId}/plagiarism-precheck */
+/**
+ * Kết quả AI đối chiếu với tỷ lệ hệ thống tự đọc (PDFBox, không dùng AI):
+ * MATCHED -> tự điền vào ô tỷ lệ (chỉ đọc); còn lại -> yêu cầu chọn lại file (GVHD không tự nhập).
+ */
+export type ScoreCheckStatus =
+  | 'MATCHED'
+  | 'MISMATCHED'
+  | 'AI_UNAVAILABLE'
+  | 'SYSTEM_UNREADABLE'
+
 export interface PlagiarismPrecheckResponse {
   studentIdStatus: StudentIdCheckStatus
   documentName: string | null
+  /** Số tự điền vào ô tỷ lệ (số hệ thống đọc; hệ thống không đọc được thì là số AI đọc). */
   similarityScore: number | null
+  systemScore?: number | null
+  aiScore?: number | null
+  scoreCheckStatus?: ScoreCheckStatus | null
 }
 
 export const REPORT_REVIEW_ERROR_CODES = {

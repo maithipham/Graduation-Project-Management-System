@@ -45,6 +45,7 @@ import {
   type FinalReportStatus,
   type ReportCheckItem,
   type ReviewFinalReportPayload,
+  type ScoreCheckStatus,
 } from "../types/reportCheck.types";
 
 const DECISION_META: Record<
@@ -104,6 +105,28 @@ interface FinalReportReviewModalProps {
   onSubmitReview: (payload: ReviewFinalReportPayload) => Promise<void>;
 }
 
+/**
+ * Lý do không nhận tỷ lệ từ file (null = hệ thống và AI đọc ra cùng con số).
+ * GVHD không tự nhập tỷ lệ, nên mọi trường hợp còn lại đều yêu cầu chọn lại file.
+ */
+function getScoreCheckFailureMessage(
+  status: ScoreCheckStatus,
+  systemScore: number | null,
+  aiScore: number | null,
+): string | null {
+  switch (status) {
+    case "MATCHED":
+      return null;
+    case "MISMATCHED":
+      return `Hệ thống đọc ra ${systemScore ?? "?"}% nhưng AI đọc ra ${aiScore ?? "?"}%, không xác nhận được tỷ lệ trùng lặp. Vui lòng chọn lại file.`;
+    case "SYSTEM_UNREADABLE":
+      return "Hệ thống không đọc được tỷ lệ trùng lặp trong file (file dạng ảnh). Vui lòng chọn lại file.";
+    case "AI_UNAVAILABLE":
+    default:
+      return "Chưa đối chiếu được tỷ lệ trùng lặp trong file. Vui lòng chọn lại file.";
+  }
+}
+
 function createReviewSchema(allowedDecisions: FinalReportDecision[]) {
   return z
     .object({
@@ -115,7 +138,10 @@ function createReviewSchema(allowedDecisions: FinalReportDecision[]) {
           message: "Quyết định không hợp lệ với trạng thái thời hạn hiện tại",
         }),
       plagiarismRate: z
-        .number({ error: "Vui lòng nhập tỷ lệ đạo văn" })
+        .number({
+          error:
+            "Chưa có tỷ lệ đạo văn. Vui lòng chọn file kết quả kiểm tra trùng lặp hợp lệ",
+        })
         .min(0, "Tỷ lệ đạo văn phải nằm trong khoảng 0% đến 100%")
         .max(100, "Tỷ lệ đạo văn phải nằm trong khoảng 0% đến 100%"),
       plagiarismFile: z
@@ -202,10 +228,10 @@ const FinalReportReviewModalContent: React.FC<{
   const [missingProgressReportError, setMissingProgressReportError] =
     useState(false);
 
-  // Đọc trước file PDF ngay khi chọn để cảnh báo sớm (trước khi bấm Lưu)
+  // Đọc trước file PDF ngay khi chọn: hệ thống tự đọc tỷ lệ, AI đối chiếu (trước khi bấm Lưu)
   const precheckMutation = usePrecheckPlagiarismReport();
   const [showStudentIdWarning, setShowStudentIdWarning] = useState(false);
-  // Trạng thái kiểm tra file: chỉ mở ô tỷ lệ khi file đã được xác nhận đúng (hoặc chưa kiểm tra được do lỗi tạm thời)
+  // Trạng thái kiểm tra file: chỉ có tỷ lệ khi hệ thống và AI đọc ra cùng con số
   const [precheckState, setPrecheckState] = useState<
     "idle" | "checking" | "valid" | "unavailable" | "invalid"
   >("idle");
@@ -215,7 +241,7 @@ const FinalReportReviewModalContent: React.FC<{
   const runPlagiarismPrecheck = (file: File | null) => {
     precheckFileRef.current = file;
     setShowStudentIdWarning(false);
-    // Đổi/xóa file thì xóa tỷ lệ đã nhập, tránh giữ con số của file cũ
+    // Đổi/xóa file thì xóa tỷ lệ cũ, tránh giữ con số của file trước
     setValue("plagiarismRate", undefined as unknown as number);
     if (!file || !item.publicId) {
       setPrecheckState("idle");
@@ -232,8 +258,30 @@ const FinalReportReviewModalContent: React.FC<{
       {
         onSuccess: (result) => {
           if (precheckFileRef.current !== file) return;
-          setPrecheckState("valid");
           setShowStudentIdWarning(result.studentIdStatus === "UNVERIFIED");
+          // GVHD không tự nhập tỷ lệ: hệ thống và AI phải đọc ra cùng con số, nếu không thì chọn lại file
+          const mismatchMessage = getScoreCheckFailureMessage(
+            result.scoreCheckStatus ?? "AI_UNAVAILABLE",
+            result.systemScore ?? null,
+            result.aiScore ?? null,
+          );
+          if (
+            mismatchMessage ||
+            typeof result.similarityScore !== "number" ||
+            Number.isNaN(result.similarityScore)
+          ) {
+            setPrecheckState("invalid");
+            setError("plagiarismFile", {
+              message:
+                mismatchMessage ??
+                "Không đọc được tỷ lệ trùng lặp trong file. Vui lòng chọn lại file.",
+            });
+            return;
+          }
+          setPrecheckState("valid");
+          setValue("plagiarismRate", result.similarityScore, {
+            shouldValidate: true,
+          });
         },
         onError: (error) => {
           if (precheckFileRef.current !== file) return;
@@ -241,7 +289,7 @@ const FinalReportReviewModalContent: React.FC<{
             setPrecheckState("unavailable");
             return;
           }
-          // Mất mạng, lỗi máy chủ hoặc AI quá tải: không chặn, bước Lưu sẽ kiểm tra lại
+          // Mất mạng, lỗi máy chủ hoặc AI quá tải: không đọc được file -> khóa ô tỷ lệ, yêu cầu chọn lại file
           const isTransient =
             error.code === NETWORK_ERROR_CODE ||
             (error.status ?? 0) >= 500 ||
@@ -265,9 +313,8 @@ const FinalReportReviewModalContent: React.FC<{
     );
   };
 
-  const isRateUnlocked =
-    !!selectedFile &&
-    (precheckState === "valid" || precheckState === "unavailable");
+  // Tỷ lệ chỉ có khi hệ thống và AI đọc ra cùng con số (ô luôn chỉ đọc, GVHD không tự nhập)
+  const isRateConfirmed = !!selectedFile && precheckState === "valid";
 
   useEffect(() => {
     if (isPlagiarismOverLimit && selectedDecision === "APPROVED") {
@@ -492,15 +539,20 @@ const FinalReportReviewModalContent: React.FC<{
                 step="0.1"
                 min={0}
                 max={100}
-                disabled={isSubmitting || !isRateUnlocked}
-                placeholder={
-                  isRateUnlocked
-                    ? "Nhập chính xác tỷ lệ % hiển thị trên file PDF (VD: 12.5)"
-                    : "Chọn đúng file báo cáo trùng lặp để nhập tỷ lệ"
-                }
+                readOnly
+                tabIndex={-1}
+                disabled={isSubmitting || !isRateConfirmed}
+                className="bg-slate-50 text-slate-700 cursor-default"
+                placeholder="Hệ thống tự đọc tỷ lệ khi chọn file kết quả kiểm tra trùng lặp"
                 {...register("plagiarismRate", { valueAsNumber: true })}
               />
             </FormField>
+            {isRateConfirmed && (
+              <p className="-mt-2 text-[12.5px] font-semibold text-emerald-700 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                Hệ thống đã tự đọc tỷ lệ từ file, AI đối chiếu khớp.
+              </p>
+            )}
 
             {/* File kết quả kiểm tra trùng lặp */}
             <div className="space-y-1.5">
@@ -536,8 +588,12 @@ const FinalReportReviewModalContent: React.FC<{
                 </p>
               )}
               {precheckState === "unavailable" && selectedFile && (
-                <p className="text-[12.5px] font-semibold text-amber-600">
-                  Chưa kiểm tra được file, hệ thống sẽ kiểm tra lại khi lưu.
+                <p
+                  role="alert"
+                  className="text-xs font-semibold text-[#DC2626]"
+                >
+                  Không đọc được file kết quả kiểm tra trùng lặp. Vui lòng chọn
+                  lại file.
                 </p>
               )}
             </div>
