@@ -28,6 +28,7 @@ import { MeetingLocation } from './MeetingLocation'
 import { decisionByScore, REVIEW_PASS_SCORE, weightedTotal } from '../utils/reviewEligibility'
 import { RubricSheetExportActions } from './RubricSheetExportActions'
 import { RubricScoreTable } from './RubricScoreTable'
+import { getScoreInputError } from '../utils/scoreInputValidation'
 import type {
   ExaminerEvaluation,
   ExaminerEvaluationRequest,
@@ -132,7 +133,11 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
 
   const handleScoreChange = (criteriaId: string, val: string) => {
     setCriteriaScores((prev) => ({ ...prev, [criteriaId]: val }))
-    if (scoreErrors[criteriaId]) {
+    // Báo lỗi ngay khi gõ chữ cái hoặc số âm; hợp lệ thì xóa lỗi cũ của ô
+    const inputError = getScoreInputError(val)
+    if (inputError) {
+      setScoreErrors((prev) => ({ ...prev, [criteriaId]: inputError }))
+    } else if (scoreErrors[criteriaId]) {
       setScoreErrors((prev) => {
         const next = { ...prev }
         delete next[criteriaId]
@@ -149,7 +154,11 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
     evaluation.sheet.groups.forEach((g) => {
       g.criteria.forEach((c) => {
         const valStr = criteriaScores[c.criteriaPublicId]?.trim() ?? ''
-        if (!valStr) {
+        const inputError = getScoreInputError(valStr)
+        if (inputError) {
+          errors[c.criteriaPublicId] = inputError
+          isValid = false
+        } else if (!valStr) {
           if (requireAll) {
             errors[c.criteriaPublicId] = 'Vui lòng nhập điểm'
             isValid = false
@@ -439,6 +448,7 @@ const RubricGradingForm: React.FC<RubricGradingFormProps> = ({
           groups={rubricGroups}
           values={criteriaScores}
           onChange={handleScoreChange}
+          textInput
           disabled={isLocked}
           errors={scoreErrors}
           total={validScores.length > 0 ? calculatedTotal : null}

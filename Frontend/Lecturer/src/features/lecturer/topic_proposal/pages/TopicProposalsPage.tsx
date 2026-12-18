@@ -357,9 +357,7 @@ export default function TopicProposalsPage() {
                   disabledTooltip = 'Chỉ giảng viên hướng dẫn chính mới có quyền duyệt tên đề tài.'
                 } else if (!canReviewByDeadline) {
                   disabledTooltip =
-                    deadlineInfo.status === 'CLOSED'
-                      ? 'Đã quá thời hạn duyệt tên đề tài. Vui lòng liên hệ Trưởng bộ môn để được gia hạn chấm.'
-                      : 'Chưa tới thời hạn duyệt tên đề tài.'
+                    'Đã quá thời hạn duyệt tên đề tài. Vui lòng liên hệ Trưởng bộ môn để được gia hạn chấm.'
                 }
 
                 return (

@@ -14,6 +14,8 @@ import type {
 
 export const OUTLINE_DEADLINE_CODE = 'SV_CHINH_SUA_NOP_LAI_DE_CUONG'
 
+// GVHD duyệt tên đề tài: chưa có mốc hoặc chưa tới giờ bắt đầu vẫn duyệt được,
+// chỉ khóa khi quá giờ kết thúc (nếu có) hoặc mốc đã đóng (COMPLETED).
 export function computeTopicDeadlineStatus(
   deadline?: DeadlineMilestone | null,
 ): TopicDeadlineInfo {
@@ -21,7 +23,7 @@ export function computeTopicDeadlineStatus(
     return {
       status: 'NOT_CONFIGURED',
       label: 'Chưa có',
-      canTeacherReview: false,
+      canTeacherReview: true,
       startDate: null,
       endDate: null,
     }
@@ -57,7 +59,7 @@ export function computeTopicDeadlineStatus(
     return {
       status: 'NOT_STARTED',
       label: `Chưa mở (Từ ${formatDate(deadline.startDate, 'full')})`,
-      canTeacherReview: false,
+      canTeacherReview: true,
       startDate: deadline.startDate,
       endDate: deadline.endDate ?? null,
     }

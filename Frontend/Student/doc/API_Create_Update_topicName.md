@@ -50,7 +50,7 @@ STAGE_2_TOPIC_CONFIRMED
 ### Lưu ý về 2 Mốc thời hạn (Deadline) áp dụng
 - **Chốt tên đề tài chính thức lần đầu (`POST /topic/confirm-title`)**: Sử dụng mốc riêng **`CHOT_TEN_DE_TAI`** (*"Hạn chốt tên đề tài"*).
 - **Xin đổi/cập nhật tên đề tài (`POST /topic/change-title`, khi đề tài đã `>= STAGE_2_TOPIC_CONFIRMED`)**: Sử dụng chung mốc nộp đề cương **`SV_CHINH_SUA_NOP_LAI_DE_CUONG`** (*"Hạn sinh viên chỉnh sửa & nộp lại đề cương"*). Khi mốc đề cương đã đóng (kể cả khi đề tài sang GĐ 4) thì không đổi tên được nữa.
-- Chỉ khi `deadlineStatus === "OPEN"` (tức `startDate <= now <= endDate` và trạng thái mốc khác `EXTENDED` / `COMPLETED`), sinh viên mới được phép gửi yêu cầu chốt tên hoặc đổi tên.
+- Sinh viên được gửi yêu cầu chốt tên hoặc đổi tên khi `deadlineStatus` là `OPEN`, `NOT_STARTED` hoặc chưa có mốc (`NOT_CONFIGURED`), kể cả khi mốc chưa có `endDate`. Chỉ bị chặn khi đã quá `endDate` hoặc mốc ở `EXTENDED` / `COMPLETED`. GVHD chính duyệt yêu cầu cũng không bị chặn bởi `startDate`, chỉ bị chặn khi quá `endDate` hoặc mốc `COMPLETED`.
 - Khi mốc ở trạng thái **`EXTENDED`** (gia hạn chấm cho giảng viên): **khóa toàn bộ thao tác nộp/đổi tên của sinh viên**, nhưng GVHD chính vẫn tiếp tục được duyệt (`APPROVED`) hoặc từ chối (`REJECTED`) các yêu cầu `PENDING` đã gửi trước đó.
 - Thông tin thời hạn này được Backend trả kèm **trực tiếp trong `StudentTopicOverviewResponse`** (`GET /topic/my-title-history`) gồm: `deadlineName`, `deadlineStartDate`, `deadlineEndDate`, `deadlineActive`, `deadlineStatus` — **tự động chọn mốc theo giai đoạn đề tài** (`CHOT_TEN_DE_TAI` khi chưa có tên chính thức / chưa có đề tài; `SV_CHINH_SUA_NOP_LAI_DE_CUONG` khi đã có tên chính thức).
 

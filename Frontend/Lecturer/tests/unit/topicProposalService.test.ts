@@ -30,11 +30,11 @@ describe('topicProposalService', () => {
   })
 
   describe('computeTopicDeadlineStatus', () => {
-    it('trả về NOT_CONFIGURED khi không có dữ liệu deadline hoặc thiếu ngày', () => {
+    it('trả về NOT_CONFIGURED khi không có dữ liệu deadline hoặc thiếu ngày, GVHD vẫn duyệt được', () => {
       expect(computeTopicDeadlineStatus(null)).toEqual({
         status: 'NOT_CONFIGURED',
         label: 'Chưa có',
-        canTeacherReview: false,
+        canTeacherReview: true,
         startDate: null,
         endDate: null,
       })
@@ -50,7 +50,7 @@ describe('topicProposalService', () => {
       ).toEqual({
         status: 'NOT_CONFIGURED',
         label: 'Chưa có',
-        canTeacherReview: false,
+        canTeacherReview: true,
         startDate: null,
         endDate: null,
       })
@@ -70,7 +70,7 @@ describe('topicProposalService', () => {
       expect(res.label).toContain('Đã hết hạn')
     })
 
-    it('trả về NOT_STARTED khi thời gian hiện tại trước startDate', () => {
+    it('trả về NOT_STARTED khi thời gian hiện tại trước startDate, GVHD vẫn duyệt được', () => {
       const futureDeadline: DeadlineMilestone = {
         code: 'SV_CHINH_SUA_NOP_LAI_DE_CUONG',
         name: 'Hạn đề cương',
@@ -80,7 +80,7 @@ describe('topicProposalService', () => {
       }
       const res = computeTopicDeadlineStatus(futureDeadline)
       expect(res.status).toBe('NOT_STARTED')
-      expect(res.canTeacherReview).toBe(false)
+      expect(res.canTeacherReview).toBe(true)
       expect(res.label).toContain('Chưa mở')
     })
 

@@ -47,6 +47,7 @@ import type {
 import { defenseEvaluationService } from '../services/defenseEvaluation.service'
 import { RubricSheetExportActions } from './RubricSheetExportActions'
 import { RubricScoreTable } from './RubricScoreTable'
+import { getScoreInputError } from '../utils/scoreInputValidation'
 import { StudentMinutesDialog } from './StudentMinutesDialog'
 import { ProgressStatusBadge } from './ProgressStatusBadge'
 import {
@@ -794,7 +795,10 @@ const EvaluationForm: React.FC<EvaluationFormProps> = ({ board, item, evaluation
     const next: Record<string, string> = {}
     criteria.forEach((c) => {
       const v = scores[c.criteriaPublicId]?.trim() ?? ''
-      if (v === '') {
+      const inputError = getScoreInputError(v)
+      if (inputError) {
+        next[c.criteriaPublicId] = inputError
+      } else if (v === '') {
         if (submit) next[c.criteriaPublicId] = 'Bắt buộc'
       } else if (!SCORE_REGEX.test(v)) {
         next[c.criteriaPublicId] = '0–10, 1 số lẻ'
@@ -911,7 +915,19 @@ const EvaluationForm: React.FC<EvaluationFormProps> = ({ board, item, evaluation
           <RubricScoreTable
             groups={rubricGroups}
             values={scores}
-            onChange={(id, value) => setScores((prev) => ({ ...prev, [id]: value }))}
+            onChange={(id, value) => {
+              setScores((prev) => ({ ...prev, [id]: value }))
+              // Báo lỗi ngay khi gõ chữ cái hoặc số âm; hợp lệ thì xóa lỗi cũ của ô
+              const inputError = getScoreInputError(value)
+              setErrors((prev) => {
+                if (inputError) return { ...prev, [id]: inputError }
+                if (!(id in prev)) return prev
+                const next = { ...prev }
+                delete next[id]
+                return next
+              })
+            }}
+            textInput
             disabled={locked}
             errors={errors}
             total={hasAnyScore ? total : null}

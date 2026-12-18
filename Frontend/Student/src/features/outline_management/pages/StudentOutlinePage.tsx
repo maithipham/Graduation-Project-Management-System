@@ -28,7 +28,6 @@ import {
   formatOutlineDeadlineName,
   getOutlineSubmissionDeadlineBoxDisplay,
   getOutlineSubmissionDeadlineDisplay,
-  getOutlineDeadlineDisplay,
   getOutlineSubmitState,
   hasDistinctTopicDeadline,
 } from '../utils/outlineDeadline'
@@ -190,15 +189,11 @@ export default function StudentOutlinePage() {
     (isChange
       ? 'Thời hạn nộp đề cương (áp dụng cho đổi tên đề tài)'
       : 'Thời hạn chốt tên đề tài')
-  // Đổi tên: check hạn giống nộp đề cương (bỏ giờ bắt đầu, chỉ khóa khi quá giờ kết thúc nếu có).
-  // Chốt tên lần đầu: chỉ mở khi deadlineStatus === 'OPEN'
-  const deadlineDisplay = isChange
-    ? getOutlineSubmissionDeadlineDisplay(topicOverview, {
-      fallbackName: topicDeadlineLabel,
-    })
-    : getOutlineDeadlineDisplay(topicOverview, {
-      fallbackName: topicDeadlineLabel,
-    })
+  // Chốt tên lần đầu và đổi tên: check hạn giống nộp đề cương
+  // (chưa có mốc hoặc chưa tới giờ bắt đầu vẫn gửi được, chỉ khóa khi quá giờ kết thúc nếu có).
+  const deadlineDisplay = getOutlineSubmissionDeadlineDisplay(topicOverview, {
+    fallbackName: topicDeadlineLabel,
+  })
   const isBlockedByDeadline = !deadlineDisplay.isOpenForStudent
   const canEditTopic =
     isCurrentSemester &&
