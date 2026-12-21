@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/shared/types'
 import { DefenseScheduleBoard } from '@/features/lecturer/defense_management/components/DefenseScheduleBoard'
 import {
@@ -165,6 +165,15 @@ describe('chia sinh viên vào ca', () => {
 })
 
 describe('DefenseScheduleBoard', () => {
+  // Cố định "bây giờ" trước giờ bắt đầu các ca mẫu (ngày 10/12/2026), chỉ giả lập Date để userEvent vẫn chạy
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-10T07:00:00'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('ca mặc định thu gọn, tiêu đề chỉ có ngày, giờ bắt đầu, số SV; mở ra mới thấy sinh viên', async () => {
     const user = userEvent.setup()
     renderBoard()
@@ -467,6 +476,27 @@ describe('DefenseScheduleBoard', () => {
     const select = screen.getByRole('combobox', { name: 'Chuyển ca - Nguyễn Văn An' })
     expect(select).toBeDisabled()
     expect(select).toHaveAttribute('title', expect.stringContaining('Không đổi được ca'))
+  })
+
+  it('ca đã đến giờ bắt đầu thì khóa chuyển ca và ẩn nút gỡ ca', async () => {
+    vi.setSystemTime(new Date('2026-12-10T08:30:00'))
+    const user = userEvent.setup()
+    renderBoard()
+    await user.click(await screen.findByRole('button', { name: /^Ca A/ }))
+
+    const select = screen.getByRole('combobox', { name: 'Chuyển ca - Nguyễn Văn An' })
+    expect(select).toBeDisabled()
+    expect(select).toHaveAttribute('title', expect.stringContaining('Ca đã đến giờ bắt đầu'))
+    expect(screen.queryByTitle('Gỡ khỏi ca')).not.toBeInTheDocument()
+  })
+
+  it('ca đã kết thúc nhưng chưa chốt vẫn khóa chuyển ca', async () => {
+    vi.setSystemTime(new Date('2026-12-10T11:00:00'))
+    const user = userEvent.setup()
+    renderBoard()
+    await user.click(await screen.findByRole('button', { name: /^Ca A/ }))
+
+    expect(screen.getByRole('combobox', { name: 'Chuyển ca - Nguyễn Văn An' })).toBeDisabled()
   })
 
   it('danh sách sinh viên chỉ hiện sinh viên đủ điều kiện bảo vệ', async () => {

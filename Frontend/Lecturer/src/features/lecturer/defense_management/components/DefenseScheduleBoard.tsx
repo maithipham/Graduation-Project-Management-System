@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   Calendar,
   CalendarDays,
@@ -107,6 +107,12 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
   const [editingStudent, setEditingStudent] = useState<DefenseSlot | null>(null)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
+  // Giờ hiện tại, cập nhật mỗi phút để ca vừa đến giờ bắt đầu tự khóa chuyển / gỡ ca
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
   const [editingShift, setEditingShift] = useState<DefenseShift | null>(null)
   // Ca đang mở chi tiết (mặc định thu gọn)
   const [expandedShiftIds, setExpandedShiftIds] = useState<Set<string>>(new Set())
@@ -157,6 +163,16 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
     [scheduleData?.sessions],
   )
 
+  // Ca đã đến giờ bắt đầu (đang diễn ra hoặc đã qua): không chuyển / gỡ sinh viên ra khỏi ca,
+  // chỉ còn đổi vị trí trong chính ca đó (BE cũng chặn, lỗi 3222)
+  const startedShiftIds = useMemo(
+    () =>
+      new Set(
+        shifts.filter((s) => new Date(`${s.date}T${s.startTime}`).getTime() <= now).map((s) => s.id),
+      ),
+    [shifts, now],
+  )
+
   // Ca chứa sinh viên: chỉ theo sessionPublicId của BE (BE sửa / xóa ca cũng chỉ tác động nhóm này).
   // Không suy ra ca theo giờ: sinh viên chưa gắn ca nằm ở khối "chưa thuộc ca nào"
   const getStudentShiftId = (student: DefenseSlot): string | null =>
@@ -197,6 +213,7 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
     if (!student.canSchedule || student.sessionPublicId === shift.id) return
     if (finalizedShiftIds.has(shift.id)) return
     if (student.sessionPublicId && finalizedShiftIds.has(student.sessionPublicId)) return
+    if (student.sessionPublicId && startedShiftIds.has(student.sessionPublicId)) return
 
     // slotOrder là vị trí trong ca: 1 = xếp lên đầu ca được chuyển đến.
     // BE tự đánh lại STT toàn Hội đồng theo thứ tự ca (ca cũ được dồn số, không để trống)
@@ -221,6 +238,7 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
   // Gỡ 1 sinh viên khỏi ca
   const handleRemoveStudentFromShift = (student: DefenseSlot) => {
     if (!scheduleData?.canSchedule || !student.canUnschedule) return
+    if (student.sessionPublicId && startedShiftIds.has(student.sessionPublicId)) return
     setPendingConfirm({
       title: 'Gỡ ca bảo vệ',
       description: `Xác nhận gỡ ca bảo vệ của sinh viên ${student.studentName} (${student.studentCode})?`,
@@ -290,6 +308,8 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
     )
     const reason = currentShiftId && finalizedShiftIds.has(currentShiftId)
       ? 'Ca đã chốt, không chuyển được sinh viên sang ca khác'
+      : currentShiftId && startedShiftIds.has(currentShiftId)
+      ? 'Ca đã đến giờ bắt đầu, không chuyển được sinh viên sang ca khác'
       : !student.canSchedule
       ? isMove
         ? 'Không đổi được ca: sinh viên đã hoàn tất bảo vệ hoặc không còn đủ điều kiện'
@@ -628,7 +648,7 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
                                   </button>
-                                  {sv.canUnschedule && (
+                                  {sv.canUnschedule && !(sv.sessionPublicId && startedShiftIds.has(sv.sessionPublicId)) && (
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -673,7 +693,11 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
         councilPublicId={councilPublicId}
         student={editingStudent}
         positionInSession={editingPosition}
-        sessions={shifts}
+        sessions={
+          editingStudent?.sessionPublicId && startedShiftIds.has(editingStudent.sessionPublicId)
+            ? shifts.filter((s) => s.id === editingStudent.sessionPublicId)
+            : shifts
+        }
         defaultRoom={scheduleData.location}
       />
 
