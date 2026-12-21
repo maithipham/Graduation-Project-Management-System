@@ -7,7 +7,6 @@ import type {
   GetSupervisorRequestsParams,
   SupervisorRequestCounts,
   SupervisorRequestItem,
-  SupervisorTabStatus,
   TeacherAdvisorRegistrationListResponse,
 } from '../types/supervisorRegistration.types'
 
@@ -46,23 +45,6 @@ const ASSIGNED_TAB_STATUSES: ReadonlySet<ApiRegistrationStatus> = new Set([
   'ASSIGNED_BY_HOD',
 ])
 
-const mapTabToApiStatus = (
-  status?: SupervisorTabStatus,
-): ApiRegistrationStatus | undefined => {
-  switch (status) {
-    case 'pending':
-      return 'PENDING'
-    case 'rejected':
-      return 'REJECTED'
-    case 'assigned':
-      return 'ASSIGNED_BY_HOD'
-    // tab 'approved' gồm nhiều trạng thái (TEACHER_APPROVED, HOD_APPROVED, HOD_REJECTED), BE chỉ nhận 1 enum nên không truyền status để lấy toàn bộ rồi lọc
-    case 'approved':
-    default:
-      return undefined
-  }
-}
-
 const mapRequest = (
   item: AdvisorRegistrationResponse,
 ): SupervisorRequestItem => ({
@@ -92,7 +74,7 @@ export const supervisorRegistrationService = {
     >(API_ENDPOINTS.lecturer.base, {
       params: {
         semesterPublicId: params.semesterPublicId,
-        status: mapTabToApiStatus(params.status),
+        // Không gửi status: luôn lấy đủ danh sách để mọi tab đếm cùng một quy tắc, tránh số trên tab nhảy khi đổi tab
         keyword: params.keyword?.trim() || undefined,
       },
     })
@@ -116,36 +98,16 @@ export const supervisorRegistrationService = {
                 )
               : rawRegistrations
 
-    // Đếm số lượng theo từng tab:
-    // Khi lấy toàn bộ danh sách (tab approved hoặc không truyền status), đếm trực tiếp từ danh sách trả về để khớp chính xác các tab gộp/tách.
-    const hasFullList = !params.status || params.status === 'approved'
-    const assignedFromApi = (data as { assignedCount?: number } | undefined)?.assignedCount
-    const calculatedAssigned =
-      assignedFromApi !== undefined
-        ? assignedFromApi
-        : Math.max(
-            0,
-            (data?.totalCount ?? 0) -
-              (data?.pendingCount ?? 0) -
-              (data?.approvedCount ?? 0) -
-              (data?.rejectedCount ?? 0),
-          )
-
-    const counts: SupervisorRequestCounts = hasFullList
-      ? {
-          pending: rawRegistrations.filter((item) => item.status === 'PENDING').length,
-          approved: rawRegistrations.filter((item) => APPROVED_TAB_STATUSES.has(item.status)).length,
-          rejected: rawRegistrations.filter((item) => REJECTED_TAB_STATUSES.has(item.status)).length,
-          assigned: rawRegistrations.filter((item) => ASSIGNED_TAB_STATUSES.has(item.status)).length,
-          all: data?.totalCount ?? rawRegistrations.length,
-        }
-      : {
-          pending: data?.pendingCount ?? 0,
-          approved: data?.approvedCount ?? 0,
-          rejected: data?.rejectedCount ?? 0,
-          assigned: calculatedAssigned,
-          all: data?.totalCount ?? 0,
-        }
+    // Đếm số lượng theo từng tab từ chính danh sách trả về, cùng quy tắc với bộ lọc ở trên.
+    // Không dùng pendingCount/approvedCount/rejectedCount của BE vì BE xếp HOD_REJECTED vào "từ chối",
+    // còn giao diện xếp vào tab "Đã duyệt" (GV đã duyệt, TBM từ chối sau).
+    const counts: SupervisorRequestCounts = {
+      pending: rawRegistrations.filter((item) => item.status === 'PENDING').length,
+      approved: rawRegistrations.filter((item) => APPROVED_TAB_STATUSES.has(item.status)).length,
+      rejected: rawRegistrations.filter((item) => REJECTED_TAB_STATUSES.has(item.status)).length,
+      assigned: rawRegistrations.filter((item) => ASSIGNED_TAB_STATUSES.has(item.status)).length,
+      all: rawRegistrations.length,
+    }
 
     return {
       items: filteredRegistrations.map(mapRequest),

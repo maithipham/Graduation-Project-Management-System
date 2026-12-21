@@ -148,6 +148,15 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
     [scheduleData?.sessions],
   )
 
+  // Ca đã chốt: không chuyển sinh viên vào / ra, không sửa, không gỡ (BE cũng chặn)
+  const finalizedShiftIds = useMemo(
+    () =>
+      new Set(
+        (scheduleData?.sessions ?? []).filter((s) => s.finalizedAt).map((s) => s.sessionPublicId),
+      ),
+    [scheduleData?.sessions],
+  )
+
   // Ca chứa sinh viên: chỉ theo sessionPublicId của BE (BE sửa / xóa ca cũng chỉ tác động nhóm này).
   // Không suy ra ca theo giờ: sinh viên chưa gắn ca nằm ở khối "chưa thuộc ca nào"
   const getStudentShiftId = (student: DefenseSlot): string | null =>
@@ -173,22 +182,28 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
   // Sinh viên đã có giờ nhưng chưa gắn với ca nào đang có (dữ liệu cũ)
   const orphanStudents = assignedStudents.filter((s) => getStudentShiftId(s) === null)
 
+  // Vị trí hiện tại trong ca của sinh viên đang sửa (1 = đầu ca), làm giá trị mặc định cho dialog
+  const editingPosition = (() => {
+    if (!editingStudent?.sessionPublicId) return undefined
+    const index = assignedStudents
+      .filter((s) => s.sessionPublicId === editingStudent.sessionPublicId)
+      .sort((a, b) => (a.slotOrder ?? 0) - (b.slotOrder ?? 0))
+      .findIndex((s) => s.defenseAssignmentPublicId === editingStudent.defenseAssignmentPublicId)
+    return index >= 0 ? index + 1 : undefined
+  })()
+
   // Xếp / chuyển 1 sinh viên vào ca: giờ bảo vệ lấy theo ca (BE tự đặt), sinh viên cùng ca chung giờ
   const handleMoveStudent = (student: DefenseSlot, shift: DefenseShift) => {
     if (!student.canSchedule || student.sessionPublicId === shift.id) return
+    if (finalizedShiftIds.has(shift.id)) return
+    if (student.sessionPublicId && finalizedShiftIds.has(student.sessionPublicId)) return
 
-    // Sinh viên đã có số thứ tự thì giữ; sinh viên mới lấy số nhỏ nhất chưa ai dùng trong Hội đồng
-    const usedOrders = new Set(allStudents.map((s) => s.slotOrder))
-    let slotOrder = student.slotOrder
-    if (!slotOrder) {
-      slotOrder = 1
-      while (usedOrders.has(slotOrder)) slotOrder++
-    }
-
+    // slotOrder là vị trí trong ca: 1 = xếp lên đầu ca được chuyển đến.
+    // BE tự đánh lại STT toàn Hội đồng theo thứ tự ca (ca cũ được dồn số, không để trống)
     scheduleSlotMutation.mutate({
       defenseAssignmentPublicId: student.defenseAssignmentPublicId,
       data: {
-        slotOrder,
+        slotOrder: 1,
         room: student.room || scheduleData?.location || null,
         sessionPublicId: shift.id,
       },
@@ -270,8 +285,12 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
     label: 'Chuyển ca' | 'Xếp vào ca' = 'Chuyển ca',
   ) => {
     const isMove = label === 'Chuyển ca'
-    const targets = shifts.filter((shift) => shift.id !== currentShiftId)
-    const reason = !student.canSchedule
+    const targets = shifts.filter(
+      (shift) => shift.id !== currentShiftId && !finalizedShiftIds.has(shift.id),
+    )
+    const reason = currentShiftId && finalizedShiftIds.has(currentShiftId)
+      ? 'Ca đã chốt, không chuyển được sinh viên sang ca khác'
+      : !student.canSchedule
       ? isMove
         ? 'Không đổi được ca: sinh viên đã hoàn tất bảo vệ hoặc không còn đủ điều kiện'
         : 'Chưa xếp được ca: sinh viên chưa đủ điều kiện bảo vệ'
@@ -595,7 +614,7 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
                               </div>
 
                               {/* Hành động chuyển ca, sửa & gỡ */}
-                              {canEdit && (
+                              {canEdit && !(sv.sessionPublicId && finalizedShiftIds.has(sv.sessionPublicId)) && (
                                 <div className="flex items-center gap-1 shrink-0">
                                   {renderSessionSelect(sv, sv.sessionPublicId ?? null)}
                                   <button
@@ -653,6 +672,7 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
         onOpenChange={setIsEditDialogOpen}
         councilPublicId={councilPublicId}
         student={editingStudent}
+        positionInSession={editingPosition}
         sessions={shifts}
         defaultRoom={scheduleData.location}
       />

@@ -26,6 +26,7 @@ export const STUDENT_STATUS_OPTIONS: { value: StudentThesisStatus; label: string
   { value: 'STAGE_2_TOPIC_CONFIRMED', label: 'Đã chốt tên đề tài' },
   { value: 'STAGE_3_OUTLINE_APPROVED', label: 'Đã duyệt đề cương' },
   { value: 'STAGE_4_REPORT_APPROVED', label: 'Đã duyệt báo cáo' },
+  { value: 'FAILED_REVIEW', label: 'Không đạt phản biện' },
   { value: 'STAGE_5_REVIEW_PASSED', label: 'Đạt phản biện' },
   { value: 'STAGE_6_DEFENSE_COMPLETED', label: 'Đã bảo vệ hội đồng' },
   { value: 'DISQUALIFIED', label: 'Bị đình chỉ / Không đủ điều kiện đi tiếp' },

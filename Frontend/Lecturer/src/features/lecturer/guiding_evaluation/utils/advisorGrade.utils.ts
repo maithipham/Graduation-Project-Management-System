@@ -176,6 +176,23 @@ export function isBelowAdvisorPassScore(
   return score < (passScore ?? ADVISOR_PASS_SCORE)
 }
 
+/**
+ * Câu cảnh báo khi điểm hướng dẫn tạm tính dưới ngưỡng đạt.
+ * - SV đã vào phản biện / ra Hội đồng (`scoreFloorLocked`): không được nộp điểm này.
+ * - Các giai đoạn trước: nộp được, SV sẽ trượt.
+ */
+export function getAdvisorBelowPassMessage(
+  score: number | null | undefined,
+  passScore: number | null | undefined,
+  scoreFloorLocked: boolean | null | undefined,
+): string {
+  const threshold = passScore ?? ADVISOR_PASS_SCORE
+  if (scoreFloorLocked) {
+    return `Sinh viên đã vào phản biện / ra Hội đồng: điểm hướng dẫn phải từ ${threshold} trở lên, không thể nộp điểm ${score ?? ''}.`
+  }
+  return `Điểm hướng dẫn dưới ${threshold}: khi nộp, sinh viên sẽ bị trượt đồ án và không được tham gia phản biện.`
+}
+
 export function computeAdvisorGradePreview(
   groups: AdvisorGradeGroup[],
   scores: AdvisorGradeScores,

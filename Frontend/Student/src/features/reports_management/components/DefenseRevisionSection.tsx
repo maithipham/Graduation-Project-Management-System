@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { AlertTriangle, Clock, FilePen, History, Upload } from 'lucide-react'
+import { Clock, FilePen, History, Upload } from 'lucide-react'
 import { useMyInfo } from '@/features/auth'
 import { Skeleton } from '@/shared/components/ui'
 import { cn, formatDate, formatStudentDocumentDisplayName } from '@/shared/utils'
@@ -143,7 +143,7 @@ export const DefenseRevisionSection: React.FC = () => {
         </button>
       </div>
 
-      <div className="p-5 grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs text-slate-600">
+      <div className="p-5 text-xs text-slate-600">
         {/* Yêu cầu của Hội đồng */}
         <div className="space-y-2">
           <div className="text-slate-500">
@@ -178,61 +178,6 @@ export const DefenseRevisionSection: React.FC = () => {
             >
               {lockedReason}
             </p>
-          )}
-        </div>
-
-        {/* Bản nộp mới nhất + nhận xét người duyệt */}
-        <div className="space-y-2">
-          <div className="font-semibold text-slate-800">Bản nộp mới nhất</div>
-          {!revision.submittedAt ? (
-            <p className="text-slate-500">Bạn chưa nộp bản sửa nào.</p>
-          ) : (
-            <>
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-slate-500 shrink-0">Báo cáo đã sửa:</span>
-                <FileLink
-                  url={revision.revisedReportFile}
-                  name={formatStudentDocumentDisplayName(
-                    studentDisplayName,
-                    'report',
-                    revision.revisedReportFileName || 'Báo cáo',
-                  )}
-                  fallback="Báo cáo"
-                />
-              </div>
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-slate-500 shrink-0">Bản giải trình:</span>
-                <FileLink
-                  url={revision.explanationFile}
-                  name={revision.explanationFileName}
-                  fallback="Giải trình"
-                />
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-slate-500">Thời gian nộp:</span>
-                <span className="font-medium text-slate-800">
-                  {formatDate(revision.submittedAt, 'full')}
-                </span>
-              </div>
-            </>
-          )}
-          {revision.reviewNote && (
-            <div
-              role={revision.status === 'RETURNED' ? 'alert' : undefined}
-              className={cn(
-                'mt-1 rounded-lg p-2.5 border space-y-1',
-                revision.status === 'RETURNED'
-                  ? 'bg-rose-50 border-rose-200 text-rose-800'
-                  : 'bg-slate-50 border-slate-200/70 text-slate-700',
-              )}
-            >
-              <div className="font-semibold flex items-center gap-1.5">
-                {revision.status === 'RETURNED' && <AlertTriangle className="w-4 h-4 shrink-0" />}
-                {revision.status === 'RETURNED' ? 'Lý do trả lại' : 'Nhận xét'}
-                {revision.reviewerName ? ` (${revision.reviewerName})` : ''}:
-              </div>
-              <p className="whitespace-pre-line wrap-break-word">{revision.reviewNote}</p>
-            </div>
           )}
         </div>
       </div>

@@ -105,6 +105,10 @@ interface FinalReportReviewModalProps {
   onSubmitReview: (payload: ReviewFinalReportPayload) => Promise<void>;
 }
 
+/** Thông báo khi tỷ lệ đạo văn > 35% (chỉ cấm Duyệt, vẫn được Yêu cầu sửa / Từ chối) */
+const PLAGIARISM_OVER_LIMIT_MESSAGE =
+  "Tỷ lệ đạo văn vượt quá 35%, không đủ điều kiện phê duyệt Đạt";
+
 /**
  * Lý do không nhận tỷ lệ từ file (null = hệ thống và AI đọc ra cùng con số).
  * GVHD không tự nhập tỷ lệ, nên mọi trường hợp còn lại đều yêu cầu chọn lại file.
@@ -157,7 +161,7 @@ function createReviewSchema(allowedDecisions: FinalReportDecision[]) {
     .refine(
       (data) => !(data.decision === "APPROVED" && data.plagiarismRate > 35),
       {
-        message: "Tỷ lệ đạo văn vượt quá 35%, không đủ điều kiện phê duyệt Đạt",
+        message: PLAGIARISM_OVER_LIMIT_MESSAGE,
         path: ["plagiarismRate"],
       },
     );
@@ -532,7 +536,12 @@ const FinalReportReviewModalContent: React.FC<{
             <FormField
               label="Tỷ lệ đạo văn (%)"
               required
-              error={errors.plagiarismRate?.message}
+              error={
+                // Tỷ lệ > 35%: luôn hiện đúng 1 dòng đỏ, kể cả sau khi FE tự đổi quyết định khỏi Duyệt
+                isRateConfirmed && isPlagiarismOverLimit
+                  ? PLAGIARISM_OVER_LIMIT_MESSAGE
+                  : errors.plagiarismRate?.message
+              }
             >
               <Input
                 type="number"
@@ -547,7 +556,7 @@ const FinalReportReviewModalContent: React.FC<{
                 {...register("plagiarismRate", { valueAsNumber: true })}
               />
             </FormField>
-            {isRateConfirmed && (
+            {isRateConfirmed && !isPlagiarismOverLimit && (
               <p className="-mt-2 text-[12.5px] font-semibold text-emerald-700 flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 Hệ thống đã tự đọc tỷ lệ từ file, AI đối chiếu khớp.

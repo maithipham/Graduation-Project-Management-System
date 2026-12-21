@@ -133,6 +133,8 @@ export interface AdvisorGradeSheet {
   /** Phiếu `SUBMITTED` chưa khóa vẫn `true` (nộp lại được) */
   canEdit: boolean
   readonlyReason: AdvisorGradeReadonlyReason | null
+  /** SV đã vào phản biện (đã gán Hội đồng) hoặc đã đạt phản biện: điểm hướng dẫn nộp lên phải đạt `passScore` */
+  scoreFloorLocked?: boolean
 }
 
 export interface AdvisorGradeDetailBody {

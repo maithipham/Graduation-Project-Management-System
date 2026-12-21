@@ -2,7 +2,7 @@ import { cn } from '@/shared/utils/cn'
 import type { StudentThesisStatus } from '../types'
 
 // Màu theo tiến độ: vàng = chưa đăng ký GVHD, cam = đã gửi đơn chờ duyệt, xanh = đã có GVHD / đang làm,
-// tím = qua các mốc duyệt, xanh lá = đã bảo vệ, đỏ = bị đình chỉ. Chữ hiển thị luôn là statusLabel của BE
+// tím = qua các mốc duyệt, xanh lá = đã bảo vệ, hồng = không đạt phản biện, đỏ = bị đình chỉ. Chữ hiển thị luôn là statusLabel của BE
 const STATUS_STYLES: Record<StudentThesisStatus, string> = {
   STAGE_1_REGISTERING_ADVISOR: 'border-amber-200 bg-amber-50 text-amber-700',
   STAGE_1_ADVISOR_REQUESTED: 'border-orange-200 bg-orange-50 text-orange-700',
@@ -10,6 +10,7 @@ const STATUS_STYLES: Record<StudentThesisStatus, string> = {
   STAGE_2_TOPIC_CONFIRMED: 'border-blue-200 bg-blue-50 text-blue-700',
   STAGE_3_OUTLINE_APPROVED: 'border-indigo-200 bg-indigo-50 text-indigo-700',
   STAGE_4_REPORT_APPROVED: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+  FAILED_REVIEW: 'border-rose-200 bg-rose-50 text-rose-700',
   STAGE_5_REVIEW_PASSED: 'border-violet-200 bg-violet-50 text-violet-700',
   STAGE_6_DEFENSE_COMPLETED: 'border-green-200 bg-green-50 text-green-700',
   DISQUALIFIED: 'border-red-200 bg-red-50 text-red-700',

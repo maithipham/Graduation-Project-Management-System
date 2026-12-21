@@ -24,6 +24,7 @@ import {
   getSubmitBlockers,
   isAdvisorGradeAlreadySubmittedError,
   isAdvisorGradeLockingError,
+  getAdvisorBelowPassMessage,
   isBelowAdvisorPassScore,
   parseScoreInput,
   toAdvisorGradeSheetBody,
@@ -184,6 +185,7 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
     setSubmitAttempted(true)
     setNotice(null)
     if (invalidIds.size > 0 || blockers.missingCriteriaIds.length > 0 || blockers.missingComment) return
+    if (submitBlockedByFloor) return
     setConfirmSubmit(true)
   }
 
@@ -223,7 +225,9 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
     preview.totalCriteria > 0 &&
     preview.gradedCount === preview.totalCriteria &&
     isBelowAdvisorPassScore(preview.advisorScore, passScore)
-  const belowPassMessage = `Điểm hướng dẫn dưới ${passScore ?? 5.5}: khi nộp, sinh viên sẽ bị trượt đồ án và không được tham gia phản biện.`
+  // SV đã vào phản biện / ra Hội đồng: điểm dưới ngưỡng thì không cho nộp (BE cũng chặn, mã 3221)
+  const submitBlockedByFloor = belowPassScore && sheet?.scoreFloorLocked === true
+  const belowPassMessage = getAdvisorBelowPassMessage(preview.advisorScore, passScore, sheet?.scoreFloorLocked)
   const studentName = sheet?.student?.fullName ?? topic.studentName
   const studentCode = sheet?.student?.studentCode ?? topic.studentCode
 
@@ -403,7 +407,7 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
               <Button variant="outline" disabled={submitSheet.isPending} onClick={() => setConfirmSubmit(false)}>
                 Quay lại
               </Button>
-              <Button disabled={submitSheet.isPending} onClick={handleConfirmSubmit}>
+              <Button disabled={submitSheet.isPending || submitBlockedByFloor} onClick={handleConfirmSubmit}>
                 <Send />
                 {submitSheet.isPending ? 'Đang nộp...' : isSubmitted ? 'Xác nhận nộp lại' : 'Xác nhận nộp'}
               </Button>
@@ -422,7 +426,7 @@ function AdvisorGradingDialogBody({ topic, onClose }: AdvisorGradingDialogProps 
                       {saveDraft.isPending ? 'Đang lưu...' : 'Lưu nháp'}
                     </Button>
                   )}
-                  <Button disabled={isBusy} onClick={handleSubmitClick}>
+                  <Button disabled={isBusy || submitBlockedByFloor} onClick={handleSubmitClick}>
                     <Send />
                     {isSubmitted ? 'Nộp lại' : 'Nộp phiếu'}
                   </Button>

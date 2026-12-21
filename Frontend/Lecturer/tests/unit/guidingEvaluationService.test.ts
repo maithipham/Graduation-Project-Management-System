@@ -196,14 +196,42 @@ describe('guidingEvaluationService & helpers', () => {
     const closedItem = mapFinalReportToGuidingItem(
       createMockDto({ deadlineStatus: 'CLOSED' }),
     )
-    expect(canLecturerSubmitProgressReport(closedItem)).toBe(false)
-    expect(getProgressUploadBlockedReason(closedItem)).toBe('Đã hết hạn nộp phiếu theo dõi')
+    // Đã quá hạn / mốc đã đóng vẫn cho GVHD nộp phiếu theo dõi
+    expect(canLecturerSubmitProgressReport(closedItem)).toBe(true)
+    expect(getProgressUploadBlockedReason(closedItem)).toBeNull()
 
     const coLecturerItem = mapFinalReportToGuidingItem(
       createMockDto({ canSubmitProgressReport: false }),
     )
     expect(canLecturerSubmitProgressReport(coLecturerItem)).toBe(false)
     expect(getProgressUploadBlockedReason(coLecturerItem)).toBe('Đồng hướng dẫn (Chỉ xem)')
+  })
+
+  it('allows progress report regardless of topic status, including DISQUALIFIED', () => {
+    // Đề tài bị đình chỉ / đã hoàn thành / đã hủy vẫn cho GVHD nộp phiếu theo dõi
+    for (const topicStatus of ['DISQUALIFIED', 'COMPLETED', 'CANCELLED', 'OFFICIAL'] as const) {
+      const item = mapFinalReportToGuidingItem(createMockDto({ topicStatus }))
+      expect(canLecturerSubmitProgressReport(item)).toBe(true)
+      expect(getProgressUploadBlockedReason(item)).toBeNull()
+    }
+  })
+
+  it('allows progress report from STAGE_3_OUTLINE_APPROVED onwards and blocks earlier stages', () => {
+    for (const stage of [
+      'STAGE_4_REPORT_APPROVED',
+      'STAGE_5_REVIEW_PASSED',
+      'STAGE_6_DEFENSE_COMPLETED',
+    ]) {
+      const item = mapFinalReportToGuidingItem(createMockDto({ currentStage: stage }))
+      expect(canLecturerSubmitProgressReport(item)).toBe(true)
+      expect(getProgressUploadBlockedReason(item)).toBeNull()
+    }
+
+    const stage2Item = mapFinalReportToGuidingItem(
+      createMockDto({ currentStage: 'STAGE_2_TOPIC_CONFIRMED' }),
+    )
+    expect(canLecturerSubmitProgressReport(stage2Item)).toBe(false)
+    expect(getProgressUploadBlockedReason(stage2Item)).toBe('Đề tài chưa được duyệt đề cương')
   })
 
   it('formats supervisor progress deadline display states accurately', () => {

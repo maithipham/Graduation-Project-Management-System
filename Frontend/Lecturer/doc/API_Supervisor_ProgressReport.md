@@ -13,7 +13,7 @@ Tài liệu hướng dẫn kết nối Frontend với Backend (`tlu_gpms_system`
 ## 1. Tổng quan Nghiệp vụ & Quy tắc Phân quyền
 
 ```
-       [ Đề tài đang ở giai đoạn làm báo cáo (STAGE_3_OUTLINE_APPROVED) & status = IN_PROGRESS ]
+       [ Đề tài từ giai đoạn đã duyệt đề cương (>= STAGE_3_OUTLINE_APPROVED), mọi trạng thái đề tài ]
                                              │
                                              ▼
             GVHD gọi: GET /report/supervisor-list?semesterId={uuid}&status={status?}
@@ -23,9 +23,9 @@ Tài liệu hướng dẫn kết nối Frontend với Backend (`tlu_gpms_system`
           ▼                                                                     ▼
   [Là GVHD đồng hướng dẫn]                                              [Là GVHD chính]
   canSubmitProgressReport = false                            canSubmitProgressReport = true
-  -> Chỉ được xem danh sách &                                -> Khi stage == STAGE_3_OUTLINE_APPROVED,
-     chi tiết (GET /report/{publicId})                          topicStatus == IN_PROGRESS và
-     (Gọi nộp phiếu -> 403 FORBIDDEN)                           deadlineStatus ∈ {"OPEN", "EXTENDED"}:
+  -> Chỉ được xem danh sách &                                -> Khi stage >= STAGE_3_OUTLINE_APPROVED
+     chi tiết (GET /report/{publicId})                          (không phụ thuộc topicStatus)
+     (Gọi nộp phiếu -> 403 FORBIDDEN)                           (không phụ thuộc deadlineStatus):
                                                                 GVHD chính gọi POST /report/progress-report
                                                                 (topicPublicId + file + supervisorNote?)
                                                                         │
@@ -40,14 +40,14 @@ Tài liệu hướng dẫn kết nối Frontend với Backend (`tlu_gpms_system`
   - Danh sách `GET /report/supervisor-list` trả về đề tài của **cả GVHD chính (`lecturer`) lẫn đồng hướng dẫn (`coLecturer`)**.
   - **Chỉ GVHD chính (`topic.lecturer`)** mới được phép gọi `POST /report/progress-report`.
   - Nếu là **GVHD đồng hướng dẫn** (hoặc giảng viên không phụ trách đề tài), Backend chặn với lỗi `2001 - FORBIDDEN` (HTTP `403`). Trong danh sách trả về, cờ `canSubmitProgressReport` sẽ mang giá trị `false` để Frontend ẩn/khóa thao tác nộp phiếu.
-- **Khác biệt quan trọng về Deadline của Phiếu theo dõi tiến độ (`EXTENDED` vẫn nộp được)**:
-  - Mốc dùng chung cho GĐ 4 là `NOP_BAO_CAO_VA_PHIEU_THEO_DOI`.
-  - Khác với sinh viên (bị khóa khi mốc chuyển sang `EXTENDED`), **GVHD chính được phép nộp và cập nhật Phiếu theo dõi tiến độ cả trong thời gian nộp (`OPEN`) lẫn thời gian gia hạn chấm (`EXTENDED`)**, miễn là `startDate <= now <= endDate` và trạng thái mốc khác `COMPLETED`.
-  - Trước `startDate`, quá `endDate`, hoặc `status === COMPLETED` $\rightarrow$ `3096 - PROGRESS_REPORT_DEADLINE_CLOSED`.
-  - Học kỳ chưa cấu hình mốc $\rightarrow$ `3094 - REPORT_DEADLINE_NOT_FOUND`.
+- **Phiếu theo dõi tiến độ không bị giới hạn bởi mốc hạn nộp**:
+  - Mốc dùng chung cho GĐ 4 là `NOP_BAO_CAO_VA_PHIEU_THEO_DOI`; mốc này chỉ dùng để **hiển thị** hạn nộp cho GVHD.
+  - Khác với sinh viên (bị khóa khi mốc chuyển sang `EXTENDED` hoặc đã đóng), **GVHD chính được nộp và cập nhật Phiếu theo dõi tiến độ ở mọi trạng thái của mốc**: chưa cấu hình, chưa tới `startDate`, `OPEN`, `EXTENDED`, đã quá `endDate` hoặc `status === COMPLETED`.
+  - Backend không còn trả lỗi `3096 - PROGRESS_REPORT_DEADLINE_CLOSED` cho API nộp phiếu.
 - **Điều kiện đề tài để nộp / cập nhật Phiếu theo dõi tiến độ**:
-  - `topicStatus === 'IN_PROGRESS'` (nếu đã bị `DISQUALIFIED` / hủy báo `3057 - TOPIC_NOT_IN_PROGRESS`).
-  - `currentStage === 'STAGE_3_OUTLINE_APPROVED'` (nếu chưa duyệt đề cương hoặc đã duyệt Báo cáo Final lên `STAGE_4_REPORT_APPROVED` báo `3090 - REPORT_STAGE_INVALID`).
+  - **Không phụ thuộc `topicStatus`**: đề tài `IN_PROGRESS`, `DISQUALIFIED` (bị đình chỉ), `COMPLETED`, `CANCELLED` hay `OFFICIAL` đều nộp được. Backend không còn trả lỗi `3057 - TOPIC_NOT_IN_PROGRESS` cho API nộp phiếu; trạng thái đề tài giữ nguyên sau khi nộp.
+  - Học kỳ của đề tài phải đang `ONGOING` (nếu không báo `2001 - FORBIDDEN`).
+  - `currentStage >= STAGE_3_OUTLINE_APPROVED` (từ giai đoạn đã duyệt đề cương trở đi, kể cả sau khi Báo cáo Final đã được duyệt lên `STAGE_4_REPORT_APPROVED`; nếu chưa duyệt đề cương báo `3090 - REPORT_STAGE_INVALID`).
   - Mỗi đề tài có duy nhất 1 `ThesisProgressReport`. Gửi lại `POST /report/progress-report` khi còn hợp lệ sẽ **cập nhật đè** file mới và `supervisorNote` mới lên bản ghi hiện có.
 - **Quy định Validate File tải lên**:
   - File không được rỗng và có tên file gốc hợp lệ (`4000 - REPORT_FILE_EMPTY`).
@@ -215,11 +215,11 @@ Mỗi phần tử trong `GET /report/supervisor-list?semesterId={uuid}` đều c
 
 | Giá trị `deadlineStatus` | Ý nghĩa từ Backend | Cách hiển thị trên UI theo yêu cầu | Cho phép GVHD chính nộp/cập nhật phiếu? |
 |---|---|---|:---:|
-| `"NOT_CONFIGURED"` hoặc `"INACTIVE"` (hoặc `deadlineEndDate === null`) | Học kỳ chưa cấu hình hạn nộp | Hiển thị: **`Chưa có`** | Không |
-| `"NOT_STARTED"` | Đã cấu hình nhưng chưa tới `deadlineStartDate` | Hiển thị ngày bắt đầu – kết thúc kèm nhãn **`Chưa mở`** | Không |
+| `"NOT_CONFIGURED"` hoặc `"INACTIVE"` (hoặc `deadlineEndDate === null`) | Học kỳ chưa cấu hình hạn nộp | Hiển thị: **`Chưa có`** | **Có** |
+| `"NOT_STARTED"` | Đã cấu hình nhưng chưa tới `deadlineStartDate` | Hiển thị ngày bắt đầu – kết thúc kèm nhãn **`Chưa mở`** | **Có** |
 | `"OPEN"` | Đang trong thời gian mở (`startDate <= now <= endDate`) | Hiển thị hạn chót `formatDateTime(deadlineEndDate)` kèm nhãn **`Đang mở`** | **Có** |
 | `"EXTENDED"` | TBM gia hạn thời gian chấm (`startDate <= now <= endDate`) | Hiển thị hạn chót `formatDateTime(deadlineEndDate)` kèm nhãn **`Gia hạn chấm`** | **Có** *(GVHD vẫn nộp/cập nhật được phiếu)* |
-| `"CLOSED"` | Đã quá `deadlineEndDate` hoặc mốc đã `COMPLETED` | Hiển thị ngày hết hạn `formatDateTime(deadlineEndDate)` kèm chữ **`Đã hết hạn`** | Không |
+| `"CLOSED"` | Đã quá `deadlineEndDate` hoặc mốc đã `COMPLETED` | Hiển thị ngày hết hạn `formatDateTime(deadlineEndDate)` kèm chữ **`Đã hết hạn`** | **Có** *(chỉ hiển thị, không chặn nộp)* |
 
 ### Hàm Helper gợi ý hiển thị Hạn nộp Phiếu theo dõi cho GVHD
 
@@ -310,9 +310,7 @@ export const formatProgressDeadlineForSupervisor = (
 | **404** | `3049` | `THESIS_TOPIC_NOT_FOUND` | Không tìm thấy đề tài đồ án |
 | **404** | `3089` | `THESIS_FINAL_REPORT_NOT_FOUND` | Không tìm thấy báo cáo Final của đề tài |
 | **404** | `3094` | `REPORT_DEADLINE_NOT_FOUND` | Chưa cấu hình thời hạn nộp báo cáo cho học kỳ này |
-| **403** | `3096` | `PROGRESS_REPORT_DEADLINE_CLOSED` | Thời hạn nộp phiếu theo dõi tiến độ chưa mở hoặc đã kết thúc |
-| **409** | `3090` | `REPORT_STAGE_INVALID` | Đề tài chưa được duyệt đề cương hoặc không ở giai đoạn làm báo cáo (`currentStage != STAGE_3_OUTLINE_APPROVED`) |
-| **409** | `3057` | `TOPIC_NOT_IN_PROGRESS` | Đề tài không ở trạng thái đang thực hiện (`DISQUALIFIED` / `CANCELLED`) |
+| **409** | `3090` | `REPORT_STAGE_INVALID` | Đề tài chưa được duyệt đề cương hoặc không ở giai đoạn làm báo cáo (`currentStage < STAGE_3_OUTLINE_APPROVED`) |
 | **403** | `2001` | `FORBIDDEN` | Giảng viên đồng hướng dẫn không có quyền nộp phiếu theo dõi tiến độ / Không phải GVHD chính của đề tài / Học kỳ đã kết thúc |
 | **401** | `2000` | `UNAUTHORIZED` | Phiên đăng nhập hết hạn |
 
@@ -421,19 +419,15 @@ export const submitStudentProgressReport = async (params: {
 
 ```typescript
 const canLecturerSubmitProgressReport = (item: ThesisFinalReportResponse): boolean => {
-  const isDeadlineOpenForSupervisor =
-    item.deadlineStatus === 'OPEN' || item.deadlineStatus === 'EXTENDED';
-
+  // Không phụ thuộc deadlineStatus và topicStatus (kể cả đề tài bị đình chỉ)
   return (
     item.canSubmitProgressReport === true && // Chỉ true nếu giảng viên hiện tại là GVHD chính (topic.lecturer)
-    item.topicStatus === 'IN_PROGRESS' &&
-    item.currentStage === 'STAGE_3_OUTLINE_APPROVED' &&
-    isDeadlineOpenForSupervisor
+    isStageAllowedForProgressReport(item.currentStage) // STAGE_3 → STAGE_6
   );
 };
 ```
 
 - Nếu `item.canSubmitProgressReport === false`: Giảng viên đang xem với vai trò **GVHD đồng hướng dẫn (`coLecturer`)** $\rightarrow$ Ẩn hoặc disable nút nộp phiếu và hiển thị nhãn *"Đồng hướng dẫn (Chỉ xem)"*.
-- Nếu `item.progressReport !== null`: Nút hiển thị nhãn **"Cập nhật phiếu theo dõi"** (cho phép thay file và ghi chú mới khi còn ở `STAGE_3_OUTLINE_APPROVED` và chưa hết hạn).
+- Nếu `item.progressReport !== null`: Nút hiển thị nhãn **"Cập nhật phiếu theo dõi"** (cho phép thay file và ghi chú mới khi đề tài từ `STAGE_3_OUTLINE_APPROVED` trở đi và chưa hết hạn).
 - Nếu `item.publicId !== null`: Cho phép click mở màn hình/drawer chi tiết gọi `GET /report/{item.publicId}` để xem lịch sử các lần nộp Báo cáo Final của sinh viên. Nếu `item.publicId === null`: hiển thị trạng thái *"Sinh viên chưa nộp báo cáo Final"*, vẫn cho phép GVHD chính nộp Phiếu theo dõi tiến độ trước bằng `item.topicPublicId`.
 

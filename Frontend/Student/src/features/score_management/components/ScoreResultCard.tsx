@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react'
+import { CheckCircle2, XCircle } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
 import { toScoreRows } from '../services/score.service'
 import type { StudentScoreResponse } from '../types/score.types'
@@ -8,9 +8,6 @@ interface ScoreResultCardProps {
 }
 
 const formatScore = (score: number | null) => (score === null ? null : score.toFixed(1))
-
-// Mức đạt phản biện theo QĐ 1305 (BE: ScoreConstants.PASS_SCORE). examinerPassed do BE tính, ở đây chỉ để hiển thị nhãn
-const REVIEW_PASS_SCORE_LABEL = '5.5'
 
 export function ScoreResultCard({ item }: ScoreResultCardProps) {
   const rows = toScoreRows(item)
@@ -32,21 +29,6 @@ export function ScoreResultCard({ item }: ScoreResultCardProps) {
           <span className="italic text-slate-400">Chưa có tên đề tài</span>
         )}
       </div>
-
-      {item.topicStatus === 'DISQUALIFIED' && (
-        <div
-          role="alert"
-          className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1"
-        >
-          <p className="font-bold flex items-center gap-1.5">
-            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-            Kết quả: Không đạt (đề tài bị đình chỉ)
-          </p>
-          {item.disqualificationReason && (
-            <p className="text-[11px] text-rose-700">Lý do: {item.disqualificationReason}</p>
-          )}
-        </div>
-      )}
 
       {/* Điểm tổng kết: luôn lấy finalScore của BE, không tự tính */}
       <div className="pt-1">
@@ -93,6 +75,7 @@ export function ScoreResultCard({ item }: ScoreResultCardProps) {
             <tr>
               <th className="py-3 px-4">Loại điểm</th>
               <th className="py-3 px-4 w-56">Điểm</th>
+              <th className="py-3 px-4">Ghi chú</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-slate-600">
@@ -104,22 +87,10 @@ export function ScoreResultCard({ item }: ScoreResultCardProps) {
                     {formatScore(row.score) ?? (
                       <span className="font-normal italic text-slate-400">Chưa có điểm</span>
                     )}
-                    {row.passed != null && (
-                      <span
-                        className={cn(
-                          'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border',
-                          row.passed
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-rose-50 text-rose-700 border-rose-200',
-                        )}
-                      >
-                        {row.passed
-                          ? `PB ≥ ${REVIEW_PASS_SCORE_LABEL}`
-                          : `PB < ${REVIEW_PASS_SCORE_LABEL}`}
-                      </span>
-                    )}
                   </div>
                 </td>
+                {/* Lý do không đạt; đạt hoặc chưa đủ điểm thì để trống */}
+                <td className="py-3.5 px-4 font-medium text-rose-700">{row.note}</td>
               </tr>
             ))}
           </tbody>

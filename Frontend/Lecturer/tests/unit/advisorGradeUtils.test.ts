@@ -8,6 +8,7 @@ import type {
 import {
   canOpenAdvisorGradeSheet,
   computeAdvisorGradePreview,
+  getAdvisorBelowPassMessage,
   getAdvisorGradeActionLabel,
   getAdvisorGradeReadonlyMessage,
   getInitialScoreInputs,
@@ -252,5 +253,20 @@ describe('phân loại lỗi', () => {
     expect(isAdvisorGradeAlreadySubmittedError(new ApiError('x', 3118))).toBe(true)
     expect(isAdvisorGradeAlreadySubmittedError(new ApiError('x', 3168))).toBe(false)
     expect(isAdvisorGradeAlreadySubmittedError(new Error('x'))).toBe(false)
+  })
+})
+
+describe('getAdvisorBelowPassMessage', () => {
+  it('SV đã vào phản biện / ra Hội đồng → báo không thể nộp điểm', () => {
+    expect(getAdvisorBelowPassMessage(4.2, 5.5, true)).toBe(
+      'Sinh viên đã vào phản biện / ra Hội đồng: điểm hướng dẫn phải từ 5.5 trở lên, không thể nộp điểm 4.2.',
+    )
+  })
+
+  it('chưa vào phản biện → cảnh báo SV sẽ trượt', () => {
+    expect(getAdvisorBelowPassMessage(4.2, 5.5, false)).toBe(
+      'Điểm hướng dẫn dưới 5.5: khi nộp, sinh viên sẽ bị trượt đồ án và không được tham gia phản biện.',
+    )
+    expect(getAdvisorBelowPassMessage(4.2, undefined, undefined)).toContain('sẽ bị trượt')
   })
 })

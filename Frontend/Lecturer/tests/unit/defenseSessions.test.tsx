@@ -180,7 +180,7 @@ describe('DefenseScheduleBoard', () => {
     expect(screen.getByRole('combobox', { name: 'Chuyển ca - Nguyễn Văn An' })).toBeInTheDocument()
   })
 
-  it('chuyển ca chỉ gửi ca đích, giữ số thứ tự, không gửi giờ', async () => {
+  it('chuyển ca chỉ gửi ca đích, xếp lên đầu ca (vị trí 1), không gửi giờ', async () => {
     const user = userEvent.setup()
     renderBoard()
     await user.click(await screen.findByRole('button', { name: /^Ca A/ }))
@@ -194,7 +194,7 @@ describe('DefenseScheduleBoard', () => {
     ])
   })
 
-  it('sinh viên chưa có ca được "Xếp vào ca" với số thứ tự chưa dùng', async () => {
+  it('sinh viên chưa có ca được "Xếp vào ca" ở đầu ca (vị trí 1)', async () => {
     const user = userEvent.setup()
     renderBoard()
 
@@ -203,7 +203,7 @@ describe('DefenseScheduleBoard', () => {
     await waitFor(() => expect(api.scheduleDefenseSlot).toHaveBeenCalledTimes(1))
     expect(api.scheduleDefenseSlot.mock.calls[0].slice(0, 2)).toEqual([
       'new',
-      { slotOrder: 2, room: '401', sessionPublicId: 's2' },
+      { slotOrder: 1, room: '401', sessionPublicId: 's2' },
     ])
   })
 
@@ -238,7 +238,7 @@ describe('DefenseScheduleBoard', () => {
     await waitFor(() => expect(api.scheduleDefenseSlot).toHaveBeenCalledTimes(1))
     expect(api.scheduleDefenseSlot.mock.calls[0].slice(0, 2)).toEqual([
       'old',
-      { slotOrder: 2, room: '401', sessionPublicId: 's1' },
+      { slotOrder: 1, room: '401', sessionPublicId: 's1' },
     ])
   })
 

@@ -23,16 +23,19 @@ interface ScheduleDefenseSlotDialogProps {
   onOpenChange: (open: boolean) => void
   councilPublicId: string
   student: DefenseSlot | null
+  /** Vị trí hiện tại của sinh viên trong ca (1 = đầu ca) */
+  positionInSession?: number
   sessions: DefenseShift[]
   defaultRoom?: string | null
 }
 
-/** Sửa lịch 1 sinh viên: chọn ca (giờ lấy theo ca, chỉ đọc), số thứ tự và phòng */
+/** Sửa lịch 1 sinh viên: chọn ca (giờ lấy theo ca, chỉ đọc), vị trí trong ca và phòng */
 export const ScheduleDefenseSlotDialog: React.FC<ScheduleDefenseSlotDialogProps> = ({
   open,
   onOpenChange,
   councilPublicId,
   student,
+  positionInSession,
   sessions,
   defaultRoom,
 }) => (
@@ -52,6 +55,7 @@ export const ScheduleDefenseSlotDialog: React.FC<ScheduleDefenseSlotDialogProps>
           key={student.defenseAssignmentPublicId}
           councilPublicId={councilPublicId}
           student={student}
+          positionInSession={positionInSession}
           sessions={sessions}
           defaultRoom={defaultRoom}
           onClose={() => onOpenChange(false)}
@@ -64,6 +68,8 @@ export const ScheduleDefenseSlotDialog: React.FC<ScheduleDefenseSlotDialogProps>
 interface SlotFormProps {
   councilPublicId: string
   student: DefenseSlot
+  /** Vị trí hiện tại của sinh viên trong ca (1 = đầu ca) */
+  positionInSession?: number
   sessions: DefenseShift[]
   defaultRoom?: string | null
   onClose: () => void
@@ -72,6 +78,7 @@ interface SlotFormProps {
 const SlotForm: React.FC<SlotFormProps> = ({
   councilPublicId,
   student,
+  positionInSession,
   sessions,
   defaultRoom,
   onClose,
@@ -80,7 +87,7 @@ const SlotForm: React.FC<SlotFormProps> = ({
   const [sessionId, setSessionId] = useState(
     () => sessions.find((s) => s.id === student.sessionPublicId)?.id ?? '',
   )
-  const [slotOrder, setSlotOrder] = useState(String(student.slotOrder ?? 1))
+  const [slotOrder, setSlotOrder] = useState(String(positionInSession ?? 1))
   const [room, setRoom] = useState(student.room || defaultRoom || '')
   const [errors, setErrors] = useState<{ session?: string; slotOrder?: string; room?: string; server?: string }>({})
 
@@ -94,7 +101,7 @@ const SlotForm: React.FC<SlotFormProps> = ({
       return
     }
     if (!Number.isInteger(order) || order < 1) {
-      setErrors({ slotOrder: 'Số thứ tự phải là số nguyên từ 1 trở lên' })
+      setErrors({ slotOrder: 'Vị trí trong ca phải là số nguyên từ 1 trở lên' })
       return
     }
     setErrors({})
@@ -106,8 +113,7 @@ const SlotForm: React.FC<SlotFormProps> = ({
       {
         onSuccess: onClose,
         onError: (err) => {
-          if (isApiError(err) && err.code === 3143) setErrors({ slotOrder: err.message })
-          else if (isApiError(err) && err.code === 3145) setErrors({ room: err.message })
+          if (isApiError(err) && err.code === 3145) setErrors({ room: err.message })
           else setErrors({ server: getDefenseScheduleErrorMessage(err) })
         },
       },
@@ -155,7 +161,12 @@ const SlotForm: React.FC<SlotFormProps> = ({
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <FormField label="Số thứ tự (STT)" error={errors.slotOrder} required>
+        <FormField
+          label="Vị trí trong ca"
+          error={errors.slotOrder}
+          hint="1 = bảo vệ đầu tiên của ca. STT toàn Hội đồng được hệ thống tự đánh lại."
+          required
+        >
           <Input
             type="number"
             min={1}

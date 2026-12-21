@@ -6,7 +6,6 @@ import {
   ChevronRight,
   ChevronDown,
   User,
-  Settings,
   LogOut,
 } from 'lucide-react'
 import { roleLabels, useLogout, useMyInfo } from '@/features/auth'
@@ -177,16 +176,6 @@ export const DepartmentHeader: React.FC<DepartmentHeaderProps> = ({
                 >
                   <User size={15} className="text-slate-400" />
                   Trang cá nhân
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileOpen(false)
-                  }}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  <Settings size={15} className="text-slate-400" />
-                  Cài đặt
                 </button>
               </div>
 

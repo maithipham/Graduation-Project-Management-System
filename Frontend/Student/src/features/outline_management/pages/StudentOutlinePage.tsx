@@ -626,7 +626,8 @@ export default function StudentOutlinePage() {
                   </div>
                 )}
 
-                {latestRejectedHistory && (
+                {/* Chỉ nhắc gửi lại khi sinh viên còn sửa được tên (cùng điều kiện nút "Gửi yêu cầu") */}
+                {latestRejectedHistory && canEditTopic && !isBlockedByDeadline && (
                   <div className="rounded-md bg-rose-50 border border-rose-200 px-2.5 py-1.5 text-[11.5px] text-rose-800">
                     Yêu cầu tên đề tài "{latestRejectedHistory.newName}" đã bị GVHD từ chối. Vui lòng chỉnh sửa và gửi lại.
                   </div>

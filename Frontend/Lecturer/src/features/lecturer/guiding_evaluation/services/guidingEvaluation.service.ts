@@ -136,20 +136,29 @@ export function mapFinalReportToGuidingItem(
   }
 }
 
+// Từ giai đoạn đã duyệt đề cương trở đi GVHD vẫn nộp/cập nhật được phiếu theo dõi (khớp BE)
+const PROGRESS_REPORT_ALLOWED_STAGES: readonly string[] = [
+  'STAGE_3_OUTLINE_APPROVED',
+  'STAGE_4_REPORT_APPROVED',
+  'STAGE_5_REVIEW_PASSED',
+  'STAGE_6_DEFENSE_COMPLETED',
+]
+
+function isStageAllowedForProgressReport(stage: string): boolean {
+  return PROGRESS_REPORT_ALLOWED_STAGES.includes(stage)
+}
+
 export function canLecturerSubmitProgressReport(item: {
   canSubmitProgressReport: boolean
   topicStatus: string
   currentStage: string
   deadlineStatus: GuidingDeadlineStatus | null | undefined
 }): boolean {
-  // Nộp phiếu theo dõi không kiểm tra giờ bắt đầu: mốc chưa mở / chưa thiết lập vẫn cho nộp, chỉ chặn khi đã đóng
-  const isDeadlineOpenForSupervisor = item.deadlineStatus !== 'CLOSED'
-
+  // Nộp phiếu theo dõi không phụ thuộc mốc hạn nộp (chưa mở, đã quá hạn, đã đóng)
+  // và trạng thái đề tài (kể cả bị đình chỉ, đã hoàn thành, đã hủy)
   return (
     item.canSubmitProgressReport === true &&
-    item.topicStatus === 'IN_PROGRESS' &&
-    item.currentStage === 'STAGE_3_OUTLINE_APPROVED' &&
-    isDeadlineOpenForSupervisor
+    isStageAllowedForProgressReport(item.currentStage)
   )
 }
 
@@ -162,14 +171,8 @@ export function getProgressUploadBlockedReason(item: {
   if (!item.canSubmitProgressReport) {
     return 'Đồng hướng dẫn (Chỉ xem)'
   }
-  if (item.topicStatus !== 'IN_PROGRESS') {
-    return 'Đề tài không ở trạng thái đang thực hiện'
-  }
-  if (item.currentStage !== 'STAGE_3_OUTLINE_APPROVED') {
-    return 'Đề tài không ở giai đoạn làm báo cáo'
-  }
-  if (item.deadlineStatus === 'CLOSED') {
-    return 'Đã hết hạn nộp phiếu theo dõi'
+  if (!isStageAllowedForProgressReport(item.currentStage)) {
+    return 'Đề tài chưa được duyệt đề cương'
   }
   return null
 }

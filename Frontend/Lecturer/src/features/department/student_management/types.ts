@@ -14,6 +14,7 @@ export type StudentThesisStatus =
   | 'STAGE_2_TOPIC_CONFIRMED'
   | 'STAGE_3_OUTLINE_APPROVED'
   | 'STAGE_4_REPORT_APPROVED'
+  | 'FAILED_REVIEW' // GVPB chấm trượt (defense_status = FAILED_REVIEW), đề tài vẫn ở giai đoạn 4
   | 'STAGE_5_REVIEW_PASSED'
   | 'STAGE_6_DEFENSE_COMPLETED'
   | 'DISQUALIFIED'

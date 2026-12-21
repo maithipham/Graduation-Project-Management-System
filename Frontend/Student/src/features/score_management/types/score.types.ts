@@ -20,6 +20,7 @@ export interface StudentScoreRow {
   label: string
   score: number | null
   passed?: boolean | null // chỉ dòng Phản biện
+  note?: string | null // Cột Ghi chú: lý do không đạt (chỉ dòng Phản biện), null = để trống
 }
 
 // Mã lỗi nghiệp vụ BE hiển thị thành trạng thái rỗng trong trang

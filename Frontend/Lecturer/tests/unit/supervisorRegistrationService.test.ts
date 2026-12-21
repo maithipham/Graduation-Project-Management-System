@@ -61,7 +61,7 @@ afterEach(() => {
 })
 
 describe('supervisorRegistrationService', () => {
-  it('getRequests: gửi đúng query params và bóc ApiResponse.data', async () => {
+  it('getRequests: không gửi status, gửi keyword đã trim và bóc ApiResponse.data', async () => {
     reply = {
       code: 1000,
       data: {
@@ -80,14 +80,15 @@ describe('supervisorRegistrationService', () => {
     })
 
     expect(sentUrl(requests[0])).toBe(
-      '/api/teacher/advisor-registrations?semesterPublicId=sem-1&status=PENDING&keyword=An',
+      '/api/teacher/advisor-registrations?semesterPublicId=sem-1&keyword=An',
     )
+    // Số đếm lấy từ danh sách trả về, không lấy pendingCount/approvedCount/rejectedCount/totalCount của BE
     expect(result.counts).toEqual({
-      pending: 3,
-      approved: 2,
-      rejected: 1,
+      pending: 1,
+      approved: 0,
+      rejected: 0,
       assigned: 0,
-      all: 6,
+      all: 1,
     })
     expect(result.items).toEqual([
       {
@@ -143,7 +144,7 @@ describe('supervisorRegistrationService', () => {
       status: 'rejected',
     })
     expect(sentUrl(requests[1])).toBe(
-      '/api/teacher/advisor-registrations?semesterPublicId=sem-1&status=REJECTED',
+      '/api/teacher/advisor-registrations?semesterPublicId=sem-1',
     )
     expect(rejectedResult.items.map((item) => [item.id, item.apiStatus, item.status])).toEqual([
       ['reg-rj', 'REJECTED', 'rejected'],
@@ -154,7 +155,7 @@ describe('supervisorRegistrationService', () => {
       status: 'assigned',
     })
     expect(sentUrl(requests[2])).toBe(
-      '/api/teacher/advisor-registrations?semesterPublicId=sem-1&status=ASSIGNED_BY_HOD',
+      '/api/teacher/advisor-registrations?semesterPublicId=sem-1',
     )
     expect(assignedResult.items.map((item) => [item.id, item.apiStatus, item.status])).toEqual([
       ['reg-as', 'ASSIGNED_BY_HOD', 'assigned'],
@@ -168,6 +169,34 @@ describe('supervisorRegistrationService', () => {
       '/api/teacher/advisor-registrations?semesterPublicId=sem-1',
     )
     expect(allResult.items).toHaveLength(6)
+  })
+
+  it('getRequests: bộ đếm các tab giống nhau dù đang chọn tab nào (HOD_REJECTED tính vào Đã duyệt)', async () => {
+    reply = {
+      code: 1000,
+      data: {
+        registrations: [
+          { ...sampleRegistration, registrationPublicId: 'reg-hr', status: 'HOD_REJECTED' },
+          { ...sampleRegistration, registrationPublicId: 'reg-rj1', status: 'REJECTED' },
+          { ...sampleRegistration, registrationPublicId: 'reg-rj2', status: 'REJECTED' },
+          { ...sampleRegistration, registrationPublicId: 'reg-as', status: 'ASSIGNED_BY_HOD' },
+        ],
+        // Số đếm của BE xếp HOD_REJECTED vào "từ chối": FE không được dùng
+        pendingCount: 0,
+        approvedCount: 0,
+        rejectedCount: 3,
+        totalCount: 4,
+      },
+    }
+
+    const expectedCounts = { pending: 0, approved: 1, rejected: 2, assigned: 1, all: 4 }
+    for (const status of ['pending', 'approved', 'rejected', 'assigned', ''] as const) {
+      const result = await supervisorRegistrationService.getRequests({
+        semesterPublicId: 'sem-1',
+        status,
+      })
+      expect(result.counts).toEqual(expectedCounts)
+    }
   })
 
   it('getRequestDetail: gửi GET /api/teacher/advisor-registrations/{id} và bóc data', async () => {
