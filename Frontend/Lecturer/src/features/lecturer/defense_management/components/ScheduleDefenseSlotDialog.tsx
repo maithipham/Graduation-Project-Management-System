@@ -25,6 +25,8 @@ interface ScheduleDefenseSlotDialogProps {
   student: DefenseSlot | null
   /** Vị trí hiện tại của sinh viên trong ca (1 = đầu ca) */
   positionInSession?: number
+  /** Số sinh viên đang thuộc từng ca (theo id ca) */
+  sessionStudentCounts: Record<string, number>
   sessions: DefenseShift[]
   defaultRoom?: string | null
 }
@@ -36,6 +38,7 @@ export const ScheduleDefenseSlotDialog: React.FC<ScheduleDefenseSlotDialogProps>
   councilPublicId,
   student,
   positionInSession,
+  sessionStudentCounts,
   sessions,
   defaultRoom,
 }) => (
@@ -56,6 +59,7 @@ export const ScheduleDefenseSlotDialog: React.FC<ScheduleDefenseSlotDialogProps>
           councilPublicId={councilPublicId}
           student={student}
           positionInSession={positionInSession}
+          sessionStudentCounts={sessionStudentCounts}
           sessions={sessions}
           defaultRoom={defaultRoom}
           onClose={() => onOpenChange(false)}
@@ -70,6 +74,8 @@ interface SlotFormProps {
   student: DefenseSlot
   /** Vị trí hiện tại của sinh viên trong ca (1 = đầu ca) */
   positionInSession?: number
+  /** Số sinh viên đang thuộc từng ca (theo id ca) */
+  sessionStudentCounts: Record<string, number>
   sessions: DefenseShift[]
   defaultRoom?: string | null
   onClose: () => void
@@ -79,6 +85,7 @@ const SlotForm: React.FC<SlotFormProps> = ({
   councilPublicId,
   student,
   positionInSession,
+  sessionStudentCounts,
   sessions,
   defaultRoom,
   onClose,
@@ -92,16 +99,26 @@ const SlotForm: React.FC<SlotFormProps> = ({
   const [errors, setErrors] = useState<{ session?: string; slotOrder?: string; room?: string; server?: string }>({})
 
   const session = sessions.find((s) => s.id === sessionId)
+  // Giữ nguyên ca: chọn vị trí 1..n. Chuyển sang ca khác (hoặc xếp lần đầu): luôn xếp cuối ca, không chọn vị trí
+  const isSameSession = Boolean(session && session.id === student.sessionPublicId)
+  const sessionCount = session ? (sessionStudentCounts[session.id] ?? 0) : 0
+  const maxPosition = isSameSession ? Math.max(sessionCount, 1) : sessionCount + 1
+  const positionValue = session && !isSameSession ? String(maxPosition) : slotOrder
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
-    const order = Number(slotOrder)
+    const order = Number(positionValue)
     if (!session) {
       setErrors({ session: 'Vui lòng chọn ca bảo vệ' })
       return
     }
-    if (!Number.isInteger(order) || order < 1) {
-      setErrors({ slotOrder: 'Vị trí trong ca phải là số nguyên từ 1 trở lên' })
+    if (positionValue.trim() === '' || !Number.isInteger(order) || order < 1 || order > maxPosition) {
+      setErrors({
+        slotOrder:
+          maxPosition === 1
+            ? 'Ca chỉ có 1 sinh viên, vị trí trong ca phải là 1'
+            : `Vị trí trong ca phải là số nguyên từ 1 đến ${maxPosition}`,
+      })
       return
     }
     setErrors({})
@@ -164,13 +181,19 @@ const SlotForm: React.FC<SlotFormProps> = ({
         <FormField
           label="Vị trí trong ca"
           error={errors.slotOrder}
-          hint="1 = bảo vệ đầu tiên của ca. STT toàn Hội đồng được hệ thống tự đánh lại."
+          hint={
+            session && !isSameSession
+              ? 'Chuyển ca: sinh viên được xếp cuối ca.'
+              : `1 = bảo vệ đầu tiên của ca, nhập từ 1 đến ${maxPosition}.`
+          }
           required
         >
           <Input
             type="number"
             min={1}
-            value={slotOrder}
+            max={maxPosition}
+            value={positionValue}
+            disabled={Boolean(session) && !isSameSession}
             onChange={(e) => setSlotOrder(e.target.value)}
             className="w-full text-xs"
           />

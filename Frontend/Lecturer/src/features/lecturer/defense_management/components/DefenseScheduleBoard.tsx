@@ -42,6 +42,7 @@ const BLOCKED_REASON_MESSAGE: Record<ScheduleBlockedReason, string> = {
     'Vai trò của bạn trong Hội đồng không có quyền xếp, sửa và gỡ ca bảo vệ.',
   COUNCIL_NOT_PUBLISHED:
     'Hội đồng chưa được công bố (chưa đủ 5 thành viên), chưa thể xếp ca bảo vệ.',
+  COUNCIL_COMPLETED: 'Hội đồng đã hoàn tất bảo vệ, lịch bảo vệ chỉ để xem.',
   DEADLINE_NOT_CONFIGURED:
     'Ngành chưa thiết lập mốc "Thời gian tổ chức Hội đồng bảo vệ" cho học kỳ này, chưa thể xếp ca bảo vệ. Vui lòng liên hệ Trưởng ngành.',
   REVIEW_DEADLINE_NOT_CONFIGURED:
@@ -195,6 +196,13 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
     return [...unassignedStudents, ...assignedStudents]
   })().filter((s) => matchesStudentSearch(search, s))
 
+  // Số sinh viên đang thuộc từng ca (theo id ca): giới hạn vị trí trong ca, chuyển ca thì xếp cuối ca
+  const shiftStudentCounts = assignedStudents.reduce<Record<string, number>>((counts, s) => {
+    const shiftId = getStudentShiftId(s)
+    if (shiftId) counts[shiftId] = (counts[shiftId] ?? 0) + 1
+    return counts
+  }, {})
+
   // Sinh viên đã có giờ nhưng chưa gắn với ca nào đang có (dữ liệu cũ)
   const orphanStudents = assignedStudents.filter((s) => getStudentShiftId(s) === null)
 
@@ -215,12 +223,12 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
     if (student.sessionPublicId && finalizedShiftIds.has(student.sessionPublicId)) return
     if (student.sessionPublicId && startedShiftIds.has(student.sessionPublicId)) return
 
-    // slotOrder là vị trí trong ca: 1 = xếp lên đầu ca được chuyển đến.
+    // slotOrder là vị trí trong ca: chuyển ca thì xếp cuối ca được chuyển đến (BE cũng tự ép cuối ca).
     // BE tự đánh lại STT toàn Hội đồng theo thứ tự ca (ca cũ được dồn số, không để trống)
     scheduleSlotMutation.mutate({
       defenseAssignmentPublicId: student.defenseAssignmentPublicId,
       data: {
-        slotOrder: 1,
+        slotOrder: (shiftStudentCounts[shift.id] ?? 0) + 1,
         room: student.room || scheduleData?.location || null,
         sessionPublicId: shift.id,
       },
@@ -605,7 +613,8 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
                             >
                               <div className="flex items-center gap-3 min-w-0">
                                 <span className="w-6 h-6 rounded-lg bg-blue-100 text-[#1565C0] text-xs font-extrabold flex items-center justify-center shrink-0">
-                                  {sv.slotOrder ?? sIdx + 1}
+                                  {/* Số thứ tự trong ca: mỗi ca đánh từ 1 */}
+                                  {sIdx + 1}
                                 </span>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
@@ -693,6 +702,7 @@ export const DefenseScheduleBoard: React.FC<DefenseScheduleBoardProps> = ({
         councilPublicId={councilPublicId}
         student={editingStudent}
         positionInSession={editingPosition}
+        sessionStudentCounts={shiftStudentCounts}
         sessions={
           editingStudent?.sessionPublicId && startedShiftIds.has(editingStudent.sessionPublicId)
             ? shifts.filter((s) => s.id === editingStudent.sessionPublicId)

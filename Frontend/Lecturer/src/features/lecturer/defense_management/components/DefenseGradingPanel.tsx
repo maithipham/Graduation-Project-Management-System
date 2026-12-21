@@ -608,7 +608,7 @@ const SessionGradingWorkspace: React.FC<{
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full min-h-0">
       {/* CỘT TRÁI: sinh viên của ca. Màn lớn: dính theo khung nhìn, danh sách cuộn bên trong */}
-      <div className="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl shadow-xs flex flex-col overflow-hidden min-h-[580px] lg:min-h-0 lg:sticky lg:top-[88px] lg:self-start lg:h-[calc(100vh-112px)]">
+      <div className="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl shadow-xs flex flex-col overflow-hidden min-h-[580px] lg:min-h-0 lg:sticky lg:top-[88px] lg:[[data-own-scroll]_&]:top-0 lg:self-start lg:h-[calc(100vh-112px)]">
         <StudentListFilter<GradingFilter>
           options={[
             { value: 'all', label: 'Tất cả', count: students.length },

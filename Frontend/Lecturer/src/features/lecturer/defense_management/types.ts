@@ -10,6 +10,7 @@ export type ExaminerDecision = 'PENDING' | 'APPROVED' | 'REJECTED'
 export type ScheduleBlockedReason =
   | 'NO_PERMISSION'
   | 'COUNCIL_NOT_PUBLISHED'
+  | 'COUNCIL_COMPLETED' // Hội đồng đã hoàn tất bảo vệ → lịch chỉ để xem
   | 'DEADLINE_NOT_CONFIGURED'
   | 'REVIEW_DEADLINE_NOT_CONFIGURED' // chưa cấu hình mốc GVPB nộp nhận xét
   | 'REVIEW_NOT_ENDED' // chưa hết thời gian phản biện → chưa được phân ca

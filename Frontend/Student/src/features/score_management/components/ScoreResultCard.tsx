@@ -1,6 +1,6 @@
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
-import { toScoreRows } from '../services/score.service'
+import { advisorNote, examinerNote, toScoreRows } from '../services/score.service'
 import type { StudentScoreResponse } from '../types/score.types'
 
 interface ScoreResultCardProps {
@@ -11,6 +11,30 @@ const formatScore = (score: number | null) => (score === null ? null : score.toF
 
 export function ScoreResultCard({ item }: ScoreResultCardProps) {
   const rows = toScoreRows(item)
+  // Không đạt ở vòng hướng dẫn / phản biện (điểm < 5.5): lý do đã có ở cột Ghi chú
+  const failedBeforeDefense = advisorNote(item) !== null || examinerNote(item) !== null
+  // Đề tài bị đình chỉ (ví dụ quá hạn nộp lại báo cáo sau bảo vệ) thì Không đạt, dù điểm đều ≥ 5.5
+  const isDisqualified = item.topicStatus === 'DISQUALIFIED'
+  const defenseResult = failedBeforeDefense || isDisqualified ? 'FAILED' : item.defenseResult
+
+  // Kết quả Đạt / Không đạt: BE xét theo điểm Hội đồng và điểm tổng kết (đều ≥ 5.5); FE bổ sung các trường hợp Không đạt ở trên
+  const resultBadge = defenseResult && (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border',
+        defenseResult === 'PASSED'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-rose-50 text-rose-700 border-rose-200',
+      )}
+    >
+      {defenseResult === 'PASSED' ? (
+        <CheckCircle2 className="w-3.5 h-3.5" />
+      ) : (
+        <XCircle className="w-3.5 h-3.5" />
+      )}
+      Kết quả: {defenseResult === 'PASSED' ? 'Đạt' : 'Không đạt'}
+    </span>
+  )
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
@@ -38,25 +62,15 @@ export function ScoreResultCard({ item }: ScoreResultCardProps) {
               Điểm tổng kết:{' '}
               <span className="text-2xl font-bold text-[#1565C0]">{item.finalScore.toFixed(1)}</span>
             </span>
-            {/* Kết quả Đạt / Không đạt do BE xét (điểm Hội đồng và điểm tổng kết đều ≥ 5.5) */}
-            {item.defenseResult && (
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border',
-                  item.defenseResult === 'PASSED'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-rose-50 text-rose-700 border-rose-200',
-                )}
-              >
-                {item.defenseResult === 'PASSED' ? (
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                ) : (
-                  <XCircle className="w-3.5 h-3.5" />
-                )}
-                Kết quả: {item.defenseResult === 'PASSED' ? 'Đạt' : 'Không đạt'}
-              </span>
+            {resultBadge}
+            {/* Lý do đình chỉ sau bảo vệ chưa có ở cột Ghi chú nên hiện ở đây */}
+            {isDisqualified && !failedBeforeDefense && item.disqualificationReason && (
+              <span className="text-xs font-medium text-rose-700">Lý do: {item.disqualificationReason}</span>
             )}
           </div>
+        ) : failedBeforeDefense ? (
+          // Không đạt hướng dẫn / phản biện thì không có điểm tổng kết, chỉ hiện kết quả
+          <div className="flex items-center gap-3 flex-wrap">{resultBadge}</div>
         ) : (
           <div className="space-y-0.5">
             <div className="text-sm font-semibold text-slate-700">Chưa có điểm tổng kết</div>

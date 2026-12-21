@@ -242,12 +242,12 @@ describe('DefenseScheduleBoard', () => {
     expect(screen.getByText(/1 sinh viên đã có giờ nhưng chưa thuộc ca nào/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Gỡ lịch - Phạm Dữ Liệu Cũ' })).toBeInTheDocument()
 
-    // Chuyển được vào đúng ca đang trùng giờ
+    // Chuyển được vào đúng ca đang trùng giờ, xếp cuối ca (ca A đang có 1 SV nên vị trí 2)
     await user.selectOptions(screen.getByRole('combobox', { name: 'Chuyển ca - Phạm Dữ Liệu Cũ' }), 's1')
     await waitFor(() => expect(api.scheduleDefenseSlot).toHaveBeenCalledTimes(1))
     expect(api.scheduleDefenseSlot.mock.calls[0].slice(0, 2)).toEqual([
       'old',
-      { slotOrder: 1, room: '401', sessionPublicId: 's1' },
+      { slotOrder: 2, room: '401', sessionPublicId: 's1' },
     ])
   })
 
